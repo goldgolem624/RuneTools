@@ -1,7 +1,7 @@
 #pins	2
-#made	2026-10-19	
+#made	2026-10-26	
 #kinds	archive=2;build=4;ceiling=11;dbtable=20;disp=4;enum=73;iface=68;index=13;inv=16;item=403;live=13;loc=639;model=3;npc=827;op=53;ophist=361;param=742;rva=3;script=665;sig=30;spotanim=6;sprite=183;struct=708;varbit=1742;varc=1202;varp=376
-build	6a9986f8	flavour=vulkan;version=950.1.0.0;size=0x1740000;validated=2026-10-19	
+build	6a9986f8	flavour=vulkan;version=950.1.0.0;size=0x1740000;validated=2026-10-26	
 sig	main-anchor	6a9986f8=1@0x1B090;6a998810=1@0x1B300;6acf7c69=1@0x1D3F0;6acf7b0a=1@0x1D180	Everything that reads the game
 sig	tick-anchor	6a9986f8=1@0x10AEE0;6a998810=1@0x10AE40;6acf7c69=1@0x36A474;6acf7b0a=1@0x36A294	Game tick, tick timers
 sig	varp-observer	6a9986f8=1@0xA76E6;6a998810=1@0xA78D6;6acf7c69=1@0x30E1A6;6acf7b0a=1@0x30DEC6	Live variable changes
@@ -34,11 +34,11 @@ sig	sound-synth	6a9986f8=1@0x94930;6a998810=1@0x94B20;6acf7c69=1@0x2FB280;6acf7b
 sig	chat-notify	6a9986f8=1@0x14C600;6a998810=1@0x14C530;6acf7c69=1@0x376390;6acf7b0a=1@0x3761A0	Chat mute
 rva	optable	6a9986f8=0xD98BB0;6a998810=0xC70BB0;6acf7c69=0x1721228;6acf7b0a=0x1847278	Packet decoders, server opcodes
 disp	6a9986f8	0x100,0x104,0x108,0x118,0x130,0x138,0x178,0x180,0x184,0x188,0x190,0x198,0x1A0,0x1A8,0x1B0,0x1C0,0x1C8,0x1D8,0x1F8,0x218,0x238,0x278,0x294,0x298,0x29C,0x29D,0x29E,0x29F,0x2A0,0x2A1,0x2A8,0x310,0x330,0x334,0x348,0x34C,0x6F8,0x700,0xFA0,0x10A0,0x10A8,0x1520,0x17E8,0x1F40,0x7D00,0x8DB0,0x8DB8,0x18D58,0x18D60,0x18D68,0x18D80,0x18D88,0x19850,0x19870,0x19878,0x19880,0x19888,0x19898,0x198A0,0x198B8,0x198D8,0x198E0,0x19900,0x19910,0x19918,0x19920,0x19928,0x19930,0x19938,0x19948,0x19968,0x19970,0x19978,0x19980,0x19990,0x199A0,0x199A8,0x199B0,0x199C8,0x199D0,0x199D8,0x199E0,0x199E8,0x199F0,0x19A10,0x19A18,0x19A30,0x19B10,0x19C78,0x19C80,0x19C8F,0x19F38,0x19F40,0x19F68,0x19FA0,0x19FA8,0x19FB8,0x535C8,0x535D0,0x535D8,0x536F8	MainData layout
-build	6a998810	flavour=opengl;version=950.1.0.0;size=0xF82000;validated=2026-10-19	
+build	6a998810	flavour=opengl;version=950.1.0.0;size=0xF82000;validated=2026-10-26	
 disp	6a998810	0x100,0x104,0x108,0x118,0x130,0x138,0x178,0x184,0x188,0x190,0x198,0x1A0,0x1A8,0x1B0,0x1B8,0x1C0,0x1C8,0x1D8,0x1F8,0x218,0x238,0x278,0x294,0x298,0x29C,0x29D,0x29E,0x29F,0x2A0,0x2A1,0x2A8,0x310,0x330,0x334,0x348,0x34C,0x620,0x628,0xFA0,0x10A0,0x10A8,0x1520,0x17E8,0x1F40,0x7D00,0x8DB0,0x8DB8,0x18D58,0x18D60,0x18D68,0x18D80,0x18D88,0x19850,0x19870,0x19878,0x19880,0x19888,0x19898,0x198A0,0x198B8,0x198D8,0x198E0,0x19900,0x19910,0x19918,0x19920,0x19928,0x19930,0x19938,0x19948,0x19968,0x19970,0x19978,0x19980,0x19990,0x199A0,0x199A8,0x199B0,0x199C8,0x199D0,0x199D8,0x199E0,0x199E8,0x199F0,0x19A10,0x19A18,0x19A30,0x19B10,0x19C78,0x19C80,0x19C8F,0x19F38,0x19F40,0x19F68,0x19FA0,0x19FA8,0x19FB8,0x535C8,0x535D0,0x535D8,0x536F8	MainData layout
-build	6acf7c69	flavour=opengl;version=951.1.0.0;size=0x1AF2000;validated=2026-10-19	
+build	6acf7c69	flavour=opengl;version=951.1.0.0;size=0x1AF2000;validated=2026-10-26	
 disp	6acf7c69	0x100,0x104,0x108,0x10C,0x110,0x118,0x120,0x130,0x138,0x140,0x150,0x158,0x170,0x178,0x188,0x18C,0x190,0x198,0x1A0,0x1A8,0x1B0,0x1B8,0x1C0,0x1C8,0x1D8,0x1F0,0x1F8,0x218,0x220,0x228,0x238,0x294,0x298,0x29C,0x29D,0x29E,0x29F,0x2A0,0x2A1,0x2A8,0x310,0x330,0x334,0x348,0x34C,0x620,0x628,0x690,0x698,0x6A8,0x6B0,0xFA0,0x10A0,0x10A8,0x1520,0x17F0,0x1F40,0x7D00,0x8DB0,0x8DB8,0x18D58,0x18D60,0x18D68,0x18D80,0x18D88,0x19858,0x19878,0x19880,0x19888,0x19890,0x198A0,0x198A8,0x198C0,0x198E0,0x198E8,0x19910,0x19920,0x19928,0x19930,0x19938,0x19940,0x19948,0x19960,0x19980,0x19988,0x19990,0x19998,0x199A8,0x199B8,0x199C0,0x199C8,0x199E0,0x199E8,0x199F0,0x199F8,0x19A00,0x19A08,0x19A28,0x19A30,0x19A48,0x19A50,0x19B30,0x19C98,0x19CA0,0x19CAF,0x19F58,0x19F60,0x19F88,0x19FC0,0x19FC8,0x19FD8,0x55250,0x55258,0x55260,0x55380	MainData layout
-build	6acf7b0a	flavour=vulkan;version=951.1.0.0;size=0x22AD000;validated=2026-10-19	
+build	6acf7b0a	flavour=vulkan;version=951.1.0.0;size=0x22AD000;validated=2026-10-26	
 disp	6acf7b0a	0x100,0x104,0x108,0x10C,0x110,0x118,0x120,0x130,0x138,0x140,0x150,0x158,0x170,0x178,0x180,0x188,0x18C,0x190,0x198,0x1A0,0x1A8,0x1B0,0x1B8,0x1C0,0x1C8,0x1D8,0x1F0,0x1F8,0x218,0x220,0x228,0x238,0x294,0x298,0x29C,0x29D,0x29E,0x29F,0x2A0,0x2A1,0x2A8,0x310,0x330,0x334,0x348,0x34C,0x690,0x698,0x6A8,0x6B0,0x6F8,0x700,0xFA0,0x10A0,0x10A8,0x1520,0x17F0,0x1F40,0x7D00,0x8DB0,0x8DB8,0x18D58,0x18D60,0x18D68,0x18D80,0x18D88,0x19858,0x19878,0x19880,0x19888,0x19890,0x198A0,0x198A8,0x198C0,0x198E0,0x198E8,0x19910,0x19920,0x19928,0x19930,0x19938,0x19940,0x19948,0x19960,0x19980,0x19988,0x19990,0x19998,0x199A8,0x199B8,0x199C0,0x199C8,0x199E0,0x199E8,0x199F0,0x199F8,0x19A00,0x19A08,0x19A28,0x19A30,0x19A48,0x19A50,0x19B30,0x19C98,0x19CA0,0x19CAF,0x19F58,0x19F60,0x19F88,0x19FC0,0x19FC8,0x19FD8,0x55250,0x55258,0x55260,0x55380	MainData layout
 rva	vartableVt	6a998810=0xB609C0;6a9986f8=0xC6D818	Var domain stores
 rva	zoneSub	6a9986f8=0xD96B30	Zone events
@@ -122,28 +122,28 @@ ophist	achievements/36	n=89	Achievements
 ophist	achievements/4	n=5119	Achievements
 ophist	achievements/5	n=4250	Achievements
 ophist	achievements/6	n=76	Achievements
-ophist	achievements/7	n=319	Achievements
+ophist	achievements/7	n=320	Achievements
 ophist	achievements/8	n=1093	Achievements
 ophist	achievements/9	n=49	Achievements
 ophist	dbtables/2	n=265	Everything
 ophist	enums/1	n=2	Everything: enums
-ophist	enums/101	n=8817	Everything: enums
-ophist	enums/102	n=8817	Everything: enums
+ophist	enums/101	n=8820	Everything: enums
+ophist	enums/102	n=8820	Everything: enums
 ophist	enums/2	n=2	Everything: enums
 ophist	enums/3	n=1553	Everything: enums
-ophist	enums/4	n=7266	Everything: enums
+ophist	enums/4	n=7269	Everything: enums
 ophist	enums/5	n=180	Everything: enums
 ophist	enums/6	n=713	Everything: enums
 ophist	enums/7	n=1369	Everything: enums
-ophist	enums/8	n=6472	Everything: enums
-ophist	inventories/2	n=957	Everything
-ophist	inventories/21	n=544	Everything
+ophist	enums/8	n=6475	Everything: enums
+ophist	inventories/2	n=958	Everything
+ophist	inventories/21	n=545	Everything
 ophist	inventories/24	n=9	Everything
 ophist	items/11	n=5831	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/110	n=111	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/111	n=110	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/112	n=111	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/113	n=7332	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/110	n=117	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/111	n=116	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/112	n=117	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/113	n=7334	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/114	n=2257	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/115	n=68	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/125	n=151	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
@@ -153,25 +153,25 @@ ophist	items/132	n=1878	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: 
 ophist	items/134	n=1	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/14	n=6748	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/142	n=22	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/144	n=50074	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/144	n=50149	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/145	n=42	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/146	n=1	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/15	n=35000	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/15	n=35045	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/150	n=6349	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/151	n=14382	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/152	n=368	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/153	n=200	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/154	n=8	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/157	n=1	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/16	n=27018	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/16	n=27069	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/163	n=180	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/164	n=180	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/165	n=6197	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/167	n=1	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/168	n=2	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/178	n=38073	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/181	n=31625	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/182	n=65	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/178	n=38148	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/181	n=31667	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/182	n=74	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/190	n=650	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/191	n=650	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/192	n=640	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
@@ -181,18 +181,18 @@ ophist	items/195	n=16	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: it
 ophist	items/196	n=16	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/197	n=13	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/198	n=11	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/2	n=46339	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/201	n=19930	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/202	n=9965	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/2	n=46396	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/201	n=20016	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/202	n=10008	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/203	n=1612	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/204	n=806	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/205	n=5948	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/206	n=2974	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/205	n=5960	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/206	n=2980	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/207	n=180	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/208	n=90	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/23	n=20185	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/24	n=2474	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/249	n=44718	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/249	n=44769	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/25	n=20166	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/26	n=2426	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/27	n=1262	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
@@ -201,32 +201,32 @@ ophist	items/30	n=49	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: ite
 ophist	items/32	n=134	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/33	n=54	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/34	n=28	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/35	n=11401	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/35	n=11410	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/36	n=17099	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/37	n=7970	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/38	n=2701	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/39	n=16990	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/4	n=45320	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/40	n=17079	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/41	n=3245	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/39	n=17029	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/4	n=45389	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/40	n=17107	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/41	n=3262	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/44	n=623	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/45	n=48	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/5	n=44151	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/6	n=37127	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/65	n=7277	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/5	n=44220	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/6	n=37188	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/65	n=7289	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/69	n=4762	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/7	n=29381	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/7	n=29434	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/78	n=301	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/79	n=283	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/8	n=36557	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/9	n=50101	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/8	n=36626	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/9	n=50176	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/90	n=2980	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/91	n=2978	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/92	n=1336	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	items/93	n=1319	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/94	n=32655	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/95	n=6342	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
-ophist	items/96	n=7046	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/94	n=32695	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/95	n=6344	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
+ophist	items/96	n=7064	Item tooltips|Bank|Loot|Grand Exchange: prices|Plugins: item API
 ophist	map colours/1	n=1340	Everything
 ophist	map colours/10	n=215	Everything
 ophist	map colours/11	n=429	Everything
@@ -267,22 +267,22 @@ ophist	map scenes/2	n=9	Everything
 ophist	map scenes/3	n=21	Everything
 ophist	map scenes/4	n=7	Everything
 ophist	map scenes/5	n=40	Everything
-ophist	npcs/1	n=29044	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/1	n=29045	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/100	n=7963	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/101	n=4500	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/102	n=450	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/103	n=3412	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/103	n=3414	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/107	n=579	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/109	n=129	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/111	n=1324	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/113	n=54	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/114	n=11	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/119	n=32972	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/119	n=32973	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/12	n=21233	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/121	n=265	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/123	n=264	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/125	n=4808	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/127	n=28255	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/125	n=4809	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/127	n=28256	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/128	n=2875	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/134	n=1559	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/137	n=7939	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
@@ -303,7 +303,7 @@ ophist	npcs/163	n=162	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/164	n=647	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/165	n=20	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/169	n=5	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/170	n=9462	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/170	n=9463	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/172	n=886	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/173	n=185	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/174	n=111	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
@@ -315,38 +315,38 @@ ophist	npcs/185	n=28	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/187	n=3272	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/188	n=656	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/189	n=200	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/2	n=28485	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/2	n=28486	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/249	n=12350	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/253	n=113	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/26	n=20467	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/26	n=20468	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/27	n=14243	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/30	n=12809	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/30	n=12810	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/31	n=7942	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/32	n=4928	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/33	n=1006	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/33	n=1008	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/34	n=427	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/40	n=9634	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/41	n=3934	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/44	n=1236	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/45	n=610	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/60	n=17587	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/60	n=17588	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/93	n=4800	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	npcs/95	n=33251	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
+ophist	npcs/95	n=33252	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/97	n=2759	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/98	n=2694	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
 ophist	npcs/99	n=8875	NPC tooltips|Slayer & Reaper|Thieving levels|Scene: actors
-ophist	objects/1	n=133653	Everything
+ophist	objects/1	n=133702	Everything
 ophist	objects/102	n=5303	Everything
-ophist	objects/103	n=118506	Everything
+ophist	objects/103	n=118555	Everything
 ophist	objects/104	n=6343	Everything
 ophist	objects/106	n=109	Everything
 ophist	objects/107	n=2603	Everything
 ophist	objects/108	n=120	Everything
 ophist	objects/109	n=399	Everything
 ophist	objects/110	n=156	Everything
-ophist	objects/111	n=1379	Everything
-ophist	objects/14	n=41951	Everything
-ophist	objects/15	n=40938	Everything
+ophist	objects/111	n=1428	Everything
+ophist	objects/14	n=41957	Everything
+ophist	objects/15	n=40944	Everything
 ophist	objects/150	n=511	Everything
 ophist	objects/151	n=222	Everything
 ophist	objects/152	n=182	Everything
@@ -359,17 +359,17 @@ ophist	objects/164	n=6	Everything
 ophist	objects/165	n=2	Everything
 ophist	objects/166	n=12	Everything
 ophist	objects/167	n=3052	Everything
-ophist	objects/17	n=39822	Everything
+ophist	objects/17	n=39828	Everything
 ophist	objects/170	n=4070	Everything
 ophist	objects/171	n=220	Everything
 ophist	objects/173	n=3269	Everything
 ophist	objects/177	n=557	Everything
 ophist	objects/178	n=1655	Everything
-ophist	objects/18	n=15704	Everything
+ophist	objects/18	n=15708	Everything
 ophist	objects/186	n=15740	Everything
 ophist	objects/188	n=2465	Everything
 ophist	objects/189	n=648	Everything
-ophist	objects/19	n=114691	Everything
+ophist	objects/19	n=114743	Everything
 ophist	objects/190	n=14024	Everything
 ophist	objects/191	n=1466	Everything
 ophist	objects/192	n=355	Everything
@@ -379,48 +379,48 @@ ophist	objects/196	n=24048	Everything
 ophist	objects/197	n=722	Everything
 ophist	objects/198	n=3161	Everything
 ophist	objects/199	n=113	Everything
-ophist	objects/2	n=50190	Everything
-ophist	objects/201	n=166	Everything
+ophist	objects/2	n=50239	Everything
+ophist	objects/201	n=167	Everything
 ophist	objects/202	n=8	Everything
 ophist	objects/203	n=340	Everything
-ophist	objects/204	n=587	Everything
-ophist	objects/206	n=444	Everything
+ophist	objects/204	n=589	Everything
+ophist	objects/206	n=449	Everything
 ophist	objects/207	n=6073	Everything
-ophist	objects/208	n=1669	Everything
-ophist	objects/209	n=18	Everything
+ophist	objects/208	n=1672	Everything
+ophist	objects/209	n=14	Everything
 ophist	objects/21	n=33084	Everything
 ophist	objects/22	n=22783	Everything
 ophist	objects/23	n=5396	Everything
 ophist	objects/24	n=11549	Everything
-ophist	objects/249	n=2719	Everything
-ophist	objects/27	n=33475	Everything
+ophist	objects/249	n=2768	Everything
+ophist	objects/27	n=33480	Everything
 ophist	objects/28	n=3254	Everything
-ophist	objects/29	n=92185	Everything
+ophist	objects/29	n=92184	Everything
 ophist	objects/30	n=24159	Everything
 ophist	objects/31	n=5730	Everything
 ophist	objects/32	n=2295	Everything
 ophist	objects/33	n=3435	Everything
-ophist	objects/34	n=2481	Everything
-ophist	objects/39	n=64098	Everything
-ophist	objects/40	n=29287	Everything
-ophist	objects/41	n=19035	Everything
+ophist	objects/34	n=2530	Everything
+ophist	objects/39	n=64097	Everything
+ophist	objects/40	n=29302	Everything
+ophist	objects/41	n=19049	Everything
 ophist	objects/44	n=1362	Everything
 ophist	objects/45	n=135	Everything
 ophist	objects/62	n=9844	Everything
 ophist	objects/64	n=39283	Everything
-ophist	objects/65	n=7494	Everything
-ophist	objects/66	n=8719	Everything
-ophist	objects/67	n=7440	Everything
+ophist	objects/65	n=7522	Everything
+ophist	objects/66	n=8747	Everything
+ophist	objects/67	n=7468	Everything
 ophist	objects/69	n=4806	Everything
 ophist	objects/70	n=2850	Everything
-ophist	objects/71	n=10251	Everything
+ophist	objects/71	n=10258	Everything
 ophist	objects/72	n=2795	Everything
 ophist	objects/73	n=11854	Everything
 ophist	objects/74	n=792	Everything
 ophist	objects/75	n=4252	Everything
-ophist	objects/78	n=5307	Everything
+ophist	objects/78	n=5312	Everything
 ophist	objects/79	n=1785	Everything
-ophist	objects/81	n=2387	Everything
+ophist	objects/81	n=2386	Everything
 ophist	objects/82	n=87	Everything
 ophist	objects/88	n=24406	Everything
 ophist	objects/89	n=2095	Everything
@@ -434,8 +434,8 @@ ophist	params/101	n=6042	Everything
 ophist	params/2	n=5418	Everything
 ophist	params/4	n=593	Everything
 ophist	params/5	n=624	Everything
-ophist	perks (DBRows)/3	n=17468	Everything
-ophist	perks (DBRows)/4	n=20366	Everything
+ophist	perks (DBRows)/3	n=17528	Everything
+ophist	perks (DBRows)/4	n=20426	Everything
 ophist	quests/1	n=536	Browse Quests|Focused Quest
 ophist	quests/10	n=355	Browse Quests|Focused Quest
 ophist	quests/12	n=2	Browse Quests|Focused Quest
@@ -452,10 +452,10 @@ ophist	quests/6	n=21	Browse Quests|Focused Quest
 ophist	quests/7	n=379	Browse Quests|Focused Quest
 ophist	quests/8	n=304	Browse Quests|Focused Quest
 ophist	quests/9	n=386	Browse Quests|Focused Quest
-ophist	structs/249	n=35926	Buffs|Ability Bar: tooltips|Skill guides|World Map: categories
-ophist	varbits/1	n=62288	Everything: varbits
+ophist	structs/249	n=35938	Buffs|Ability Bar: tooltips|Skill guides|World Map: categories
+ophist	varbits/1	n=62303	Everything: varbits
 ophist	varbits/16	n=186	Everything: varbits
-ophist	varbits/2	n=62288	Everything: varbits
+ophist	varbits/2	n=62303	Everything: varbits
 live	varp:679	range=0..1000;gate=world;need=log in	Player State: adrenaline|Alerts: adrenaline
 live	varp:3274	field=16..22;range=1..99;gate=world;need=log in	Player State: prayer|Alerts: prayer
 live	varp:8040	field=16..22;range=1..99;gate=world;need=log in	Player State: summoning points
@@ -472,7 +472,7 @@ live	varp:13537	range=0..2000000;check=lpcur13538;gate=world;need=log in	Player 
 index	2	archives=40;maxfile=62446;proto=7	Everything: configs
 index	3	archives=1892;maxfile=1082;proto=7	Interface pins|Panel positions
 index	5	archives=8715;maxfile=8;proto=7	Terrain heights|Blocked tiles|World Map
-index	8	archives=36569;maxfile=0;proto=7	Item tooltips: icons|World Map: icons
+index	8	archives=36575;maxfile=0;proto=7	Item tooltips: icons|World Map: icons
 index	12	archives=21263;maxfile=0;proto=7	Game text|Buffs|Ability Bar
 index	16	archives=554;maxfile=255;proto=7	Loc labels|Tree timers|Blocked tiles|World Map
 index	17	archives=69;maxfile=255;proto=7	Everything: enums
@@ -483,13 +483,13 @@ index	22	archives=1676;maxfile=31;proto=7	Buffs|Ability Bar: tooltips|Skill guid
 index	23	archives=5;maxfile=25387;proto=7	World Map
 index	57	archives=40;maxfile=127;proto=7	Achievements
 ceiling	enum	max=17613;cap=20000	Cache Explorer: enum range
-ceiling	struct	max=53612;cap=60000	Cache Explorer: struct range
+ceiling	struct	max=53622;cap=60000	Cache Explorer: struct range
 ceiling	dbtable	max=390;cap=600	Cache Explorer: dbtable range
-ceiling	item	max=64275;cap=80000	Cache Explorer: item range
-ceiling	item	max=64275;cap=200000	Everything: item id bound
+ceiling	item	max=64399;cap=80000	Cache Explorer: item range
+ceiling	item	max=64399;cap=200000	Everything: item id bound
 ceiling	loc	max=141617;cap=200000	Everything: loc id bound
 ceiling	varbit	max=62446;cap=65535	Everything: varbit ids
-ceiling	varp	max=13754;cap=65535	Everything: varp ids
+ceiling	varp	max=13758;cap=65535	Everything: varp ids
 ceiling	npc	max=32995;cap=65535	NPC tooltips|Scene
 ceiling	achievement	max=5119;cap=65535	Achievements
 ceiling	iface	max=1946;cap=65535	Interface pins|Panel positions
@@ -3974,7 +3974,7 @@ varp	13487	type=0;official=MTXMGT_UNLOCK_BITSET_76	Game text: tooltip scripts (r
 varp	13652	type=0;official=MTXMGT_UNLOCK_BITSET_77	Game text: tooltip scripts (rtx-gametext.js)
 varp	13752	type=0;official=MTXMGT_UNLOCK_BITSET_78	Game text: tooltip scripts (rtx-gametext.js)
 script	10903	c=4f7a61a0;h=7ea18b52;n=157	Game text: tooltip scripts (rtx-gametext.js)
-script	11034	c=c41458eb;h=bcc29ca0;n=4821	Game text: tooltip scripts (rtx-gametext.js)
+script	11034	c=997c344b;h=7282e468;n=4897	Game text: tooltip scripts (rtx-gametext.js)
 varbit	21558	dom=0;var=10191;lo=16;hi=31;official=BSLAY_KILLS_EGWD_BIK_BOSS	Game text: tooltip scripts (rtx-gametext.js)
 varbit	21559	dom=0;var=9850;lo=8;hi=15;official=BSLAY_PRESTIGE_EGWD_BIK_BOSS	Game text: tooltip scripts (rtx-gametext.js)
 varbit	22947	dom=0;var=4534;lo=16;hi=31;official=BSLAY_KILLS_GIANTMOLE_HARDMODE	Game text: tooltip scripts (rtx-gametext.js)
@@ -4107,6 +4107,8 @@ varbit	58188	dom=0;var=12306;lo=0;hi=15;official=BSLAY_KILLS_AMASCUT_BOSS_HARDMO
 varbit	58190	dom=0;var=11789;lo=16;hi=23;official=BSLAY_PRESTIGE_AMASCUT_BOSS_HARDMODE	Game text: tooltip scripts (rtx-gametext.js)
 varbit	60353	dom=0;var=12306;lo=16;hi=31;official=BSLAY_KILLS_STALKER_BOSS	Game text: tooltip scripts (rtx-gametext.js)
 varbit	60354	dom=0;var=11789;lo=24;hi=31;official=BSLAY_PRESTIGE_STALKER_BOSS	Game text: tooltip scripts (rtx-gametext.js)
+varbit	62166	dom=0;var=13745;lo=16;hi=31;official=BSLAY_KILLS_BLOOD_KNIGHT_BOSS_HARDMODE	Game text: tooltip scripts (rtx-gametext.js)
+varbit	62168	dom=0;var=12783;lo=24;hi=31;official=BSLAY_PRESTIGE_BLOOD_KNIGHT_BOSS_HARDMODE	Game text: tooltip scripts (rtx-gametext.js)
 script	11035	c=a58f1420;h=945cb27c;n=268	Game text: tooltip scripts (rtx-gametext.js)
 script	11087	c=18acf1b2;h=3018bcee;n=9737	Game text: tooltip scripts (rtx-gametext.js)
 varbit	33710	dom=0;var=6510;lo=16;hi=31;official=INVENT_PERK_CRYSTAL_SHIELD_HP_POOL	Game text: tooltip scripts (rtx-gametext.js)
@@ -4379,9 +4381,7 @@ varbit	60743	dom=0;var=12782;lo=16;hi=31;official=BSLAY_KILLS_WENDLE_HEDGEHOG_BO
 varbit	60744	dom=0;var=12783;lo=0;hi=7;official=BSLAY_PRESTIGE_WENDLE_GIANT_BOSS	Game text: tooltip scripts (rtx-gametext.js)
 varbit	60745	dom=0;var=12783;lo=8;hi=15;official=BSLAY_PRESTIGE_WENDLE_HEDGEHOG_BOSS	Game text: tooltip scripts (rtx-gametext.js)
 varbit	62165	dom=0;var=13745;lo=0;hi=15;official=BSLAY_KILLS_BLOOD_KNIGHT_BOSS	Game text: tooltip scripts (rtx-gametext.js)
-varbit	62166	dom=0;var=13745;lo=16;hi=31;official=BSLAY_KILLS_BLOOD_KNIGHT_BOSS_HARDMODE	Game text: tooltip scripts (rtx-gametext.js)
 varbit	62167	dom=0;var=12783;lo=16;hi=23;official=BSLAY_PRESTIGE_BLOOD_KNIGHT_BOSS	Game text: tooltip scripts (rtx-gametext.js)
-varbit	62168	dom=0;var=12783;lo=24;hi=31;official=BSLAY_PRESTIGE_BLOOD_KNIGHT_BOSS_HARDMODE	Game text: tooltip scripts (rtx-gametext.js)
 script	13727	c=d1816bbd;h=1959a0d6;n=123	Game text: tooltip scripts (rtx-gametext.js)
 varbit	50570	dom=0;var=10287;lo=3;hi=3;official=RS_DAILY_KEYS_PLUS	Game text: tooltip scripts (rtx-gametext.js)
 varbit	50571	dom=0;var=10287;lo=4;hi=4;official=RS_DAILY_EXTRA_KEYS	Game text: tooltip scripts (rtx-gametext.js)
