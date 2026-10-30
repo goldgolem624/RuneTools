@@ -4,6 +4,7 @@
 #include "Pins.h"
 #include "../../companion/Signatures.h"
 #include "../../companion/MainDataOffsets.h"
+#include "../../companion/SceneOffsets.h"
 #include "../../companion/ServerOps.h"
 
 #include <windows.h>
@@ -322,6 +323,38 @@ std::uint32_t CallbackBody(const Image& im, std::uint32_t invoke) {
 
 std::vector<std::uint32_t> RelRefsTo(const Image& im, std::uint32_t lo, std::uint32_t hi);
 
+// The type each call of the scene object base constructor gives its object: the last load of r9 before
+// the call in its function (movzx r9d,byte [rip+disp] or mov r9b,[rip+disp] read from the image,
+// mov r9b,imm8, xor r9d,r9d). A call that passes on its caller's type (the actor classes) names none.
+std::set<int> SceneTypes(const Image& im) {
+    std::set<int> out;
+    static_assert(rtx::scn::kType < 0x80, "the type byte's place is a disp8");
+    std::vector<int> pat = PatternOf(rtx::sig::kSceneBaseCtor, sizeof(rtx::sig::kSceneBaseCtor));
+    pat.back() = (int)rtx::scn::kType;
+    const auto ctors = FindAll(im, pat, false, 2);
+    if (ctors.size() != 1) return out;
+    for (std::uint32_t ret : CallSitesTo(im, ctors[0])) {
+        const std::uint32_t call = ret - 5, fn = FunctionOf(im, call);
+        if (!fn || fn >= call) continue;
+        const std::uint8_t* p = Bytes(im, fn, call - fn);
+        if (!p) continue;
+        int type = -1;
+        auto global = [&](std::uint32_t o, std::uint32_t len) {
+            const std::uint8_t* g = Bytes(im, (std::uint32_t)((std::int64_t)fn + o + len + I32(im, fn + o + len - 4)), 1);
+            if (g) type = *g;
+        };
+        for (std::uint32_t o = 0, n = call - fn; o < n; ++o) {
+            const std::uint8_t* q = p + o;
+            if (o + 8 <= n && q[0] == 0x44 && q[1] == 0x0F && q[2] == 0xB6 && q[3] == 0x0D) global(o, 8);
+            else if (o + 7 <= n && q[0] == 0x44 && q[1] == 0x8A && q[2] == 0x0D) global(o, 7);
+            else if (o + 3 <= n && q[0] == 0x41 && q[1] == 0xB1) type = q[2];
+            else if (o + 3 <= n && (q[0] == 0x45 || q[0] == 0x4D) && (q[1] == 0x33 || q[1] == 0x31) && q[2] == 0xC9) type = 0;
+        }
+        if (type >= 0) out.insert(type);
+    }
+    return out;
+}
+
 // The origin of every call of the play routine, by what holds the call (Signatures.h).
 std::vector<SoundSite> SoundSites(const Image& im, std::uint32_t playRva) {
     std::vector<SoundSite> out;
@@ -598,6 +631,12 @@ std::vector<SoundSite> SoundCallSites(const std::wstring& exePath, std::uint32_t
     auto im = Load(exePath);
     if (!im->ok) return {};
     return SoundSites(*im, playRva);
+}
+
+std::set<int> SceneTypeCodes(const std::wstring& exePath) {
+    auto im = Load(exePath);
+    if (!im->ok) return {};
+    return SceneTypes(*im);
 }
 
 ExeFacts Facts(const std::wstring& exePath) {
@@ -1137,6 +1176,17 @@ void Check(const std::wstring& exePath, rtx::health::Run& run) {
         if (other) { d += "; " + std::to_string(other) + " held by no op handler, packet body, plugin binding or actor slots"; Word("NEW", d); }
         run.Add(G, "code.soundsites", "Sound origin labels", other ? kWarn : kPass, d, "Sounds panel: origin column",
                 "every call named by its place", std::to_string(sites.size() - other) + "/" + std::to_string(sites.size()), "code.sig.sound-synth");
+    }
+
+    // scene object types: the codes the constructors give (the actor rows prove 1 and 2)
+    {
+        const std::set<int> types = SceneTypes(I);
+        std::string list;
+        for (int t : types) list += (list.empty() ? "" : ",") + std::to_string(t);
+        run.Fact("scene.typeCodes", list);
+        run.Add(G, "code.scenetypes", "Scene type codes", types.empty() ? kWarn : kPass,
+                types.empty() ? "GONE: the scene object base constructor was not found once" : std::to_string(types.size()) + " codes from the constructors: " + list,
+                "Actor types row", "the base constructor once, its calls naming their types", list);
     }
 
     // the outline methods the scenery hover calls by slot: a method table holding both

@@ -5,6 +5,7 @@
 #include "HealthRun.h"
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,11 @@ ExeFacts Facts(const std::wstring& exePath);
 // address order. The launcher labels a sound's origin by which of these called it.
 struct SoundSite { std::uint32_t ret; const char* origin; };
 std::vector<SoundSite> SoundCallSites(const std::wstring& exePath, std::uint32_t playRva);
+
+// The type codes the client's scene object constructors give their objects, from the calls of the
+// base constructor. The actor classes (NPCs, players) pass theirs on from their own callers and are
+// not in it. Empty when the constructor is not found exactly once.
+std::set<int> SceneTypeCodes(const std::wstring& exePath);
 
 // --sigs-record: the per-build manifest lines for this exe (build, sig, disp, rva, imports).
 std::string Record(const std::wstring& exePath);

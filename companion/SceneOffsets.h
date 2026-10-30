@@ -11,7 +11,7 @@ namespace rtx::scn {
 // signature names), so on the Vulkan client scene-blank reads REFUSED by design and the
 // Vulkan hide-scene path (VkPresent) serves instead. Every other hook is found by signature or
 // anchor and needs no stamp here.
-inline constexpr std::uint32_t kKnownBuildStamps[] = { 0x6a998810 /* 950-1 OpenGL */, 0x6acf7c69 /* 951-1 OpenGL: jne at 0x3FBF9A */ };
+inline constexpr std::uint32_t kKnownBuildStamps[] = { 0x6a998810 /* 950-1 OpenGL */, 0x6acf7c69 /* 951-1 OpenGL: jne at 0x3FBF9A */, 0x6ada4188 /* 951-3 OpenGL: jne at 0x3FB13A */ };
 inline bool KnownBuild(std::uint64_t base) {
     auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
     auto nt  = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);

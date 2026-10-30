@@ -12648,15 +12648,26 @@ void health_scene(HCtx& c, rtx::health::Run& run) {
     }
     c.fxRead = true;
     {
-        std::string hist; bool unknown = false;
+        // the codes the client's own constructors give, with the actor codes (1 NPC, 2 player) the
+        // NPC and player rows prove, as the actor classes pass theirs on from their callers
+        std::set<int> known = rtx::codescan::SceneTypeCodes(c.exe);
+        std::string codes;
+        for (int k : known) codes += (codes.empty() ? "" : ",") + std::to_string(k);
+        const bool fromCode = !known.empty();
+        known.insert(1); known.insert(2);
+        std::string hist, odd;
         for (const auto& kv : types) {
             hist += (hist.empty() ? "" : " ") + std::to_string(kv.first) + "x" + std::to_string(kv.second);
-            if (!(kv.first <= 5 || (kv.first >= 10 && kv.first <= 13))) unknown = true;
+            if (!known.count(kv.first)) odd += (odd.empty() ? "" : ",") + std::to_string(kv.first);
         }
-        const bool self = c.localSec != 0;
-        const int tok = (!unknown && self) ? kPass : kFail;
-        run.Add(G, "scene.types", "Actor types", tok, std::string(tok == kPass ? "" : unknown ? "FORMAT: " : "GONE: ") + "types " + hist + (self ? "" : "; no player with the local uid") + (unknown ? "; unknown type codes (type byte moved?)" : ""),
-                "Scene panel|Overlays|Plugins scene API", "type codes in 1..5 and 10..13, a player with the local uid", "types " + hist, "scene.offsets");
+        const bool self = c.localSec != 0, unknown = fromCode && !odd.empty();
+        const int tok = !self || unknown ? kFail : fromCode ? kPass : kUnchecked;
+        std::string d = std::string(tok == kPass ? "" : !self ? "GONE: " : unknown ? "FORMAT: " : "UNVERIFIED: ") + "types " + hist;
+        if (!self) d += "; no player with the local uid";
+        if (unknown) d += "; " + odd + " not given by any constructor in the client (type byte moved?)";
+        if (!fromCode) d += "; the client's type codes were not read from its code (base constructor not found once)";
+        run.Add(G, "scene.types", "Actor types", tok, d,
+                "Scene panel|Overlays|Plugins scene API", "type codes the client's constructors give (" + (fromCode ? codes : std::string("unread")) + ", actors 1 and 2), a player with the local uid", "types " + hist, "scene.offsets");
     }
     {
         // renamed NPCs are judged apart; with none under its cache name in view the buffer itself is

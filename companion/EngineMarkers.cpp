@@ -44,7 +44,7 @@ constexpr const auto& kFrameSig = rtx::sig::kArrowFrame;
 constexpr std::size_t kFrameLen = sizeof(kFrameSig) / sizeof(kFrameSig[0]);
 
 // Both managers: the root at +8, eight object slots from +0x10. The arrow manager also keeps one
-// request per slot from +0x90 whose first field is the slot, or -1 when there is none waiting.
+// request per slot whose first field is the slot, or -1 when there is none waiting.
 constexpr std::size_t kMgrRoot = 0x08, kMgrSlots = 0x10;
 // Each manager keeps eight slots from kMgrSlots, then (the arrow manager) eight for the arrows at the
 // player's feet, then the request records. A slot is the object (8 bytes) or a {control block,
@@ -152,7 +152,8 @@ const std::uint8_t* g_imageHi = nullptr;
 std::mutex g_logMu;
 char    g_log[400] = {};
 char    g_check[600] = {};                     // the markers check line, taken before the log (under g_logMu)
-const char* g_checkKind = "";                  // "moved" when a hit named another displacement than compiled
+const char* g_checkKind = "";                  // "moved" when a hit named another displacement than compiled, or a routine came from its descriptor
+const char* g_movedWhy = "";                   // what "moved" stands for, said again with the round trip
 bool    g_selfChecked = false;                 // the managers read as the layout this file knows (game thread)
 bool    g_roundTripSaid = false;
 
@@ -458,7 +459,7 @@ void ApplyUnguarded(std::uint8_t* manager) {
         std::snprintf(d, sizeof(d), "%s request round-tripped: the game filled slot %d with its own object%s",
                       g_ownArrow && SlotObject(manager) ? "arrow" : g_ownTrail && SlotObject(trails) ? "tile" : "path",
                       g_ownArrow && SlotObject(manager) ? kSlot : g_ownTrail && SlotObject(trails) ? kSlot : kPathSlot,
-                      g_checkKind[0] ? "; the managers sit at displacements other than compiled (adopted from the frame site)" : "");
+                      g_movedWhy);
         SayCheck("OK", g_checkKind, g_exp, g_got, "", d);
     }
     if (seq == g_seenSeq) {
@@ -663,7 +664,7 @@ bool Install() {
             trailAnchor = reinterpret_cast<const std::uint8_t*>(rtx::codefind::ProtHandler(cim, pt, rtx::pktid::LiveOf(rtx::sops::kTileTrail)));
         }
     }
-    std::snprintf(g_exp, sizeof(g_exp), "0x%x/0x%x/%u", rtx::md::kArrowMgr, rtx::md::kTrailMgr, rtx::sig::kArrowSlotSize);
+    std::snprintf(g_exp, sizeof(g_exp), "0x%x/0x%x", rtx::md::kArrowMgr, rtx::md::kTrailMgr);
     if (!site) {
         SayCheck("FAIL", "gone", g_exp, "-", "", "GONE: the arrow manager's frame call site was not recognised; engine markers, in-frame panels, sounds and asks off");
         return false;
@@ -690,7 +691,10 @@ bool Install() {
     // this file knows. The frame hook itself also serves the panels, sounds and asks, and stays.
     std::memcpy(&g_arrowDisp, site + rtx::sig::kArrowFrameArrow, 4);
     std::memcpy(&g_trailDisp, site + rtx::sig::kArrowFrameTrail, 4);
+    // The slot size is the code's own (the leas that bound the trail slots), so it is the expected
+    // one as well: 8 on 950-1, 16 since 951-1. Only the displacements have a compiled value.
     const std::uint32_t slotSize = rtx::sig::ArrowSlotSize(site);
+    std::snprintf(g_exp, sizeof(g_exp), "0x%x/0x%x/%u", rtx::md::kArrowMgr, rtx::md::kTrailMgr, slotSize);
     std::snprintf(g_got, sizeof(g_got), "0x%x/0x%x/%u", g_arrowDisp, g_trailDisp, slotSize);
     char why[300] = {};
     const char* kind = "";
@@ -729,11 +733,14 @@ bool Install() {
         } else if (on) {
             g_slotSize = slotSize; g_slotObject = slotSize - 8; g_pointerSlots = kMgrSlots + 8 * slotSize;
             g_requests = reqBase; g_requestSize = reqSize;
-            if (slotSize != rtx::sig::kArrowSlotSize || reqBase != 0x90 || reqSize != 0x2C) g_checkKind = "moved";
         }
     }
     g_markersOn = on;
-    if (on && (g_arrowDisp != rtx::md::kArrowMgr || g_trailDisp != rtx::md::kTrailMgr || !arrowAt || !trailAt)) g_checkKind = "moved";
+    if (on && (g_arrowDisp != rtx::md::kArrowMgr || g_trailDisp != rtx::md::kTrailMgr)) {
+        g_checkKind = "moved"; g_movedWhy = "; the managers sit at displacements other than compiled (adopted from the frame site)";
+    } else if (on && (!arrowAt || !trailAt)) {
+        g_checkKind = "moved"; g_movedWhy = "; a message routine was found by its packet descriptor, its signature missed";
+    }
 
     g_arrow = reinterpret_cast<Message>(const_cast<std::uint8_t*>(arrow));
     g_trail = reinterpret_cast<Message>(const_cast<std::uint8_t*>(trail));

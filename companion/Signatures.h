@@ -346,7 +346,6 @@ inline std::uint32_t ArrowSlotSize(const unsigned char* site) {
     const std::int32_t span = base == mgr ? disp - 0x10 : base == start ? disp : 0;
     return span > 0 && span % 8 == 0 ? (std::uint32_t)span / 8 : 0;
 }
-inline constexpr std::uint32_t kArrowSlotSize = 8;   // the slot layout the 950-1 marker code was written for
 // The arrow request records, from the message routine that fills them: the record size, then where
 // the first sits in the manager. 950-1 stores them in place (imul reg,reg,0x2C ; movups
 // [reg+reg+0x90]); 951-1 computes slot * 0x60 (lea reg,[idx*2] ; add ; shl reg,5) and hands
@@ -535,6 +534,13 @@ inline constexpr unsigned char kHoverProlog[] = {
     0x48, 0x8B, 0x41, 0x18, 0x48, 0x85, 0xC0, 0x74, 0x1F, 0x48, 0x8B, 0x80, 0x30, 0x01, 0x00, 0x00,
 };
 inline constexpr std::uint32_t kHoverSlot = 0xF8, kKeepSlot = 0x100;
+
+// Scene object base constructor, the one place every scene object gets its type byte: it stores its
+// fourth argument there. mov [rcx+18h],rdx ; xor eax,eax ; mov [rcx+8],rax ; mov [rcx+10h],rax ;
+// mov [rcx+type],r9b (the last byte is the type byte's place, scn::kType).
+inline constexpr unsigned char kSceneBaseCtor[] = {
+    0x48, 0x89, 0x51, 0x18, 0x33, 0xC0, 0x48, 0x89, 0x41, 0x08, 0x48, 0x89, 0x41, 0x10, 0x44, 0x88, 0x49, 0x20,
+};
 
 // Reader anchors: the MainData constructor (sub rax,0xA8 ; ..., 32 bytes in) and the tick counter
 // increment (inc dword [rcx+0xDBF0]).
