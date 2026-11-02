@@ -192,9 +192,10 @@ bool not_the_maps(int id, int namesState) { return follower(id) || (namesState =
 // ---- reading the scene ---------------------------------------------------------------------------
 // follower: a follower, a pet or another NPC that belongs to a player (not_the_maps); namesIn: the scene was
 // read while the official names were in, so those were told apart already.
-// target: what the NPC is attacking or facing (-1 none); splats: start cycles of its hitsplats; combat: set by
-// track_pass, while it is not sampled.
-struct Npc { int id = -1, uid = -1, x = 0, y = 0, plane = 0, target = -1; std::string name; std::vector<int> splats; bool follower = false, combat = false; };
+// target: what the NPC is attacking or facing (-1 none; facing someone to talk is no fight, so it plays no part
+// in combat); bar: its head bar's fill, -1 when none shows (it shows while the NPC is being fought); splats:
+// start cycles of its hitsplats; combat: set by track_pass, while it is not sampled.
+struct Npc { int id = -1, uid = -1, x = 0, y = 0, plane = 0, target = -1, bar = -1; std::string name; std::vector<int> splats; bool follower = false, combat = false; };
 // clock: the client's cycle when the scene was read (-1 unknown)
 struct SceneView { bool ok = false, havePlayer = false, namesIn = false; int px = 0, py = 0, plane = 0; long long clock = -1; std::vector<Npc> npcs; };
 
@@ -249,6 +250,7 @@ bool parse_scene(const std::string& text, SceneView& v) {
         e.x = (int)jn(&n, "x", 0); e.y = (int)jn(&n, "y", 0); e.plane = (int)jn(&n, "plane", 0);
         e.name = n.str("name");
         e.target = (int)jn(&n, "target", -1);
+        e.bar = (int)jn(&n, "bar", -1);
         const Json* sp = n.get("splats");
         if (sp && sp->kind == Json::Array)
             for (const Json& r : sp->items)
@@ -553,9 +555,10 @@ struct UidState {
 };
 struct ClientTrack { int world = -1; std::unordered_map<int, UidState> uids; };
 
-// Marks each NPC's combat (a target, or a hitsplat in the last 5 s; out of combat again 5 s after the last of
-// those) and adds its position to its home the way samples are taken. With no clock, a hitsplat not seen
-// before on that NPC counts as a fresh one.
+// Marks each NPC's combat (its head bar showing, or a hitsplat on it in the last 5 s; out of combat again 5 s
+// after the last of those) and adds its position to its home the way samples are taken. With no clock, a
+// hitsplat not seen before on that NPC counts as a fresh one. Its target is not used: an NPC faces whoever
+// talks to it as well as whoever it fights.
 void track_pass(ClientTrack& t, std::vector<Npc>& npcs, long long clock, long long now) {
     std::unordered_map<int, bool> here;
     for (Npc& n : npcs) {
@@ -563,7 +566,7 @@ void track_pass(ClientTrack& t, std::vector<Npc>& npcs, long long clock, long lo
         here[n.uid] = true;
         UidState& u = t.uids[n.uid];
         if (u.id != n.id) { u = UidState{}; u.id = n.id; }
-        bool hit = n.target != -1;
+        bool hit = n.bar != -1;
         for (int sc : n.splats) {
             if (clock >= 0 ? sc >= clock - kCombatCycles : sc > u.lastSplat) hit = true;
             u.lastSplat = std::max(u.lastSplat, sc);
@@ -1448,6 +1451,7 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
                 if (n.items.size() >= 7) e.target = std::atoi(n.items[6].text.c_str());
                 if (n.items.size() >= 8 && n.items[7].kind == Json::Array)
                     for (const Json& c : n.items[7].items) e.splats.push_back(std::atoi(c.text.c_str()));
+                if (n.items.size() >= 9) e.bar = std::atoi(n.items[8].text.c_str());
                 v.npcs.push_back(std::move(e));
             }
         const Json* mv = threads ? st.get("threadMoves") : nullptr;   // where NPCs go in the threads' run only
