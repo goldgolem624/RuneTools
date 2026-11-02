@@ -164,8 +164,10 @@ bool follower(int id) {
 // stand beside a player like followers but carry neither follower param; only Jagex's own names (cache
 // index 67) tell them apart. These three families only: other COMBATV2_ names (COMBATV2_SHOP_ among them)
 // are real NPCs of the map. The farm requesters (FARM_REQ_) are visitors the game places for a request and
-// removes once it is handed in.
-constexpr const char* kPlayerOwnedPrefixes[] = { "COMBATV2_NECROMANCY_", "COMBATV2_METAMORPHOSIS_", "COMBATV2_REVIVE_", "FARM_REQ_" };
+// removes once it is handed in; the goblin raids (DND_RAID_) and demon flash mobs (DND_SUMMON_) are events
+// that come and go.
+constexpr const char* kPlayerOwnedPrefixes[] = { "COMBATV2_NECROMANCY_", "COMBATV2_METAMORPHOSIS_", "COMBATV2_REVIVE_", "FARM_REQ_",
+                                                 "DND_RAID_", "DND_SUMMON_" };
 
 int g_namesOverride = 2;   // the command line test only: -1 missing, 0 loading, 1 in; 2 = ask the names source
 
