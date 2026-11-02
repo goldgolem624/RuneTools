@@ -67,7 +67,10 @@ constexpr long long   kPickMs           = 10'000;       // a square picked on th
 constexpr long long   kFailedRetryMs    = 30'000;       // one map square or box that failed waits this long
 constexpr long long   kWatchMs          = 5000;
 constexpr long long   kRecheckGapMs     = 5000;
-constexpr int         kMatchSlack       = 3;            // tiles past a spawn's wander radius an NPC still belongs to it
+constexpr int         kMatchSlack       = 3;            // tiles past a spawn's wander radius an NPC's home still belongs to it
+constexpr int         kCombatCycles     = 250;          // a hitsplat this recent (client cycles, 50 a second) is combat
+constexpr long long   kCombatQuietMs    = 5000;         // and an NPC is sampled again this long after its last combat
+constexpr std::size_t kHomeMax          = 600;          // positions kept per NPC for its home (an hour of keep-alives)
 constexpr int         kRgbMapped = 0x3CC85A, kRgbUnmapped = 0xE0504A, kRgbPartial = 0xF0C83C, kRgbVisited = 0x8A94A6;
 constexpr int         kSpawnsShown      = 40;
 
@@ -189,8 +192,11 @@ bool not_the_maps(int id, int namesState) { return follower(id) || (namesState =
 // ---- reading the scene ---------------------------------------------------------------------------
 // follower: a follower, a pet or another NPC that belongs to a player (not_the_maps); namesIn: the scene was
 // read while the official names were in, so those were told apart already.
-struct Npc { int id = -1, uid = -1, x = 0, y = 0, plane = 0; std::string name; bool follower = false; };
-struct SceneView { bool ok = false, havePlayer = false, namesIn = false; int px = 0, py = 0, plane = 0; std::vector<Npc> npcs; };
+// target: what the NPC is attacking or facing (-1 none); splats: start cycles of its hitsplats; combat: set by
+// track_pass, while it is not sampled.
+struct Npc { int id = -1, uid = -1, x = 0, y = 0, plane = 0, target = -1; std::string name; std::vector<int> splats; bool follower = false, combat = false; };
+// clock: the client's cycle when the scene was read (-1 unknown)
+struct SceneView { bool ok = false, havePlayer = false, namesIn = false; int px = 0, py = 0, plane = 0; long long clock = -1; std::vector<Npc> npcs; };
 
 double jd(const Json* o, const char* k, double def) {
     const Json* v = o ? o->get(k) : nullptr;
@@ -242,6 +248,11 @@ bool parse_scene(const std::string& text, SceneView& v) {
         e.id = (int)jn(&n, "id", -1); e.uid = (int)jn(&n, "uid", -1);
         e.x = (int)jn(&n, "x", 0); e.y = (int)jn(&n, "y", 0); e.plane = (int)jn(&n, "plane", 0);
         e.name = n.str("name");
+        e.target = (int)jn(&n, "target", -1);
+        const Json* sp = n.get("splats");
+        if (sp && sp->kind == Json::Array)
+            for (const Json& r : sp->items)
+                if (r.kind == Json::Array && r.items.size() >= 3 && r.items[2].kind == Json::Number) e.splats.push_back(std::atoi(r.items[2].text.c_str()));
         v.npcs.push_back(std::move(e));
     }
     return true;
@@ -305,6 +316,11 @@ void feed(Session& s, const SceneView& v, long long now) {
     else s.cur.to = now;
     for (const Npc& n : v.npcs) {
         if (!counted(n)) continue;
+        if (n.combat) {   // a chase is not where it wanders: nothing until it has been out of combat a while
+            auto c = s.seen.find(n.uid);
+            if (c != s.seen.end()) c->second.seenAt = now;
+            continue;
+        }
         auto it = s.seen.find(n.uid);
         bool send;
         if (it == s.seen.end()) { it = s.seen.emplace(n.uid, Seen{}).first; send = true; ++s.npcsSeen; }
@@ -523,9 +539,65 @@ int rgb_of(const RegionInfo* r) {
     return r->status == 2 ? kRgbMapped : r->status == 1 ? kRgbPartial : kRgbUnmapped;
 }
 
-// 0 while the NPC's own map square has not been read; else green when the spawn it stands in is mapped.
-int npc_rgb(const Npc& n, const std::function<const Detail*(long long)>& detail) {
-    const int rx = n.x >> 6, ry = n.y >> 6;
+// What a client knows of each NPC in view, apart from any recording: whether it is in combat, its home this
+// session (the per-axis lower median of the positions it would be sampled at, as the site takes a track's
+// home) and whether it has matched a mapped spawn. Forgotten when it leaves view or its uid names another NPC.
+struct UidState {
+    int id = -1;
+    long long combatUntil = 0;
+    int lastSplat = INT_MIN;
+    std::deque<int> hx, hy;
+    int lx = 0, ly = 0, lplane = -1;
+    long long lastPos = 0;
+    bool green = false;
+};
+struct ClientTrack { int world = -1; std::unordered_map<int, UidState> uids; };
+
+// Marks each NPC's combat (a target, or a hitsplat in the last 5 s; out of combat again 5 s after the last of
+// those) and adds its position to its home the way samples are taken. With no clock, a hitsplat not seen
+// before on that NPC counts as a fresh one.
+void track_pass(ClientTrack& t, std::vector<Npc>& npcs, long long clock, long long now) {
+    std::unordered_map<int, bool> here;
+    for (Npc& n : npcs) {
+        if (!counted(n)) continue;
+        here[n.uid] = true;
+        UidState& u = t.uids[n.uid];
+        if (u.id != n.id) { u = UidState{}; u.id = n.id; }
+        bool hit = n.target != -1;
+        for (int sc : n.splats) {
+            if (clock >= 0 ? sc >= clock - kCombatCycles : sc > u.lastSplat) hit = true;
+            u.lastSplat = std::max(u.lastSplat, sc);
+        }
+        if (hit) u.combatUntil = now + kCombatQuietMs;
+        n.combat = now < u.combatUntil;
+        if (n.combat) continue;
+        if (u.lplane < 0 || u.lx != n.x || u.ly != n.y || u.lplane != n.plane || now - u.lastPos >= kKeepAliveMs) {
+            u.hx.push_back(n.x); u.hy.push_back(n.y);
+            if (u.hx.size() > kHomeMax) { u.hx.pop_front(); u.hy.pop_front(); }
+            u.lx = n.x; u.ly = n.y; u.lplane = n.plane; u.lastPos = now;
+        }
+    }
+    for (auto it = t.uids.begin(); it != t.uids.end();) it = here.count(it->first) ? std::next(it) : t.uids.erase(it);
+}
+
+int lower_median(const std::deque<int>& v) {
+    std::vector<int> c(v.begin(), v.end());
+    std::nth_element(c.begin(), c.begin() + (std::ptrdiff_t)((c.size() - 1) / 2), c.end());
+    return c[(c.size() - 1) / 2];
+}
+// The tile the NPC's colour is judged by: its home this session, or where it stands before it has one.
+void home_of(const UidState& u, const Npc& n, int& x, int& y) {
+    if (u.hx.empty()) { x = n.x; y = n.y; return; }
+    x = lower_median(u.hx); y = lower_median(u.hy);
+}
+
+// 0 while its home's map square has not been read; green once its home has matched a mapped spawn of its id
+// (and from then on while it stays in view, wherever it walks or chases); else red.
+int npc_colour(UidState& u, const Npc& n, const std::function<const Detail*(long long)>& detail) {
+    if (u.green) return kRgbMapped;
+    int hx, hy;
+    home_of(u, n, hx, hy);
+    const int rx = hx >> 6, ry = hy >> 6;
     const Detail* own = detail(rkey(n.plane, rx, ry));
     if (!own || !own->ok) return 0;
     int best = INT_MAX; bool mapped = false;
@@ -533,13 +605,14 @@ int npc_rgb(const Npc& n, const std::function<const Detail*(long long)>& detail)
         for (int dy = -1; dy <= 1; ++dy) {
             const Detail* d = detail(rkey(n.plane, rx + dx, ry + dy));
             if (!d || !d->ok) continue;
-            for (const Spawn& s : d->spawns) {
-                if (s.id != n.id || s.plane != n.plane) continue;
-                const int c = std::max(std::abs(s.x - n.x), std::abs(s.y - n.y));
-                if (c > s.radius + kMatchSlack || c >= best) continue;
-                best = c; mapped = s.mapped;
+            for (const Spawn& sp : d->spawns) {
+                if (sp.id != n.id || sp.plane != n.plane) continue;
+                const int c = std::max(std::abs(sp.x - hx), std::abs(sp.y - hy));
+                if (c > sp.radius + kMatchSlack || c >= best) continue;
+                best = c; mapped = sp.mapped;
             }
         }
+    if (mapped) u.green = true;
     return mapped ? kRgbMapped : kRgbUnmapped;
 }
 
@@ -591,6 +664,7 @@ std::map<std::uint32_t, View> g_views;
 std::map<std::uint32_t, long long> g_watch;          // pid -> when the panel last asked while on screen
 struct Pick { long long key = 0, tick = 0; };
 std::map<std::uint32_t, Pick> g_picks;               // pid -> the square picked on the panel map
+std::map<std::uint32_t, ClientTrack> g_tracks;       // pid -> what it knows of the NPCs in view
 std::map<std::uint32_t, Box> g_boxes;
 std::unordered_map<long long, RegionInfo> g_regions;
 std::unordered_map<long long, Detail> g_details;
@@ -676,12 +750,15 @@ std::vector<ClientRow> clients_now() {
 }
 
 // One client's scene: its session, its view for the panel, the map squares it needs and what it draws.
-void process_client(const ClientRow& row, const SceneView& v, bool inst, const Opts& o, long long tick, long long wall,
+void process_client(const ClientRow& row, SceneView v, bool inst, const Opts& o, long long tick, long long wall,
                     std::vector<long long>& wanted) {
     std::vector<rtx::reader::OutlineNpcReq> boxes;
     std::vector<overlay::GuideMark> areas;
     {
         std::lock_guard<std::mutex> lk(g_mu);
+        ClientTrack& ct = g_tracks[row.pid];
+        if (ct.world != row.world) { ct = ClientTrack{}; ct.world = row.world; }   // uids name other NPCs in another world
+        if (v.ok && !inst) track_pass(ct, v.npcs, v.clock, wall);
         View& cv = g_views[row.pid];
         cv.tick = tick; cv.world = row.world; cv.instance = inst;
         cv.inWorld = v.ok && v.havePlayer;
@@ -715,9 +792,12 @@ void process_client(const ClientRow& row, const SceneView& v, bool inst, const O
             cv.npcs = cv.mapped = cv.unmapped = cv.unknown = 0;
             for (const Npc& n : v.npcs) {
                 if (!counted(n)) continue;
-                const long long k = rkey(n.plane, n.x >> 6, n.y >> 6);
-                if (std::find(wanted.begin(), wanted.end(), k) == wanted.end()) wanted.push_back(k);
-                const int rgb = npc_rgb(n, detail_locked);
+                UidState& u = ct.uids[n.uid];
+                int hx, hy;
+                home_of(u, n, hx, hy);
+                for (const long long k : { rkey(n.plane, hx >> 6, hy >> 6), rkey(n.plane, n.x >> 6, n.y >> 6) })
+                    if (std::find(wanted.begin(), wanted.end(), k) == wanted.end()) wanted.push_back(k);
+                const int rgb = npc_colour(u, n, detail_locked);
                 ++cv.npcs;
                 if (rgb == kRgbMapped) ++cv.mapped; else if (rgb) ++cv.unmapped; else ++cv.unknown;
                 if (o.colours && rgb) boxes.push_back({ n.uid, rgb });
@@ -745,6 +825,7 @@ void end_pass(const std::set<std::uint32_t>& live, const Opts& o, Access a, long
         }
         for (auto it = g_views.begin(); it != g_views.end();) it = live.count(it->first) ? std::next(it) : g_views.erase(it);
         for (auto it = g_boxes.begin(); it != g_boxes.end();) it = live.count(it->first) ? std::next(it) : g_boxes.erase(it);
+        for (auto it = g_tracks.begin(); it != g_tracks.end();) it = live.count(it->first) ? std::next(it) : g_tracks.erase(it);
         for (auto it = g_watch.begin(); it != g_watch.end();) it = tick - it->second > 60'000 ? g_watch.erase(it) : std::next(it);
         for (auto it = g_picks.begin(); it != g_picks.end();) it = tick - it->second.tick > 60'000 ? g_picks.erase(it) : std::next(it);
         for (const auto& l : g_layerSig) if (!live.count(l.first)) clear.push_back(l.first);
@@ -782,6 +863,10 @@ void sample_step() {
             rtx::launcher::companion::EnsureLoaded(row.pid);
             SceneView v;
             parse_scene(rtx::reader::SceneJson(row.pid, 1), v);
+            {
+                std::uint32_t clock = 0; int anim = -1, target = -1;
+                if (v.ok && rtx::reader::CombatReadLocal(row.pid, clock, anim, target)) v.clock = clock;
+            }
             v.namesIn = names == 1;
             for (Npc& n : v.npcs) n.follower = not_the_maps(n.id, names);
             const bool inst = v.ok && rtx::reader::InInstance(row.pid);
@@ -1344,9 +1429,10 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
         posts += std::string(postN++ ? "," : "") + "{\"status\":" + std::to_string(o.status) + ",\"got\":\"" + got_name(o.got) +
                  "\",\"samples\":" + std::to_string(n) + ",\"presence\":" + std::to_string(m) + ",\"kept\":" + (done ? "false" : "true") + "}";
     };
-    auto scene_of = [&](const Json& st) {
+    auto scene_of = [&](const Json& st, bool threads) {
         SceneView v;
         v.ok = true; v.havePlayer = true;
+        v.clock = jn(&st, "clock", -1);
         const Json* pl = st.get("player");
         if (pl && pl->kind == Json::Array && pl->items.size() >= 3) {
             v.px = std::atoi(pl->items[0].text.c_str()); v.py = std::atoi(pl->items[1].text.c_str()); v.plane = std::atoi(pl->items[2].text.c_str());
@@ -1359,7 +1445,17 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
                 e.id = std::atoi(n.items[0].text.c_str()); e.uid = std::atoi(n.items[1].text.c_str());
                 e.x = std::atoi(n.items[2].text.c_str()); e.y = std::atoi(n.items[3].text.c_str()); e.plane = std::atoi(n.items[4].text.c_str());
                 e.name = n.items[5].text;
+                if (n.items.size() >= 7) e.target = std::atoi(n.items[6].text.c_str());
+                if (n.items.size() >= 8 && n.items[7].kind == Json::Array)
+                    for (const Json& c : n.items[7].items) e.splats.push_back(std::atoi(c.text.c_str()));
                 v.npcs.push_back(std::move(e));
+            }
+        const Json* mv = threads ? st.get("threadMoves") : nullptr;   // where NPCs go in the threads' run only
+        if (mv && mv->kind == Json::Object)
+            for (std::size_t i = 0; i < mv->keys.size(); ++i) {
+                const Json& to = mv->items[i];
+                if (to.kind != Json::Array || to.items.size() < 2) continue;
+                for (Npc& e : v.npcs) if (e.uid == std::atoi(mv->keys[i].c_str())) { e.x = std::atoi(to.items[0].text.c_str()); e.y = std::atoi(to.items[1].text.c_str()); }
             }
         if (injected >= 0) { Npc f; f.id = injected; f.uid = 32000; f.x = v.px + 1; f.y = v.py; f.plane = v.plane; f.name = "Follower"; v.npcs.push_back(f); }
         for (const Planted& x : planted) { Npc e; e.id = x.id; e.uid = x.uid; e.x = x.x; e.y = x.y; e.plane = 0; e.name = x.name; v.npcs.push_back(e); }
@@ -1367,10 +1463,11 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
         for (Npc& n : v.npcs) n.follower = not_the_maps(n.id, names_state());
         return v;
     };
+    ClientTrack track1;   // what the reading thread knows of each NPC: combat, home, colour
     for (const Json& st : steps->items) {
-        const SceneView v = scene_of(st);
+        SceneView v = scene_of(st, false);
         if (jb(&st, "instance")) close_presence(s);
-        else feed(s, v, base + jn(&st, "t", 0));
+        else { track_pass(track1, v.npcs, v.clock, base + jn(&st, "t", 0)); feed(s, v, base + jn(&st, "t", 0)); }
         last = v;
         if (tick_ms() - lastPost >= g_postSpacingMs && post_wanted(s)) send();
         Sleep((DWORD)stepSleep);
@@ -1429,7 +1526,7 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
         auto rl = [&](long long k) -> const RegionInfo* { auto it = regions.find(k); return it == regions.end() ? nullptr : &it->second; };
         std::string cols;
         for (const Npc& n : last.npcs) {
-            const int rgb = counted(n) ? npc_rgb(n, dl) : -1;   // -1: left out (a follower or nameless)
+            const int rgb = counted(n) ? npc_colour(track1.uids[n.uid], n, dl) : -1;   // -1: left out (a follower or nameless)
             cols += std::string(cols.empty() ? "" : ",") + "[" + std::to_string(n.uid) + "," + std::to_string(n.id) + "," + std::to_string(rgb) + "]";
         }
         std::string sq;
@@ -1481,7 +1578,7 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
         g_layerSink = [&](std::uint32_t p, const std::vector<rtx::reader::OutlineNpcReq>& n, const std::vector<overlay::GuideMark>& a) {
             if (p != pid) return;
             lastBoxes = n; lastAreas = a; ++layerCalls;
-            for (int uid : { 10, 14 }) {
+            for (int uid : { 10, 14, 16 }) {
                 int rgb = 0;
                 for (const auto& b : n) if (b.uid == uid) rgb = b.rgb;
                 if (colourNow[uid] == rgb) continue;
@@ -1508,15 +1605,15 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
         const Access a = access_now();
         const std::size_t from = steps->items.size() > 40 ? steps->items.size() - 40 : 0;
         std::string askPick = pick;   // what the panel would send with each read
-        auto pass = [&](const Json& st) {
+        auto pass_view = [&](const SceneView& v, bool inst) {
             (void)names_seen();                    // as the reading thread's pass
             (void)StateJson(pid, true, askPick);   // the panel asks once a second while it is on screen
-            const SceneView v = scene_of(st);
             std::vector<long long> wanted;
             const long long tick = tick_ms();
-            process_client(ClientRow{ pid, world, true }, v, jb(&st, "instance"), options(), tick, wall_ms(), wanted);
+            process_client(ClientRow{ pid, world, true }, v, inst, options(), tick, wall_ms(), wanted);
             end_pass({ pid }, options(), a, tick, std::move(wanted));
         };
+        auto pass = [&](const Json& st) { pass_view(scene_of(st, true), jb(&st, "instance")); };
         auto colour = [&](int uid) { auto it = colourNow.find(uid); return it == colourNow.end() ? 0 : it->second; };
 
         // A: recording, the picked square fixed; the site turns the chicken's spawn mapped a while in
@@ -1544,24 +1641,31 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
             areas += std::string(areas.empty() ? "" : ",") + "[" + std::to_string(m.gx) + "," + std::to_string(m.gy) + "," + std::to_string(m.gx2) + "," +
                      std::to_string(m.gy2) + "," + std::to_string(m.plane) + "," + std::to_string(m.rgb) + "]";
 
-        // B: recording off, nothing picked; the site turns every spawn unmapped and only the timer reads again
+        // B: recording off, nothing picked; the site turns every spawn unmapped and only the timer reads again.
+        //    The squares' data follows; NPCs that matched a mapped spawn stay green while they stay in view, and
+        //    one that leaves view and comes back is judged afresh.
         g_refreshMs = jn(&script, "refreshPartB", 1500);
         { std::lock_guard<std::mutex> lk(g_optMu); g_opts = Opts{ false, true, true }; }
         askPick.clear();
         if (!tokB.empty()) g_testAuth = "Bearer " + tokB;
         const Access b = access_now();
         mark("B");
-        long long redAt = 0;
-        for (int i = 0; i < 300; ++i) {   // up to 15 s; once the change shows, one more timer period for every square
-            if (i % 4 == 0) pass(steps->items.back());
-            net_step(tnet);
-            if (!redAt && colour(10) == kRgbUnmapped && colour(14) == kRgbUnmapped) redAt = tick_ms();
-            if (redAt && tick_ms() - redAt > g_refreshMs + 500) break;
-            Sleep(50);
+        const long long bStart = tick_ms(), bFor = jn(&script, "partBMs", 6000);
+        while (tick_ms() - bStart < bFor) {
+            pass(steps->items.back());
+            for (int k = 0; k < 4; ++k) { net_step(tnet); Sleep(50); }
         }
+        const std::string stateB0 = StateJson(pid, true, askPick);
+        SceneView gone = scene_of(steps->items.back(), true);
+        gone.npcs.erase(std::remove_if(gone.npcs.begin(), gone.npcs.end(), [](const Npc& n) { return n.uid == 14; }), gone.npcs.end());
+        mark("gone");
+        for (int k = 0; k < 2; ++k) { pass_view(gone, false); net_step(tnet); Sleep(50); }
+        mark("back");
+        for (int k = 0; k < 10; ++k) { pass(steps->items.back()); net_step(tnet); Sleep(50); }
         const std::string stateB = StateJson(pid, true, askPick);
         rep += std::string(",\"threads\":{\"access\":\"") + access_name(a) + "\",\"accessB\":\"" + access_name(b) + "\",\"layerCalls\":" + std::to_string(layerCalls) +
-               ",\"boxes\":[" + boxes + "],\"areas\":[" + areas + "],\"state\":" + stateA + ",\"stateB\":" + stateB + ",\"timeline\":[" + timeline + "]}";
+               ",\"boxes\":[" + boxes + "],\"areas\":[" + areas + "],\"state\":" + stateA + ",\"stateB0\":" + stateB0 + ",\"stateB\":" + stateB +
+               ",\"timeline\":[" + timeline + "]}";
         // the client leaves: its layer is cleared and its session ends
         end_pass({}, options(), a, tick_ms(), {});
         rep += std::string(",\"afterLeave\":{\"boxes\":") + std::to_string(lastBoxes.size()) + ",\"areas\":" + std::to_string(lastAreas.size()) + "}";
