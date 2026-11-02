@@ -159,12 +159,13 @@ bool follower(int id) {
     return f;
 }
 
-// ---- NPCs that belong to a player ----------------------------------------------------------------
+// ---- NPCs that are no spawn of the map -----------------------------------------------------------
 // Necromancy conjures and Living Death forms, player transformation forms and the invisible revive helper
 // stand beside a player like followers but carry neither follower param; only Jagex's own names (cache
 // index 67) tell them apart. These three families only: other COMBATV2_ names (COMBATV2_SHOP_ among them)
-// are real NPCs of the map.
-constexpr const char* kPlayerOwnedPrefixes[] = { "COMBATV2_NECROMANCY_", "COMBATV2_METAMORPHOSIS_", "COMBATV2_REVIVE_" };
+// are real NPCs of the map. The farm requesters (FARM_REQ_) are visitors the game places for a request and
+// removes once it is handed in.
+constexpr const char* kPlayerOwnedPrefixes[] = { "COMBATV2_NECROMANCY_", "COMBATV2_METAMORPHOSIS_", "COMBATV2_REVIVE_", "FARM_REQ_" };
 
 int g_namesOverride = 2;   // the command line test only: -1 missing, 0 loading, 1 in; 2 = ask the names source
 
