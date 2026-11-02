@@ -90,6 +90,11 @@ std::string XpPanelStateJson(std::uint32_t pid);
 struct GuideMark { int gx = 0; int gy = 0; int plane = 0; std::string label; bool snapObj = false; int rgb = 0; int gx2 = 0; int gy2 = 0; int region = 0; int rgb2 = 0; int snapId = 0; };
 void SetGuideMarks(std::uint32_t pid, std::vector<GuideMark> marks);
 
+// The developer NPC map's layer, kept apart from every other owner's: boxes on NPCs by uid, each in its
+// own colour, and coloured ground areas that are drawn but never a destination. Empty lists clear it.
+void SetNpcMapLayer(std::uint32_t pid, const std::vector<rtx::reader::OutlineNpcReq>& npcs,
+                    const std::vector<GuideMark>& areas);
+
 struct CenterBanner { std::string text; int rgb = -1; };
 inline constexpr int kCenterSlots = 3;
 void SetCenterText(std::uint32_t pid, const std::string& text, int slot = 0, int rgb = -1);

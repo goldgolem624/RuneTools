@@ -477,6 +477,7 @@ try{parent.postMessage({__rtxPlugin:P,kind:'hello'},'*');}catch(e){}})();`;
     'host.iconCoverage':      { scope: 'host',        json: true,  run: () => bridge().iconCoverage() },
     'host.uiAsset':           { scope: 'host',        json: false, run: (a) => bridge().uiAsset(...pArgs(a)) },
     'host.hiscores':          { scope: 'host',        json: true,  run: (a) => bridge().hiscores(...pArgs(a)) },
+    'host.npcMapState':       { scope: 'host',        json: true,  run: (a, pid) => bridge().npcMapState(pid, !!a[0], pClampStr(a[1], 16)) },
     'act.alertsSave':         { scope: 'actuator',    json: false, run: (a, pid, id) => bridge().alertsSave(pid, ...pSaveArgs(a, id)) },
     'act.counterSave':        { scope: 'actuator',    json: false, run: (a, pid, id) => bridge().counterSave(pid, ...pSaveArgs(a, id)) },
     'act.notesSave':          { scope: 'actuator',    json: false, run: (a, pid, id) => bridge().notesSave(pid, ...pSaveArgs(a, id)) },
@@ -517,6 +518,8 @@ try{parent.postMessage({__rtxPlugin:P,kind:'hello'},'*');}catch(e){}})();`;
     'act.cacheStoreSave':     { scope: 'actuator',    json: false, run: (a, pid, id) => bridge().cacheStoreSave(...pSaveArgs(a, id)) },
     'act.xpPanelReset':       { scope: 'actuator',    json: false, run: (a, pid) => bridge().xpPanelReset(pid, ...pArgs(a)) },
     'act.ifaceOffset':        { scope: 'actuator',    json: false, run: (a) => bridge().ifaceOffset(...pArgs(a)) },
+    'act.npcMapSet':          { scope: 'actuator',    json: false, run: (a) => bridge().npcMapSet(pClampStr(a[0], 16), !!a[1]) },
+    'act.npcMapAct':          { scope: 'actuator',    json: false, run: (a) => bridge().npcMapAct(pClampStr(a[0], 16)) },
     // Console: always available, write-only. The host stamps the plugin id and runtime; the text and
     // tag are clamped and rate limited in rtxConsole.pushPlugin (60 lines per second per plugin).
     'console.debug':    { scope: null,         json: false,   run: (a, pid, id, fr) => rtxConsole.pushPlugin(id, fr ? 'html' : 'lua', 'debug', pClampStr(a[0], 4000), pClampStr(a[1], 24)) },

@@ -270,6 +270,18 @@ Response Get(const std::wstring& host, const std::wstring& path,
     return out;
 }
 
+Response Get(const Endpoint& ep, const std::wstring& path,
+             const std::vector<Header>& headers, std::size_t max_bytes) {
+    Response out;
+    do_request(out, ep, path, L"GET", headers, std::string(),
+        [&out, max_bytes](const char* d, DWORD n) {
+            if (out.body.size() + (size_t)n > max_bytes) { out.detail = "response too large"; return false; }
+            out.body.append(d, n);
+            return true;
+        }, nullptr, nullptr, true);
+    return out;
+}
+
 std::string Response::header(const std::string& name) const {
     for (const auto& h : headers)
         if (_stricmp(h.name.c_str(), name.c_str()) == 0) return h.value;

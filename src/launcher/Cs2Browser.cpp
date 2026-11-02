@@ -273,7 +273,12 @@ std::string StatusJson() {
     return os.str();
 }
 
-std::string StartExtract() {
+bool Running() {
+    std::unique_lock<std::mutex> lk(g_mu, std::try_to_lock);
+    return !lk.owns_lock() || proc_running_locked();
+}
+
+std::string StartExtract(bool background) {
     std::lock_guard<std::mutex> lk(g_mu);
     if (proc_running_locked()) return "{\"err\":\"extraction already running\"}";
     fs::path entry = fs::path(sidecar_dir()) / L"dist" / L"cs2export.js";
@@ -327,7 +332,7 @@ std::string StartExtract() {
     PROCESS_INFORMATION pi{};
     std::wstring mutable_cmd = cmd;   // CreateProcessW may write to the buffer
     if (!CreateProcessW(nullptr, mutable_cmd.data(), nullptr, nullptr, TRUE,
-                        CREATE_NO_WINDOW, nullptr, sidecar_dir().c_str(), &si, &pi)) {
+                        CREATE_NO_WINDOW | (background ? BELOW_NORMAL_PRIORITY_CLASS : 0), nullptr, sidecar_dir().c_str(), &si, &pi)) {
         if (logf != INVALID_HANDLE_VALUE) CloseHandle(logf);
         g_exit = "failed to start node";
         return "{\"err\":\"failed to start node (is node.exe on PATH?)\"}";

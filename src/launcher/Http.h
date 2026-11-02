@@ -44,6 +44,12 @@ Response Get(const std::wstring& host,
              const std::wstring& path,
              const std::vector<Header>& headers);
 
+// A GET to the given endpoint, the answer body capped at max_bytes.
+Response Get(const Endpoint& ep,
+             const std::wstring& path,
+             const std::vector<Header>& headers,
+             std::size_t max_bytes);
+
 Response Fetch(const std::wstring& host,
                const std::wstring& path,
                const std::vector<Header>& headers,

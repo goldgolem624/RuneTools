@@ -1,6 +1,7 @@
 #include "Dock.h"
 #include "Bridge.h"
 #include "Companion.h"
+#include "Cs2Browser.h"         // Running (game text: whether the script export runs)
 #include "GameUi.h"             // in-game window UI layer (off-screen view + shares)
 #include "HealthAuto.h"         // the health check's automatic run (new exe, cache update)
 #include "Overlay.h"            // QuiesceMarkers (stop the in-frame layer before teardown)
@@ -8,6 +9,7 @@
 #include "Markers.h"            // configurable mark/remove-tile keybinds
 #include "LuaHost.h"            // UnloadClient (a client's Lua plugin states go with its page)
 #include "../reader/Reader.h"   // RenderToggle (keep-focused / embed flag channel)
+#include "../reader/GameText.h" // the bundled game text table the page loads
 #include "../../companion/RenderShare.h"   // kMsgGameClicked (companion -> host click routing)
 #include "../shared/Log.h"
 #include "../cache/CacheReader.h"
@@ -112,6 +114,7 @@ const char* const kCoreFiles[] = {
     "core/rtx-data.js",       // rtxData: panels' data path over PLUGIN_API (per-tick coalescer)
     "core/rtx-gametext.js",   // generated: the game's own text scripts (buff and item tooltips) as JS (GAME_TEXT)
     "core/rtx-gametext-rt.js", // the runtime under them: vars, inventories, cache lookups, markup rendering (gameText)
+    "core/rtx-gametext-gen.js", // rebuilds that table from the script export after a game update (gameTextGen)
 };
 const char* const kBootFiles[] = {
     "core/rtx-boot.js",       // refresh loop + attachBridge
@@ -213,6 +216,7 @@ const char* const kFiles[] = {
     "panel_health.js",     // Reader health check (Developer; moved out of Player State)
     "panel_events.js",     // Event channel stream + tick meter (Developer; the rtxEvents instrument)
     "panel_menuswap.js",   // Right-click menu inspector + reorder (Developer)
+    "panel_npcmap.js",     // NPC Mapping (Developer; shown to runetools.io developer accounts only)
 };
 
 void inject_panel_scripts(std::string& html, const std::filesystem::path& html_path) {
@@ -1004,6 +1008,8 @@ void Init(App* app, std::string client_html_path, bool uiDevWatch) {
     g_app = app;
     g_client_html_path = page_path(client_html_path);
     g_uiWatch = uiDevWatch;   // resolved in main.cpp (RTX_UI_DIR env var or rtx_ui_dev.txt marker)
+    rtx::gametext::SetBundled((g_client_html_path.parent_path() / "core" / "rtx-gametext.js").wstring());
+    rtx::gametext::SetExportProbe(&cs2browser::Running);
     gameui::Init(app);
     rtx::launcher::wiki::Init(app);
 }

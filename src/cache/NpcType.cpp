@@ -6,6 +6,7 @@ namespace rtx::cache {
 namespace {
 
 constexpr int kParamPetStruct = 5051;   // set on pets only; a familiar carries none
+constexpr int kParamFollowerObj = 75;   // FOLLOWER_OBJ: the object a follower belongs to
 
 // `misfit` receives the opcode of a length-prefixed block whose fields did not end where its length
 // said (the decoder re-aligns on the length and carries on; the sweep reports it as kStopMisfit).
@@ -155,7 +156,11 @@ bool ReadOne(InputStream& s, NpcDef& d, int op, int& misfit) {
                 bool is_str = s.ReadUnsignedByte() == 1;
                 const int key = s.Read24BitInt();
                 if (is_str) (void)s.ReadString();
-                else { const int v = s.ReadInt(); if (key == kParamPetStruct) d.pet_struct = v; }
+                else {
+                    const int v = s.ReadInt();
+                    if (key == kParamPetStruct) d.pet_struct = v;
+                    if (key == kParamFollowerObj) d.follower_obj = v;
+                }
             }
             return true;
         }

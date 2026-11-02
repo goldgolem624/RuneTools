@@ -249,6 +249,124 @@ inline int ProtLength(const Image& im, const ProtTable& t, int op) {
     return D(dm + rtx::sops::kDescOp) == op ? D(dm + rtx::sops::kDescLen) : 0x7FFF;
 }
 
+// The code ranges of the function starting at `fn`: its exception table entry and every entry chained
+// to it (shrink-wrapped and split bodies), as mapped [lo, hi) pairs; returns how many (cap kept).
+inline int FunctionChunks(std::uint64_t base, std::uint64_t fn, std::uint64_t (*out)[2], int cap) {
+    int n = 0;
+    __try {
+        const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+        const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+        const auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+        if (!dir.VirtualAddress || !dir.Size) return 0;
+        const auto* rf = reinterpret_cast<const RUNTIME_FUNCTION*>(base + dir.VirtualAddress);
+        const std::uint32_t count = dir.Size / sizeof(RUNTIME_FUNCTION);
+        const std::uint32_t rva = (std::uint32_t)(fn - base);
+        for (std::uint32_t k = 0; k < count && n < cap; ++k) {
+            bool mine = rf[k].BeginAddress == rva;
+            if (!mine) {
+                const std::uint32_t info = rf[k].UnwindData;
+                const bool chained = (info & 1) || (((reinterpret_cast<const std::uint8_t*>(base + info)[0] >> 3) & UNW_FLAG_CHAININFO) != 0);
+                mine = chained && FunctionStart(base, base + rf[k].BeginAddress) == fn;
+            }
+            if (mine) { out[n][0] = base + rf[k].BeginAddress; out[n][1] = base + rf[k].EndAddress; ++n; }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    return n;
+}
+
+// The framer's connection fields from its own code (ServerOps.h kConn* stand for any not read): the
+// opcode is the dword it stores -1 into when a frame has no descriptor (and compares with -1), the
+// length the dword it stores the descriptor's wire length into, the received count the dword it grows
+// by that length after the payload read, and the payload buffer the qword its stream reads take their
+// destination (rdx) from. The connection is the register the prologue copies rcx into.
+struct ConnFields {
+    std::uint32_t op = rtx::sops::kConnOp, len = rtx::sops::kConnLen, payload = rtx::sops::kConnPayload, rx = rtx::sops::kConnRx;
+    std::uint32_t fromCode = 0;   // bit0 opcode, bit1 length, bit2 payload, bit3 received
+};
+namespace detail {
+struct Ins { int w = 0, reg = 0; std::uint8_t op = 0; std::int32_t disp = 0; int at = 0, len = 0; bool mem = false; int base = -1; };
+// One `[rex] op modrm` instruction at p: a register-direct form, or [base + disp8/disp32] (a SIB only
+// for an rsp/r12 base); `imm` immediate bytes follow the operand.
+inline bool Decode(const std::uint8_t* p, Ins& i, int imm = 0) {
+    int k = 0, rex = 0;
+    if (p[0] >= 0x40 && p[0] <= 0x4F) { rex = p[0]; k = 1; }
+    i.op = p[k]; i.w = (rex >> 3) & 1;
+    const std::uint8_t m = p[k + 1];
+    const int mod = m >> 6, rm = m & 7;
+    i.reg = ((m >> 3) & 7) | ((rex & 4) << 1);
+    int n = k + 2;
+    if (mod == 3) { i.mem = false; i.base = rm | ((rex & 1) << 3); i.len = n + imm; return true; }
+    if (mod == 0) return false;
+    if (rm == 4) { if (p[n] != 0x24) return false; ++n; }
+    i.mem = true; i.base = rm | ((rex & 1) << 3);
+    if (mod == 1) { i.disp = (std::int8_t)p[n]; n += 1; } else { std::memcpy(&i.disp, p + n, 4); n += 4; }
+    i.at = n; i.len = n + imm;
+    return true;
+}
+}  // namespace detail
+inline bool FramerFields(const Image& im, std::uint64_t framer, ConnFields& out) {
+    using detail::Ins; using detail::Decode;
+    std::uint64_t chunks[8][2];
+    const int nc = FunctionChunks(im.base, framer, chunks, 8);
+    if (!nc) return false;
+    int conn = -1;
+    {
+        const auto* b = reinterpret_cast<const std::uint8_t*>(framer);
+        for (int i = 0; i + 3 <= 0x30 && conn < 0; ++i) {
+            Ins x;
+            if (!Decode(b + i, x) || x.mem || !x.w) continue;
+            if (x.op == 0x8B && x.base == 1) conn = x.reg;          // mov conn, rcx
+            else if (x.op == 0x89 && x.reg == 1) conn = x.base;     // mov conn, rcx (store form)
+        }
+    }
+    if (conn < 0) return false;
+    std::int32_t opStore = -1, opCmp = -1, len = -1, rx = -1, rxLen = -1;   // -2: two fields matched
+    auto pick = [](std::int32_t& slot, std::int32_t v) { slot = (slot == -1 || slot == v) ? v : -2; };
+    std::int32_t votes[4][2] = {}; int nv = 0;
+    __try {
+        for (int c = 0; c < nc; ++c) {
+            const auto* b = reinterpret_cast<const std::uint8_t*>(chunks[c][0]);
+            const int span = (int)(chunks[c][1] - chunks[c][0]);
+            for (int i = 0; i + 16 <= span; ++i) {
+                Ins x;
+                if (b[i] == 0xC7 || (b[i] >= 0x40 && b[i] <= 0x4F && b[i + 1] == 0xC7)) {   // mov dword [conn+d], -1
+                    if (Decode(b + i, x, 4) && x.mem && !x.w && x.base == conn && x.reg == 0) {
+                        std::int32_t v; std::memcpy(&v, b + i + x.at, 4);
+                        if (v == -1) pick(opStore, x.disp);
+                    }
+                    continue;
+                }
+                if (!Decode(b + i, x)) continue;
+                if (x.op == 0x83 && x.mem && !x.w && x.base == conn && x.reg == 7 && b[i + x.at] == 0xFF) { pick(opCmp, x.disp); continue; }   // cmp dword [conn+d], -1
+                if (x.op == 0x8B && x.mem && x.w && x.base == conn && x.reg == 2) {                         // mov rdx, [conn+d]
+                    int v = 0;
+                    while (v < nv && votes[v][0] != x.disp) ++v;
+                    if (v == nv && nv < 4) votes[nv++][0] = x.disp;
+                    if (v < 4) ++votes[v][1];
+                    continue;
+                }
+                if (x.op != 0x8B || !x.mem || x.w) continue;
+                Ins y, z;
+                if (!Decode(b + i + x.len, y) || !y.mem || y.w || y.base != conn || y.reg != x.reg) continue;
+                if (x.base != conn && x.disp == (std::int32_t)rtx::sops::kDescLen && y.op == 0x89) { pick(len, y.disp); continue; }   // mov r, [desc+len]; mov [conn+d], r
+                if (x.base == conn && y.op == 0x03 && Decode(b + i + x.len + y.len, z) && z.op == 0x89 && z.mem && !z.w &&
+                    z.base == conn && z.reg == x.reg && z.disp == x.disp) { pick(rx, x.disp); pick(rxLen, y.disp); }               // received += length
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    auto field = [](std::int32_t d, std::int32_t align) { return d > 0 && d < 0x1000 && (d % align) == 0; };
+    ConnFields f;
+    if (field(opStore, 4) && (opCmp == -1 || opCmp == opStore)) { f.op = (std::uint32_t)opStore; f.fromCode |= 1; }
+    if (field(len, 4) && (rxLen == -1 || rxLen == len)) { f.len = (std::uint32_t)len; f.fromCode |= 2; }
+    int best = -1, total = 0;
+    for (int v = 0; v < nv; ++v) { total += votes[v][1]; if (best < 0 || votes[v][1] > votes[best][1]) best = v; }
+    if (best >= 0 && votes[best][1] >= 2 && votes[best][1] * 2 > total && field(votes[best][0], 8)) { f.payload = (std::uint32_t)votes[best][0]; f.fromCode |= 4; }
+    if (field(rx, 4) && rxLen == len && (f.fromCode & 2)) { f.rx = (std::uint32_t)rx; f.fromCode |= 8; }
+    if (f.op == f.len || f.rx == f.len || f.rx == f.op) return false;
+    out = f;
+    return f.fromCode != 0;
+}
+
 // Every rip-relative lea target inside .rdata (vtable starts among other constants), as sorted
 // unique mapped addresses.
 inline void LeaTargetsInRdata(const Image& im, std::vector<std::uint64_t>& out) {

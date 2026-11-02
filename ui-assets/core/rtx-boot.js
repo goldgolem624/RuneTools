@@ -344,6 +344,7 @@
     // the saved overlay settings on every start.
     Promise.resolve(_prefsInitP).then(() => { try { pushOverlay(); } catch (e) {} }, () => { try { pushOverlay(); } catch (e) {} });
     pluginBrokerInit();
+    try { gameText.keep(); } catch (e) {}   // game text: the table that matches the game's scripts, rebuilt after an update
     renderMenubar();
     applyToastPos();   // defaults until wmLayoutRestore supplies the saved placement
     (async function bootLayout(tries) {

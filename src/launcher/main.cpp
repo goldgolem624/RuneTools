@@ -10,6 +10,7 @@
 #include "LuaHost.h"
 #include "Loader.h"
 #include "Loot.h"
+#include "NpcMap.h"
 #include "Music.h"
 #include "MonitorFix.h"
 #include "Overlay.h"
@@ -659,6 +660,15 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             { std::ofstream f("combat-upload.txt", std::ios::binary | std::ios::trunc); f << report; }
             return headless_exit(code);
         }
+        // --npcmap-test <base-url> <script.json>: the NPC map's sampling, batches and calls against a stand-in
+        // server on this PC (tools/npcmap/run_test.js), never the live site or the account link; the token comes
+        // from RTX_DEV_TOKEN. The report goes to npcmap-test.txt.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--npcmap-test") {
+            std::string report;
+            const int code = rtx::launcher::npcmap::CliTest(argv[2], argv[3], report);
+            { std::ofstream f("npcmap-test.txt", std::ios::binary | std::ios::trunc); f << report; }
+            return headless_exit(code);
+        }
         if (argv && argc >= 4 && std::wstring(argv[1]) == L"--combat-upload-prep") {
             std::string report;
             const int code = rtx::launcher::fights::CliPrep(argv[2], argv[3], argc >= 5 && std::wstring(argv[4]) == L"keep", report);
@@ -717,6 +727,15 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             out += cs2browser::StatusJson() + "\n";
             { std::ofstream f("cs2-extract.txt", std::ios::binary | std::ios::trunc); f << out; }
             return headless_exit(0);
+        }
+        // --walk-export <out.bin>: the blocked grid of every mapsquare (the tile grid's flags), for
+        // packing into plugin data with tools/walkgrid_pack.py; the record count goes to walk-export.txt.
+        if (argv && argc >= 3 && std::wstring(argv[1]) == L"--walk-export") {
+            std::wstring wp = argv[2];
+            const int rows = rtx::cache::WalkGridExport(std::string(wp.begin(), wp.end()));
+            { std::ofstream f("walk-export.txt", std::ios::binary | std::ios::trunc); f << rows; }
+            LocalFree(argv);
+            return rows >= 0 ? 0 : 1;
         }
         // --loc-dump <out.tsv>: every loc definition (name, footprint, actions, models, morphs) for offline tooling.
         if (argv && argc >= 3 && std::wstring(argv[1]) == L"--loc-dump") {

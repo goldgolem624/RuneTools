@@ -40,6 +40,7 @@
 #include "NetShare.h"       // raw inbound socket bytes
 #include "NetProbeShare.h"  // decoded server->client packets from the inbound framer
 #include "OutboundShare.h"  // decoded client->server packets from the outbound builder
+#include "WireShare.h"      // whole packets in both directions, in order
 #include "EventShare.h"
 #include "ServerOps.h"
 #include "Present.h"
@@ -1717,12 +1718,52 @@ void ResolveNetCapture() {
 
 // Hooked at the inbound framer (the function the descriptor vector anchor names), which deciphers the opcode and looks it up in the
 // descriptor table (ServerOps.h: the fixed-capacity vector, one descriptor per opcode 0..kOpMax).
-// Connection object: +0x2C int opcode (-1 = none), +0x30 int length, +0x2D0 payload ptr, +0x2E8 cumulative inbound byte counter.
+// Connection object fields (g_conn, read from the framer's code at boot): int opcode (-1 = none), int length, payload ptr,
+// cumulative inbound byte counter.
 constexpr int kOpMessageGame = rtx::sops::kMessageGame;
 rtx::netprobe::Share* g_netProbeShare = nullptr;
 rtx::events::Share*   g_eventShare    = nullptr;
+rtx::codefind::ConnFields g_conn;
 typedef std::uint64_t* (*Framer_t)(std::uint64_t conn, std::uint64_t* out);
 static Framer_t g_origFramer = nullptr;
+
+// ---- the wire ring (WireShare.h): whole packets in both directions, one order across them ----
+rtx::wire::Share* g_wireShare = nullptr;
+static SRWLOCK g_wireLock = SRWLOCK_INIT;
+static volatile LONG64 g_wireOrder = 0;
+
+static bool WireArmed() {
+    const auto* w = g_wireShare;
+    if (!w) return false;
+    const std::uint32_t e = w->enable;
+    return e != 0 && (std::uint32_t)((std::uint32_t)GetTickCount64() - e) <= rtx::wire::kArmMs;
+}
+
+static std::uint64_t WireStamp(std::uint64_t& qpc) {
+    LARGE_INTEGER q; QueryPerformanceCounter(&q);
+    qpc = (std::uint64_t)q.QuadPart;
+    return (std::uint64_t)InterlockedIncrement64(&g_wireOrder);
+}
+
+static bool WireCopy(std::uint8_t* dst, const std::uint8_t* src, std::uint32_t n) {
+    __try { std::memcpy(dst, src, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+static void WireWrite(std::uint8_t dir, std::uint8_t site, std::int32_t op, std::int32_t len, const std::uint8_t* p,
+                      std::uint64_t order, std::uint64_t qpc) {
+    auto* w = g_wireShare;
+    if (!w) return;
+    rtx::wire::Record h{};
+    h.dir = dir; h.site = site; h.order = order; h.qpc = qpc; h.opcode = op; h.length = len;
+    std::uint32_t kept = p && len > 0 ? (std::uint32_t)len : 0;
+    const bool over = kept > rtx::wire::kMaxPayload;
+    if (over) kept = rtx::wire::kMaxPayload;
+    AcquireSRWLockExclusive(&g_wireLock);
+    rtx::wire::Append(w, h, kept, [&](std::uint8_t* dst) { return WireCopy(dst, p, kept); });
+    ++w->diag[dir == rtx::wire::kIn ? 0 : 1];
+    if (over) ++w->diag[3];
+    ReleaseSRWLockExclusive(&g_wireLock);
+}
 
 static void EventRecord(std::int32_t op, std::int32_t len, const std::uint8_t* p) {
     auto* ev = g_eventShare;
@@ -1761,17 +1802,17 @@ std::atomic<std::uint64_t> g_connFirstBad{ 0 };
 
 static void NetProbeRecord(std::uint64_t conn, std::uint64_t* out) {
     auto* sh = g_netProbeShare;
-    if (!sh) return;
+    if (!sh && !g_wireShare) return;
     if (!out || out[0] == 0) return;
     const std::uint32_t now = (std::uint32_t)GetTickCount64();
-    const bool armed = sh->enable != 0 && (std::uint32_t)(now - sh->enable) <= 3000;
+    const bool armed = sh && sh->enable != 0 && (std::uint32_t)(now - sh->enable) <= 3000;
     __try {
-        const std::int32_t op = *(const std::int32_t*)(conn + rtx::sops::kConnOp);
+        const std::int32_t op = *(const std::int32_t*)(conn + g_conn.op);
         g_connSeen.fetch_add(1, std::memory_order_relaxed);
         // the table in this image bounds the opcodes; the compiled bound only when it was not found
         const int bound = g_protOk && g_prot.count > 0 ? g_prot.count - 1 : rtx::sops::kOpMax;
         if (op < 0 || op > bound) { g_connBadOp.fetch_add(1, std::memory_order_relaxed); if (armed) sh->diag[2]++; return; }
-        const std::int32_t  len = *(const std::int32_t*)(conn + rtx::sops::kConnLen);
+        const std::int32_t  len = *(const std::int32_t*)(conn + g_conn.len);
         if (ProtReady()) {
             const int dl = rtx::codefind::ProtLength(g_im, g_prot, op);
             if (dl >= 0 && dl != 0x7FFF && dl != len) {       // 0x7FFF: no descriptor for this opcode, nothing to compare
@@ -1780,12 +1821,19 @@ static void NetProbeRecord(std::uint64_t conn, std::uint64_t* out) {
                 g_connFirstBad.compare_exchange_strong(none, ((std::uint64_t)(std::uint32_t)op << 32) | ((std::uint64_t)((std::uint32_t)len & 0xFFFF) << 16) | ((std::uint32_t)dl & 0xFFFF));
             }
         }
-        const std::uint32_t rx  = *(const std::uint32_t*)(conn + rtx::sops::kConnRx);
+        // a frame handed out again while its handler waits keeps its received count: recorded once
+        const std::uint32_t rx  = *(const std::uint32_t*)(conn + g_conn.rx);
         static std::uint32_t s_lastRx = 0xFFFFFFFFu; static std::int32_t s_lastOp = -1;
         if (rx == s_lastRx && op == s_lastOp) { if (armed) sh->diag[3]++; return; }
         s_lastRx = rx; s_lastOp = op;
         const std::uint8_t* p =
-            len > 0 ? *(const std::uint8_t* const*)(conn + rtx::sops::kConnPayload) : nullptr;
+            len > 0 ? *(const std::uint8_t* const*)(conn + g_conn.payload) : nullptr;
+        if (WireArmed()) {
+            std::uint64_t qpc = 0;
+            const std::uint64_t order = WireStamp(qpc);
+            WireWrite(rtx::wire::kIn, 0, op, len, p, order, qpc);
+        }
+        if (!sh) return;
         // from here on the packet goes by its reference id (ServerOps.h numbering, PacketIds.h)
         const std::int32_t ref = rtx::pktid::RefOf(op);
 
@@ -1851,6 +1899,8 @@ static MakePacket_t g_origMakePacket[kMaxBuilders] = {};
 // after reading. RefCount: uses @ +0x08, weaks @ +0x0C; vtable Dispose @ +0x08, Destroy @ +0x10.
 static volatile LONG64 g_pendingObj = 0;   // OutPacket* we hold a ref to
 static volatile LONG64 g_pendingCtr = 0;   // its PacketRefCount* (to release our held ref)
+static std::uint64_t g_pendingOrder = 0, g_pendingQpc = 0;   // its wire order and time, taken when it was built
+static std::uint8_t  g_pendingSite = 0;                      // the builder that made it
 static std::uint64_t g_outHits[kMaxBuilders] = {};   // resolved builder entries (attached lazily)
 static int  g_outCount = 0;
 static bool g_outboundAttached = false;    // off by default; the toggle (share->enable) drives attach/detach
@@ -1872,8 +1922,11 @@ static void OutboundFlush() {
     LONG64 obj = InterlockedExchange64(&g_pendingObj, 0);
     LONG64 ctr = InterlockedExchange64(&g_pendingCtr, 0);
     if (!obj) return;
-    if (sh && sh->enable) {
-        sh->diag[3]++;                                                             // had a pending packet to flush
+    const std::uint64_t order = g_pendingOrder, qpc = g_pendingQpc;
+    const std::uint8_t site = g_pendingSite;
+    const bool ring = sh && sh->enable, wire = WireArmed();
+    if (ring || wire) {
+        if (ring) sh->diag[3]++;                                                   // had a pending packet to flush
         __try {
             const std::uint64_t base = (std::uint64_t)obj;
             const std::int32_t  opcode = *(const std::int32_t*)(base + 0x00);
@@ -1883,19 +1936,25 @@ static void OutboundFlush() {
             const std::int32_t  len    = *(const std::int32_t*)(base + 0x28);          // total wire bytes (opcode + payload)
             if (data && len > 0 && len <= 0x10000) {
                 const std::uint32_t payload = (std::uint32_t)(len - 1);                // after the opcode byte
-                rtx::outbound::Record& r = sh->recs[sh->written % rtx::outbound::kMaxRecords];
-                r.seq    = sh->written + 1;
-                r.tick   = GetTickCount64();
-                r.opcode = opcode;
-                r.length = (std::int32_t)payload;
-                std::uint32_t kept = payload < (std::uint32_t)rtx::outbound::kSnip ? payload : (std::uint32_t)rtx::outbound::kSnip;
-                if (kept) std::memcpy(r.data, data + 1, kept);
-                r.kept = kept;
-                sh->seen++;
-                ++sh->written;                                                         // publish last
-                sh->diag[0]++;
-            } else { sh->diag[4]++; sh->diag[5] = (std::uint32_t)len; }
-        } __except (EXCEPTION_EXECUTE_HANDLER) { sh->diag[4]++; }
+                if (ring) {
+                    rtx::outbound::Record& r = sh->recs[sh->written % rtx::outbound::kMaxRecords];
+                    r.seq    = sh->written + 1;
+                    r.tick   = GetTickCount64();
+                    r.opcode = opcode;
+                    r.length = (std::int32_t)payload;
+                    std::uint32_t kept = payload < (std::uint32_t)rtx::outbound::kSnip ? payload : (std::uint32_t)rtx::outbound::kSnip;
+                    if (kept) std::memcpy(r.data, data + 1, kept);
+                    r.kept = kept;
+                    sh->seen++;
+                    ++sh->written;                                                     // publish last
+                    sh->diag[0]++;
+                }
+                if (wire) WireWrite(rtx::wire::kOut, site, opcode, (std::int32_t)payload, data + 1, order, qpc);
+            } else {
+                if (ring) { sh->diag[4]++; sh->diag[5] = (std::uint32_t)len; }
+                if (wire) ++g_wireShare->diag[2];
+            }
+        } __except (EXCEPTION_EXECUTE_HANDLER) { if (ring) sh->diag[4]++; }
     }
     RefRelease((void*)ctr);                                                        // drop our held ref
 }
@@ -1910,6 +1969,8 @@ static inline void* MakePacketCommon(int idx, void* retSlot, void* descRef, void
         if (obj && ctr) {
             _InterlockedIncrement((long*)((char*)ctr + 0x08));                     // hold a ref until the next flush
             g_pendingCtr = (LONG64)ctr;
+            g_pendingOrder = WireStamp(g_pendingQpc);                              // the opcode took its cipher word here
+            g_pendingSite = (std::uint8_t)idx;
             g_pendingObj = (LONG64)obj;
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) { g_pendingObj = 0; g_pendingCtr = 0; }
@@ -2012,6 +2073,20 @@ static rtx::netprobe::Share* MapNetProbeShare() {
                                                 sizeof(rtx::netprobe::Share));
 }
 
+static rtx::wire::Share* MapWireShare() {
+    wchar_t name[rtx::ipc::kNameChars];
+    rtx::wire::MakeSectionName(GetCurrentProcessId(), name);
+    HANDLE h = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
+                                  sizeof(rtx::wire::Share), name);
+    if (!h) return nullptr;
+    return (rtx::wire::Share*)MapViewOfFile(h, FILE_MAP_ALL_ACCESS, 0, 0,
+                                            sizeof(rtx::wire::Share));
+}
+
+bool GuardedConnFields(std::uint64_t framer, rtx::codefind::ConnFields& f) {
+    __try { return g_imOk && rtx::codefind::FramerFields(g_im, framer, f); } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
 static rtx::outbound::Share* MapOutboundShare() {
     wchar_t name[rtx::ipc::kNameChars];
     rtx::outbound::MakeSectionName(GetCurrentProcessId(), name);
@@ -2039,16 +2114,21 @@ void ResolveOutbound() {
     if (g_outCount <= 0) { RingLog("outbound: builder NOT FOUND (hook unavailable)"); return; }
     os->builderRva = (std::uint32_t)(g_outHits[0] - g_base);
     os->diag[1] = (std::uint32_t)g_outCount;
+    if (g_wireShare) {
+        g_wireShare->builders = (std::uint32_t)g_outCount;
+        for (int i = 0; i < g_outCount && i < 4; ++i) g_wireShare->builderRva[i] = (std::uint32_t)(g_outHits[i] - g_base);
+    }
     RingLog("outbound: builder resolved (%d site(s)) rva=0x%llx; hook OFF by default (toggle in dev panel)",
             g_outCount, (unsigned long long)(g_outHits[0] - g_base));
 }
 
-// Attach/detach the outbound capture to match the toggle (share->enable). Called from the Worker poll
-// loop. Attaches the deferred capture to every resolved builder when first enabled; detaches when off.
+// Attach/detach the outbound capture to match the toggle (share->enable) or an armed wire ring. Called
+// from the Worker poll loop. Attaches the deferred capture to every resolved builder when first enabled;
+// detaches when off.
 void OutboundPoll() {
     auto* sh = g_outboundShare;
     if (!sh || g_outCount <= 0) return;
-    const bool want = sh->enable != 0;
+    const bool want = sh->enable != 0 || WireArmed();
     if (want == g_outboundAttached) return;
     int done = 0;
     DetourTransactionBegin();
@@ -2064,12 +2144,12 @@ void OutboundPoll() {
     const bool ok = (DetourTransactionCommit() == NO_ERROR) && done == g_outCount;
     if (want) {
         g_outboundAttached = ok;
-        if (ok) { sh->flags |= 1; RingLog("outbound: hook attached (%d site(s)) on toggle", g_outCount); }
+        if (ok) { sh->flags |= 1; if (g_wireShare) g_wireShare->flags |= 2; RingLog("outbound: hook attached (%d site(s)) on toggle", g_outCount); }
         else    { sh->flags &= ~1u; RingLog("outbound: hook attach FAILED on toggle (%d/%d)", done, g_outCount); }
     } else {
         // Leave any held ref in place: it is released on the packet-build thread by the first flush of
         // the next capture session, avoiding a cross-thread Dispose from the Worker here.
-        if (ok) { g_outboundAttached = false; sh->flags &= ~1u; RingLog("outbound: hook detached on toggle"); }
+        if (ok) { g_outboundAttached = false; sh->flags &= ~1u; if (g_wireShare) g_wireShare->flags &= ~2u; RingLog("outbound: hook detached on toggle"); }
     }
 }
 
@@ -2093,6 +2173,20 @@ void ResolveNetProbe() {
     } else {
         RingLog("events: share map FAILED");
     }
+    g_wireShare = MapWireShare();
+    if (g_wireShare) {
+        auto* w = g_wireShare;
+        w->version = rtx::wire::kVersion; w->pid = GetCurrentProcessId();
+        w->enable = 0; w->written = 0; w->oldest = 0; w->records = 0;
+        LARGE_INTEGER f; QueryPerformanceFrequency(&f); w->qpcFreq = (std::uint64_t)f.QuadPart;
+        w->ringBytes = rtx::wire::kRingBytes; w->flags = 0; w->framerRva = 0; w->builders = 0; w->connFromCode = 0;
+        for (int i = 0; i < 4; ++i) { w->builderRva[i] = 0; w->conn[i] = 0; }
+        for (int i = 0; i < 8; ++i) w->diag[i] = 0;
+        MemoryBarrier();
+        w->magic = rtx::wire::kMagic;
+    } else {
+        RingLog("wire: share map FAILED");
+    }
     // Framer entry prologue; the `test rcx,rcx; jz; cmp dword[rcx],2` tail makes it unique, jz rel32 wildcarded.
     // The anchor is the function the descriptor vector names (the one comparing against its count).
     const Located lf = Locate("framer", FindVarOpWild(rtx::sig::kFramerBody, rtx::sig::kFramerMask, sizeof(rtx::sig::kFramerBody)));
@@ -2100,6 +2194,21 @@ void ResolveNetProbe() {
     const std::uint64_t p = lf.use;
     if (!p) { HookLineL("framer", lf, false); return; }
     sh->framerRva = (std::uint32_t)(p - g_base);
+    {
+        rtx::codefind::ConnFields f;
+        const bool read = GuardedConnFields(p, f);
+        if (read) g_conn = f;
+        const int n = ((g_conn.fromCode & 1) != 0) + ((g_conn.fromCode & 2) != 0) + ((g_conn.fromCode & 4) != 0) + ((g_conn.fromCode & 8) != 0);
+        RingLog("framer fields: opcode +0x%x length +0x%x payload +0x%x received +0x%x, %d of 4 from the framer's code (compiled +0x%x +0x%x +0x%x +0x%x)",
+                g_conn.op, g_conn.len, g_conn.payload, g_conn.rx, n,
+                rtx::sops::kConnOp, rtx::sops::kConnLen, rtx::sops::kConnPayload, rtx::sops::kConnRx);
+        if (g_wireShare) {
+            g_wireShare->framerRva = sh->framerRva;
+            g_wireShare->conn[0] = g_conn.op; g_wireShare->conn[1] = g_conn.len;
+            g_wireShare->conn[2] = g_conn.payload; g_wireShare->conn[3] = g_conn.rx;
+            g_wireShare->connFromCode = g_conn.fromCode;
+        }
+    }
     DetourTransactionBegin();
     DetourUpdateThread(GetCurrentThread());
     g_origFramer = (Framer_t)p;
@@ -2108,6 +2217,7 @@ void ResolveNetProbe() {
     if (framerOk) {
         sh->flags |= 1;
         if (g_eventShare) g_eventShare->flags |= 1;
+        if (g_wireShare) g_wireShare->flags |= 1;
     }
     HookLineL("framer", lf, framerOk);
 
@@ -2348,8 +2458,8 @@ void GroundCheck() {
     }
 }
 
-// The framer's connection object: opcode at +0x2C within the descriptor table, fixed lengths at
-// +0x30 equal to the descriptor's.
+// The framer's connection object: the opcode field (g_conn) within the descriptor table, fixed
+// lengths in the length field equal to the descriptor's.
 void ConnCheck() {
     static CheckState s;
     const char* F = "Chat capture|Events channel|Zone events|Var updates|GE offers|Packet feed";
@@ -2362,7 +2472,7 @@ void ConnCheck() {
     const std::uint32_t badOp = g_connBadOp.load(std::memory_order_relaxed), badLen = g_connBadLen.load(std::memory_order_relaxed);
     const int bound = g_protOk && g_prot.count > 0 ? g_prot.count - 1 : rtx::sops::kOpMax;
     char exp[24], got[32], detail[300];
-    std::snprintf(exp, sizeof(exp), "+0x2c/+0x30");
+    std::snprintf(exp, sizeof(exp), "+0x%x/+0x%x", g_conn.op, g_conn.len);
     std::snprintf(got, sizeof(got), "%u/%u", seen - badOp - badLen, seen);
     if (badLen) {
         if (Transition(s, 2)) {

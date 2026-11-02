@@ -33,6 +33,7 @@
 #include "../../companion/EventShare.h"
 #include "../reader/Reader.h"
 #include "../reader/HealthRun.h"
+#include "../reader/GameText.h"
 #include "../shared/Log.h"
 #include "IpcGuard.h"
 #include "../shared/MachineFingerprint.h"
@@ -44,6 +45,7 @@
 #include "Link.h"
 #include "Loot.h"
 #include "LootBosses.h"
+#include "NpcMap.h"
 #include "CombatRecorder.h"
 #include "Fights.h"
 #include "../reader/BuffVars.h"
@@ -517,6 +519,28 @@ JSValueRef LootNotice(JSContextRef ctx, JSObjectRef, JSObjectRef, size_t argc, c
     return JSValueMakeBoolean(ctx, loot::NoticeDismissed());
 }
 
+// Developer NPC mapping (NpcMap.h). Memory only: the site is talked to by the module's own thread.
+// npcMapState(pid, watching, pick): the panel's state ("rx,ry" picked on its map, "" none). npcMapSet(key, on):
+// a switch. npcMapAct(what): "recheck", "export" or "folder".
+JSValueRef NpcMapState(JSContextRef ctx, JSObjectRef, JSObjectRef, size_t argc, const JSValueRef argv[], JSValueRef*) {
+    const auto pid = (argc >= 1 && JSValueIsNumber(ctx, argv[0])) ? (std::uint32_t)JSValueToNumber(ctx, argv[0], nullptr) : 0;
+    const std::string pick = (argc >= 3 && JSValueIsString(ctx, argv[2])) ? js_to_utf8(ctx, argv[2]).substr(0, 16) : std::string();
+    return utf8_to_js(ctx, npcmap::StateJson(pid, argc >= 2 && JSValueToBoolean(ctx, argv[1]), pick));
+}
+JSValueRef NpcMapSet(JSContextRef ctx, JSObjectRef, JSObjectRef, size_t argc, const JSValueRef argv[], JSValueRef*) {
+    if (argc < 2 || !JSValueIsString(ctx, argv[0])) return JSValueMakeBoolean(ctx, false);
+    npcmap::SetOption(js_to_utf8(ctx, argv[0]), JSValueToBoolean(ctx, argv[1]));
+    return JSValueMakeBoolean(ctx, true);
+}
+JSValueRef NpcMapAct(JSContextRef ctx, JSObjectRef, JSObjectRef, size_t argc, const JSValueRef argv[], JSValueRef*) {
+    const std::string what = (argc >= 1 && JSValueIsString(ctx, argv[0])) ? js_to_utf8(ctx, argv[0]) : std::string();
+    if (what == "recheck") npcmap::Recheck();
+    else if (what == "export") npcmap::Export();
+    else if (what == "folder") npcmap::OpenExportFolder();
+    else return JSValueMakeBoolean(ctx, false);
+    return JSValueMakeBoolean(ctx, true);
+}
+
 JSValueRef ScanProcesses(JSContextRef ctx, JSObjectRef, JSObjectRef,
                          size_t, const JSValueRef[], JSValueRef*) {
     auto procs = process::ScanRsClients();
@@ -642,7 +666,9 @@ JSValueRef HealthDiff(JSContextRef ctx, JSObjectRef, JSObjectRef,
 JSValueRef HealthMarkReviewed(JSContextRef ctx, JSObjectRef, JSObjectRef,
                               size_t argc, const JSValueRef argv[], JSValueRef*) {
     if (argc < 2 || !JSValueIsString(ctx, argv[0]) || !JSValueIsString(ctx, argv[1])) return JSValueMakeBoolean(ctx, false);
-    return JSValueMakeBoolean(ctx, rtx::health::BuildsMarkReviewed(js_to_utf8(ctx, argv[0]), js_to_utf8(ctx, argv[1])));
+    const bool ok = rtx::health::BuildsMarkReviewed(js_to_utf8(ctx, argv[0]), js_to_utf8(ctx, argv[1]));
+    if (ok) rtx::gametext::AcceptGaps();   // the game text gaps the reviewed build has are known from here on
+    return JSValueMakeBoolean(ctx, ok);
 }
 
 JSValueRef UiAsset(JSContextRef ctx, JSObjectRef, JSObjectRef,
@@ -4908,6 +4934,38 @@ JSValueRef Cs2Switches(JSContextRef ctx, JSObjectRef, JSObjectRef,
     return utf8_to_js(ctx, cs2browser::SwitchesJson());
 }
 
+// Game text (GameText.h). The host page only: none of these is in the plugin method table, since
+// what gameTextSave writes is code the page runs.
+// gameTextState(pid): the table to run, the scripts that changed under it, the export, and whether
+// it is this page's turn to rebuild (with the struct dump's param types). Never waits on a judgement.
+JSValueRef GameTextState(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                         size_t argc, const JSValueRef argv[], JSValueRef*) {
+    const auto pid = (argc >= 1 && JSValueIsNumber(ctx, argv[0])) ? (std::uint32_t)JSValueToNumber(ctx, argv[0], nullptr) : 0;
+    return utf8_to_js(ctx, rtx::gametext::PageJson(pid));
+}
+
+// gameTextLoad(): the rebuilt table's text, "" when there is none or it is not whole.
+JSValueRef GameTextLoad(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                        size_t, const JSValueRef[], JSValueRef*) {
+    return utf8_to_js(ctx, rtx::gametext::SavedText());
+}
+
+// gameTextScript(id): one script of the export as text, null when the export has none.
+JSValueRef GameTextScript(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                          size_t argc, const JSValueRef argv[], JSValueRef*) {
+    std::string text;
+    if (argc < 1 || !rtx::gametext::ExportScript(js_int(ctx, argv[0]), text)) return JSValueMakeNull(ctx);
+    return utf8_to_js(ctx, text);
+}
+
+// gameTextSave(js, facts): keeps a rebuilt table (written on a worker), or with js "" records why a
+// rebuild failed or a table did not load. {"ok":true[,"stamp":".."]} or {"err":".."}.
+JSValueRef GameTextSave(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                        size_t argc, const JSValueRef argv[], JSValueRef*) {
+    if (argc < 2 || !JSValueIsString(ctx, argv[0]) || !JSValueIsString(ctx, argv[1])) return utf8_to_js(ctx, "{\"err\":\"arguments\"}");
+    return utf8_to_js(ctx, rtx::gametext::Save(js_to_utf8(ctx, argv[0]), js_to_utf8(ctx, argv[1])));
+}
+
 JSValueRef CounterLoad(JSContextRef ctx, JSObjectRef, JSObjectRef,
                        size_t argc, const JSValueRef argv[], JSValueRef*) {
     std::uint32_t pid = (argc >= 1) ? (std::uint32_t)JSValueToNumber(ctx, argv[0], nullptr) : 0;
@@ -6685,6 +6743,7 @@ void AttachBridge(ultralight::View* view) {
 
     ensure_vault_unlocked();
     loot::Start();
+    npcmap::Start();
 
     install_fn(ctx, ns, "openExternal",           OpenExternal);
     install_fn(ctx, ns, "linkStatus",        LinkStatus);
@@ -6696,6 +6755,9 @@ void AttachBridge(ultralight::View* view) {
     install_fn(ctx, ns, "lootEnabled",       LootEnabled);
     install_fn(ctx, ns, "lootAlerts",        LootAlerts);
     install_fn(ctx, ns, "lootNotice",        LootNotice);
+    install_fn(ctx, ns, "npcMapState",       NpcMapState);
+    install_fn(ctx, ns, "npcMapSet",         NpcMapSet);
+    install_fn(ctx, ns, "npcMapAct",         NpcMapAct);
     install_fn(ctx, ns, "scanProcesses",     ScanProcesses);
     install_fn(ctx, ns, "gameSnapshots",     GameSnapshots);
     install_fn(ctx, ns, "uiAsset",           UiAsset);
@@ -6971,6 +7033,10 @@ void AttachBridge(ultralight::View* view) {
     install_fn(ctx, ns, "officialName",      OfficialName);
     install_fn(ctx, ns, "officialId",        OfficialId);
     install_fn(ctx, ns, "cs2Switches",       Cs2Switches);
+    install_fn(ctx, ns, "gameTextState",     GameTextState);
+    install_fn(ctx, ns, "gameTextLoad",      GameTextLoad);
+    install_fn(ctx, ns, "gameTextScript",    GameTextScript);
+    install_fn(ctx, ns, "gameTextSave",      GameTextSave);
     install_fn(ctx, ns, "sidebarLoad",       SidebarLoad);
     install_fn(ctx, ns, "sidebarSave",       SidebarSave);
     install_fn(ctx, ns, "keepFocusedLoad",   KeepFocusedLoad);

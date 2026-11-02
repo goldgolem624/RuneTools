@@ -10464,7 +10464,7 @@ bool BuildOverlayFrame(std::uint32_t pid, bool want_players, bool want_npcs,
                 constexpr ULONGLONG kKeepMs = 1500;
                 struct EdgeKeep { std::uint32_t pid = 0; int gx = 0, gy = 0, gx2 = 0, gy2 = 0, plane = 0, rgb = 0, ptx = 0, pty = 0; ULONGLONG at = 0; std::vector<OverlayPoint> pts; };
                 static std::mutex s_edgeMu;
-                static EdgeKeep s_edge[4];
+                static EdgeKeep s_edge[16];   // room for the nine map squares around the player and a few more
                 static int s_edgeNext = 0;
                 const ULONGLONG nowMs = GetTickCount64();
                 {
@@ -10518,7 +10518,7 @@ bool BuildOverlayFrame(std::uint32_t pid, bool want_players, bool want_npcs,
                 out.guides.insert(out.guides.end(), built.begin(), built.end());
                 {
                     std::lock_guard<std::mutex> lk(s_edgeMu);
-                    EdgeKeep& k = s_edge[s_edgeNext++ & 3];
+                    EdgeKeep& k = s_edge[s_edgeNext++ & 15];
                     k.pid = pid; k.gx = gs.gx; k.gy = gs.gy; k.gx2 = gs.gx2; k.gy2 = gs.gy2; k.plane = gs.plane; k.rgb = gs.rgb;
                     k.ptx = out.player_tx; k.pty = out.player_ty; k.at = nowMs; k.pts = std::move(built);
                 }
@@ -10639,18 +10639,19 @@ bool BuildOverlayFrame(std::uint32_t pid, bool want_players, bool want_npcs,
     {
         int tgx = 0, tgy = 0; bool haveTarget = false;
         bool npcAtObjective = false;
+        const bool noObjective = std::none_of(guide_sites.begin(), guide_sites.end(), [](const GuideSite& gs) { return !gs.decor; });
         for (const auto& hp : out.highlights) {
             if (hp.label.empty() || hp.tile_x <= 0 || hp.tile_y <= 0) continue;
-            bool atObjective = guide_sites.empty();
-            for (const auto& gs : guide_sites) { int dx = hp.tile_x - gs.gx, dy = hp.tile_y - gs.gy; if (dx * dx + dy * dy <= 24 * 24) { atObjective = true; break; } }
-            if (atObjective) { tgx = hp.tile_x; tgy = hp.tile_y; haveTarget = true; npcAtObjective = !guide_sites.empty(); break; }
+            bool atObjective = noObjective;
+            for (const auto& gs : guide_sites) { if (gs.decor) continue; int dx = hp.tile_x - gs.gx, dy = hp.tile_y - gs.gy; if (dx * dx + dy * dy <= 24 * 24) { atObjective = true; break; } }
+            if (atObjective) { tgx = hp.tile_x; tgy = hp.tile_y; haveTarget = true; npcAtObjective = !noObjective; break; }
         }
         if (npcAtObjective)                                       // hide the ground tile marker; coloured marks stay
             out.guides.erase(std::remove_if(out.guides.begin(), out.guides.end(),
                                             [](const OverlayPoint& p){ return p.rgb == 0; }),
                              out.guides.end());
         else if (!haveTarget) {                                   // first navigational site (snap boxes and coloured marks never get an arrow)
-            for (const auto& gs : guide_sites) { if (!gs.snap_obj && gs.rgb == 0) { tgx = gs.gx; tgy = gs.gy; haveTarget = true; break; } }
+            for (const auto& gs : guide_sites) { if (!gs.snap_obj && gs.rgb == 0 && !gs.decor) { tgx = gs.gx; tgy = gs.gy; haveTarget = true; break; } }
         }
         // No arrow across the y=6400 surface/dungeon band boundary (dungeons are stacked at y+6400).
         bool crossBand = haveTarget && ((out.player_ty < 6400) != (tgy < 6400));

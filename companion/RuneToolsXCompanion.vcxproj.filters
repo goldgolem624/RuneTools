@@ -41,6 +41,9 @@
     <ClInclude Include="NetProbeShare.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="WireShare.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="NetShare.h">
       <Filter>Header Files</Filter>
     </ClInclude>

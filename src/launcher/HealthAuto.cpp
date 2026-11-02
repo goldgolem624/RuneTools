@@ -1,9 +1,11 @@
 #include "HealthAuto.h"
+#include "Cs2Browser.h"
 #include "Process.h"
 #include "../reader/Reader.h"
 #include "../reader/HealthRun.h"
 #include "../reader/CodeScan.h"
 #include "../reader/BootLog.h"
+#include "../reader/GameText.h"
 #include "../cache/CacheReader.h"
 #include "../shared/Log.h"
 
@@ -144,6 +146,47 @@ std::string counts_of(const std::string& json) {
 
 std::string quoted(const std::string& s) { return "\"" + rtx::health::Escape(s) + "\""; }
 
+// The script export game text is rebuilt from (GameText.h). Needed when no table matches the game's
+// scripts and the export is behind the cache; started like the automatic run, once a client is in
+// world with the companion booted and has settled (or three minutes on), at below normal priority,
+// at most twice per cache generation.
+struct ExportJob { std::uint64_t gen = ~0ull; int tries = 0; ULONGLONG needSince = 0, readySince = 0, lastStart = 0; };
+ExportJob g_export;
+constexpr ULONGLONG kExportRetryMs = 120000;
+
+void export_tick(ULONGLONG now) {
+    const rtx::gametext::State st = rtx::gametext::Latest();
+    const bool need = st.judged && !st.current && !st.exportRunning && !st.exportBehind.empty();
+    if (!need) { g_export.needSince = 0; g_export.readySince = 0; return; }
+    if (g_export.gen != st.gen) { g_export.gen = st.gen; g_export.tries = 0; g_export.lastStart = 0; }
+    if (!g_export.needSince) g_export.needSince = now;
+    if (g_export.tries >= 2 || (g_export.lastStart && now - g_export.lastStart < kExportRetryMs)) return;
+    bool any = false, ready = false;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        for (const auto& c : g_clients) {
+            any = true;
+            if (!ready && in_world(c.pid) && rtx::bootlog::Read(c.pid).found) ready = true;
+        }
+    }
+    if (!any) return;   // no client page to translate it
+    if (!ready) g_export.readySince = 0;
+    else if (!g_export.readySince) g_export.readySince = now;
+    const bool settled = g_export.readySince && now - g_export.readySince >= kSettleMs;
+    if (!settled && now - g_export.needSince < kTimeoutMs) return;
+    ++g_export.tries;
+    g_export.lastStart = now;
+    rtx::log::Launcher("game text: " + std::to_string(st.changed.size()) + " of " + std::to_string(st.sources) + " scripts changed under the " + st.table +
+                       " table; starting the script export (" + st.exportBehind + ")" + (settled ? "" : "; not settled in world after 3 min"));
+    std::thread([] {
+        const std::string r = cs2browser::StartExtract(true);
+        rtx::health::JVal v;
+        const std::string err = rtx::health::ParseJson(r, v) ? v.str("err") : std::string();
+        rtx::gametext::NoteExport(err);
+        if (!err.empty()) rtx::log::Launcher("game text: the script export did not start: " + err);
+    }).detach();
+}
+
 }  // namespace
 
 void ClientAttached(std::uint32_t pid) {
@@ -173,6 +216,7 @@ void Tick() {
     const ULONGLONG now = GetTickCount64();
     if (now - g_lastTickMs < kTickMs) return;
     g_lastTickMs = now;
+    export_tick(now);
     std::vector<std::pair<std::uint32_t, std::string>> toFingerprint;
     std::uint32_t duePid = 0;
     std::string dueTrigger, dueWhy;

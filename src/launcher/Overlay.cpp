@@ -182,6 +182,8 @@ std::map<DWORD, XpSession> g_xpSessions;        // guarded by g_mu
 
 // Transient per-pid channels below are all guarded by g_mu.
 std::map<DWORD, std::vector<GuideMark>> g_guides;
+struct NpcMapLayer { std::vector<rtx::reader::OutlineNpcReq> npcs; std::vector<GuideMark> areas; };
+std::map<DWORD, NpcMapLayer> g_npcmap;          // SetNpcMapLayer
 std::map<DWORD, std::vector<UiHighlight>> g_uiHighlights;
 std::map<DWORD, std::vector<UiLabel>> g_uiLabels;
 struct EngineReq { std::uint32_t seq = 0; int sound = 0, zoom = 0, fov = 0; };
@@ -1015,6 +1017,8 @@ void PublishMarkers(const Config& cfg, const rtx::reader::OverlayFrame* f, int W
     { std::lock_guard<std::mutex> lk(g_mu);
       auto git = g_guides.find(cfg.pid);
       hasGuides = (git != g_guides.end() && !git->second.empty());
+      auto nmit = g_npcmap.find(cfg.pid);
+      if (nmit != g_npcmap.end() && !nmit->second.areas.empty()) hasGuides = true;
       auto uit = g_uiHighlights.find(cfg.pid);
       if (uit != g_uiHighlights.end()) uihls = uit->second;
       auto ult = g_uiLabels.find(cfg.pid);
@@ -2929,11 +2933,22 @@ void RenderLoop() {
                 anyFlash = true;
             }
             std::vector<rtx::reader::GuideSite> gsites;
+            std::vector<rtx::reader::OutlineNpcReq> npcmapOl;   // ccfg.outline plus the NPC map's boxes, when it has any
             bool hasUiHl = false, hasPanelViz = false, hasCenter = false, hasSolverCells = false, hasSkillBars = false, hasUiLabels = false, hasTextOv = false;
             { std::lock_guard<std::mutex> lk(g_mu);
               auto git = g_guides.find(cpid);
               if (git != g_guides.end())
                   for (const auto& m : git->second) gsites.push_back({ m.gx, m.gy, m.label, m.snapObj, m.rgb, m.gx2, m.gy2, m.region, m.plane, m.rgb2, m.snapId });
+              auto nmit = g_npcmap.find(cpid);
+              if (nmit != g_npcmap.end()) {
+                  for (const auto& m : nmit->second.areas) gsites.push_back({ m.gx, m.gy, m.label, false, m.rgb, m.gx2, m.gy2, 0, m.plane, 0, 0, true });
+                  if (!nmit->second.npcs.empty()) {
+                      npcmapOl = ccfg.outline;   // a box asked for elsewhere keeps its own colour
+                      for (const auto& r : nmit->second.npcs)
+                          if (std::none_of(ccfg.outline.begin(), ccfg.outline.end(), [&](const rtx::reader::OutlineNpcReq& o) { return o.uid == r.uid; }))
+                              npcmapOl.push_back(r);
+                  }
+              }
               auto uit = g_uiHighlights.find(cpid);
               hasUiHl = (uit != g_uiHighlights.end() && !uit->second.empty());
               auto ulit = g_uiLabels.find(cpid);
@@ -2953,7 +2968,7 @@ void RenderLoop() {
               auto toit2 = g_textOv.find(cpid);
               hasTextOv = (toit2 != g_textOv.end() && !toit2->second.list.empty()); }
             bool wantF = ccfg.enabled || ccfg.markers || ccfg.nameplates || !ccfg.highlight.empty() ||
-                         !ccfg.outline.empty() || !ccfg.outlineLocs.empty() || !gsites.empty();
+                         !ccfg.outline.empty() || !ccfg.outlineLocs.empty() || !gsites.empty() || !npcmapOl.empty();
             bool wantWidgets = (toasting && g_toast_pid.load() == cpid) ||
                                (anyNotifs && g_notif_pid.load() == cpid) ||
                                (metroOn && metroPid == cpid) ||
@@ -3005,7 +3020,7 @@ void RenderLoop() {
                          ccfg.enabled && ccfg.specials,
                          (ccfg.enabled && ccfg.grid) ? ccfg.radius : 0,
                          ccfg.interactable, ccfg.enabled && ccfg.true_tile,
-                         ccfg.highlight, ccfg.outline, ccfg.outlineLocs, gsites, frame);
+                         ccfg.highlight, npcmapOl.empty() ? ccfg.outline : npcmapOl, ccfg.outlineLocs, gsites, frame);
             if (!ok && (hasUiHl || hasUiLabels || hasPanelViz || hasSolverCells || hasSkillBars))
                 ok = rtx::reader::ReadViewMetrics(cpid, frame);
             if (ok) {
@@ -3292,6 +3307,20 @@ void SetGuideMarks(std::uint32_t pid, std::vector<GuideMark> marks) {
     if (any) ensure_thread();
 }
 
+void SetNpcMapLayer(std::uint32_t pid, const std::vector<rtx::reader::OutlineNpcReq>& npcs,
+                    const std::vector<GuideMark>& areas) {
+    if (!pid) return;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (npcs.empty() && areas.empty()) { g_npcmap.erase((DWORD)pid); return; }
+        if (!g_cfgs.count((DWORD)pid)) cfg_slot((DWORD)pid);   // the render loop walks the configured clients
+        NpcMapLayer& l = g_npcmap[(DWORD)pid];
+        l.npcs = npcs;
+        l.areas = areas;
+    }
+    ensure_thread();
+}
+
 void SetUiHighlight(std::uint32_t pid, UiHighlight hl) {
     if (hl.w <= 0 || hl.h <= 0) { SetUiHighlights(pid, {}); return; }
     SetUiHighlights(pid, std::vector<UiHighlight>{ hl });
@@ -3550,6 +3579,7 @@ void QuiesceMarkers(std::uint32_t pid) {
         g_cfgs.erase((DWORD)pid); ++g_cfgsVer;
         g_flash_until.erase((DWORD)pid);
         g_guides.erase((DWORD)pid);
+        g_npcmap.erase((DWORD)pid);
         g_uiHighlights.erase((DWORD)pid);
         g_uiLabels.erase((DWORD)pid);
         g_centerTexts.erase((DWORD)pid);

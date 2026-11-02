@@ -1,5 +1,6 @@
 #include "Pins.h"
 #include "Calibrate.h"
+#include "GameText.h"
 #include "../cache/CacheReader.h"
 #include "../cache/Names.h"
 #include "../cache/IdSplit.h"
@@ -182,10 +183,11 @@ std::string Label(const Line& l) {
     return l.kind + " " + l.key + (sub.empty() ? "" : " (" + sub + ")");
 }
 
-// The tool that rebuilds a shipped table from the cache, by the file the pin's feature names.
+// The tool that rebuilds a shipped table from the cache, by the file the pin's feature names. Game
+// text is rebuilt by the launcher itself and judged apart (GameText.h).
 std::string Rebuilder(const std::string& features) {
     static const struct { const char* file; const char* tool; } kTools[] = {
-        { "BuffVars.h", "tools/rtx_buffvars.py" }, { "rtx-gametext.js", "tools/rtx_gametext.py" }, { "panel_abilitytips.js", "tools/extract_abtips.py" },
+        { "BuffVars.h", "tools/rtx_buffvars.py" }, { "panel_abilitytips.js", "tools/extract_abtips.py" },
         { "ThievingLevels.h", "tools/rtx_thieving.py" }, { "Hitmarks.h", "tools/rtx_hitmarks.py" }, { "quest_tracks.js", "tools/gen_quest_varp_doc.py" },
     };
     for (const auto& t : kTools) if (features.find(t.file) != std::string::npos) return std::string("rerun ") + t.tool;
@@ -413,9 +415,19 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
     std::set<std::string> recorded;
     int total = 0, failed = 0, namesPinned = 0, namesOk = 0, namesWithheld = 0;
     const NameSource ns = NameSourceNow(namesWaitMs);
+    // game text is judged against the table in use (GameText.h): its source scripts never here, the
+    // ids the bundled table reads only while that table runs
+    const rtx::gametext::State gameText = rtx::gametext::Judge(true);
     for (const auto& l : lines) {
         if (!IsContentKind(l.kind)) continue;
         recorded.insert(l.kind + "\t" + l.key);
+        std::set<std::string> panels;
+        for (const auto& f : Split(l.features.empty() ? std::string("Unlabelled") : l.features, '|'))
+            if (!f.empty()) panels.insert(Panel(f));
+        if (panels.count("Game text") && ((l.kind == "script" && l.features.find("rtx-gametext.js") != std::string::npos) || gameText.table != "bundled")) {
+            panels.erase("Game text");
+            if (panels.empty()) continue;
+        }
         const std::string now = FingerprintMemo(l.kind, l.key, WantOf(l.kind, l.expect));
         PinResult r = Compare(l, now);
         const int fieldsOk = r.ok;
@@ -426,9 +438,6 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
         ++total;
         if (r.ok == kFail) ++failed;
         if (fieldsOk != kPass && fieldsOk != kUnchecked) run.Fact("pin." + l.kind + "." + l.key, l.expect + " -> " + (now.empty() ? std::string("(gone)") : now));
-        std::set<std::string> panels;
-        for (const auto& f : Split(l.features.empty() ? std::string("Unlabelled") : l.features, '|'))
-            if (!f.empty()) panels.insert(Panel(f));
         if (l.kind == "script" || l.kind == "archive") {   // a source of a shipped table
             ++gen.total;
             for (const auto& p : panels) gen.panels.insert(p);
@@ -495,9 +504,10 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
         rtx::health::Row& row = run.Add(G, "content." + Slug(kv.first), kv.first, ok, d, kv.first, {}, {}, "content.cache");
         if (ok == kUnchecked) row.need = "an open cache";
     }
-    // the tables shipped with the app (BuffVars.h, game text, ability tips, thieving levels, hitmarks)
-    // against the scripts and archives they were generated from: a changed source is a break until
-    // the tool runs again
+    rtx::gametext::Report(run, gameText);
+    // the tables shipped with the app (BuffVars.h, ability tips, thieving levels, hitmarks) against the
+    // scripts and archives they were generated from: a changed source is a break until the tool runs
+    // again
     if (gen.total) {
         std::string feats;
         // a changed source touches the panels its own table feeds, not every generated table's

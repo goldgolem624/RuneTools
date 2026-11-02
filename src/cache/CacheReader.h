@@ -161,6 +161,16 @@ LocMeta GetLoc(int loc_id);
 // morph varp, morph children '|'-joined) for offline tooling. Returns rows written, -1 when the cache is closed.
 int LocDumpTsv(const std::string& path);
 
+// --walk-export <out.bin>: the blocked grid of every mapsquare in the cache, the same flags the
+// tile grid draws (edges N/S/E/W and full block, bits 0..4), plus a terrain layer (bit 0 the map's
+// void flag, bit 1 bridge: plane 1 content walked at plane 0, bit 2 a scenery footprint covers the
+// tile whether or not it clips), for offline packing into plugin data.
+// Layout: "WAL2", u32 record count, then per mapsquare u8 x, u8 y, u8 plane mask, and for each
+// plane whose bit is set 4096 flag bytes then 4096 terrain bytes (index (local x * 64) + local y).
+// Planes with nothing set are left out; mapsquares with nothing on any plane are not written.
+// Returns the record count.
+int WalkGridExport(const std::string& path);
+
 std::string MenuDefJson(int kind, int id);
 
 std::string MenuFindJson(int kind, const std::string& name);

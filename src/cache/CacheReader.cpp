@@ -3926,6 +3926,84 @@ std::vector<int> ItemVarobjs(int item_id) {
     return out;
 }
 
+int WalkGridExport(const std::string& path) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    EnsureInit();
+    auto* index = g_store ? g_store->Get(kIndexMaps) : nullptr;
+    if (!index || !index->ready()) return -1;
+    std::ofstream f(path, std::ios::binary | std::ios::trunc);
+    if (!f) return -1;
+    constexpr std::uint8_t kExported = kTileBlockN | kTileBlockS | kTileBlockE | kTileBlockW | kTileBlockFull;
+    constexpr std::uint8_t kSettingVoid = 0x1, kSettingBridge = 0x2;
+    constexpr std::uint8_t kTerrainVoid = 1, kTerrainBridge = 2, kTerrainScenery = 4;
+    std::uint32_t count = 0;
+    f.write("WAL2", 4);
+    f.write(reinterpret_cast<const char*>(&count), 4);
+    std::vector<std::uint8_t> plane(64 * 64), terrain(4 * 64 * 64);
+    for (int rx = 0; rx < 128; ++rx) {
+        for (int ry = 0; ry < 256; ++ry) {
+            RegionMemoBeginLocked();   // keeps the region memos trimmed over the whole sweep
+            const auto& settings = RegionTilesLocked(rx, ry).settings;
+            if (settings.empty() && RegionLocationsLocked(rx, ry).empty()) continue;
+            const auto& grid = RegionBlockedGridLocked(rx, ry);
+            // Terrain layer: the map's own void flag, shifted under a bridge deck as the blocked grid
+            // is; the bridge flag on plane 0 (plane 1 content drawn and walked at plane 0); and the
+            // footprint of every scenery placement whether or not it clips, so a tile the map itself
+            // blocks under a rock can be told from open water.
+            std::fill(terrain.begin(), terrain.end(), 0);
+            if (!settings.empty())
+                for (int x = 0; x < 64; ++x)
+                    for (int y = 0; y < 64; ++y) {
+                        const bool bridge = (settings[(std::size_t)(64 + x) * 64 + y] & kSettingBridge) != 0;
+                        if (bridge) terrain[(std::size_t)x * 64 + y] |= kTerrainBridge;
+                        for (int z = 0; z < 4; ++z) {
+                            if (!(settings[(std::size_t)(z * 64 + x) * 64 + y] & kSettingVoid)) continue;
+                            const int at = bridge ? z - 1 : z;
+                            if (at >= 0) terrain[((std::size_t)at * 64 + x) * 64 + y] |= kTerrainVoid;
+                        }
+                    }
+            for (int nrx = rx - 1; nrx <= rx; ++nrx)
+                for (int nry = ry - 1; nry <= ry; ++nry) {
+                    if (nrx < 0 || nry < 0) continue;
+                    const int ox = (nrx - rx) * 64, oy = (nry - ry) * 64;
+                    const auto& nsettings = RegionTilesLocked(nrx, nry).settings;
+                    for (const auto& p : RegionLocationsLocked(nrx, nry)) {
+                        if (p.type != 9 && p.type != 10 && p.type != 11) continue;
+                        const bool anchorBridge = !nsettings.empty() && (nsettings[(std::size_t)(64 + p.x) * 64 + p.y] & kSettingBridge) != 0;
+                        const int pl = anchorBridge ? p.plane - 1 : p.plane;
+                        if (pl < 0 || pl > 3) continue;
+                        const LocClip c = LocClipLocked(p.id);
+                        int dx = c.dim_x, dy = c.dim_y;
+                        if (p.rotation == 1 || p.rotation == 3) { int t = dx; dx = dy; dy = t; }
+                        for (int oxx = 0; oxx < dx; ++oxx)
+                            for (int oyy = 0; oyy < dy; ++oyy) {
+                                const int ax = p.x + ox + oxx, ay = p.y + oy + oyy;
+                                if (ax >= 0 && ax < 64 && ay >= 0 && ay < 64) terrain[((std::size_t)pl * 64 + ax) * 64 + ay] |= kTerrainScenery;
+                            }
+                    }
+                }
+            std::uint8_t mask = 0;
+            for (int z = 0; z < 4; ++z)
+                for (int i = 0; i < 64 * 64 && !(mask & (1 << z)); ++i)
+                    if ((grid[(std::size_t)z * 64 * 64 + i] & kExported) || terrain[(std::size_t)z * 64 * 64 + i])
+                        mask |= (std::uint8_t)(1 << z);
+            if (!mask) continue;
+            const std::uint8_t head[3] = { (std::uint8_t)rx, (std::uint8_t)ry, mask };
+            f.write(reinterpret_cast<const char*>(head), 3);
+            for (int z = 0; z < 4; ++z) {
+                if (!(mask & (1 << z))) continue;
+                for (int i = 0; i < 64 * 64; ++i) plane[i] = grid[(std::size_t)z * 64 * 64 + i] & kExported;
+                f.write(reinterpret_cast<const char*>(plane.data()), plane.size());
+                f.write(reinterpret_cast<const char*>(terrain.data() + (std::size_t)z * 64 * 64), 64 * 64);
+            }
+            ++count;
+        }
+    }
+    f.seekp(4);
+    f.write(reinterpret_cast<const char*>(&count), 4);
+    return f ? (int)count : -1;
+}
+
 int LocDumpTsv(const std::string& path) {
     std::lock_guard<std::mutex> lk(g_mu);
     EnsureInit();

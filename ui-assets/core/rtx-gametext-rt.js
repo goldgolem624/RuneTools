@@ -11,6 +11,7 @@
 //   gameText.text(root, args, ctx)     -> Promise<string>       evaluate + fill until settled
 //   gameText.fill() / refresh()        -> Promise; onChange(cb) fires after either changes state
 //   gameText.render(el, text), gameText.plain(text)             the game's markup into DOM / plain text
+//   gameText.keep()                    keeps the table in use matching the game's scripts (see below)
 const gameText = (function () {
   function Pending() {}
   function Missing(what) { this.what = what; }
@@ -30,6 +31,7 @@ const gameText = (function () {
              player: false, clock: false, quests: false, varcStrings: false },
     ctx: { count: 0, vc: null },
     lines: [], arrays: new Map(), dbList: [], dbCursor: 0,
+    off: new Set(), allOff: false,   // scripts changed since the table in use was built: text through them stays off
 
     // ---- vars -------------------------------------------------------------------------------
     varGet(kind, id) {
@@ -212,6 +214,7 @@ const gameText = (function () {
 
     // ---- scripts ----------------------------------------------------------------------------
     call(sid, args) {
+      if (this.off.has(sid)) throw new Missing('script ' + sid + ' changed');
       const f = window.GAME_TEXT && GAME_TEXT.scripts[sid];
       if (!f) throw new Missing('script ' + sid);
       return f.apply(null, args);
@@ -220,13 +223,14 @@ const gameText = (function () {
     stackCount() { return this.ctx.count | 0; },
   };
 
-  let bound = false;
+  let boundTo = null;   // the table R is handed to; a rebuilt table that replaces it is bound on its first use
   function evaluate(root, args, ctx) {
     if (!window.GAME_TEXT) return { text: '', pending: false };
-    if (!bound) { GAME_TEXT.bind(R); bound = true; }
+    if (boundTo !== GAME_TEXT) { GAME_TEXT.bind(R); boundTo = GAME_TEXT; }
     const sid = GAME_TEXT.roots[root];
     const f = sid && GAME_TEXT.scripts[sid];
     if (!f) return { text: '', pending: false };
+    if (R.allOff || R.off.has(sid)) return { text: '', pending: false, off: true };
     R.ctx = Object.assign({ count: 0, vc: null }, ctx || {});
     R.lines = []; R.arrays = new Map(); R.steps = 0;
     try {
@@ -378,5 +382,107 @@ const gameText = (function () {
   }
   const plain = t => String(t == null ? '' : t).replace(/<br\s*\/?>/gi, '\n').replace(/<nbsp>/gi, ' ').replace(/<[^>]*>/g, '');
 
-  return { R, evaluate, fill, refresh, text, onChange, render, plain, Pending, Missing };
+  // ---- the table in use -------------------------------------------------------------------------
+  // The launcher judges which table matches the game's scripts now: the one it rebuilt from the
+  // script export, else the bundled one. Under a table that no longer matches, text through the
+  // scripts that changed stays off until a rebuilt table is in. When no table matches, the launcher
+  // brings the export up to date and gives one page the turn to translate it (core/rtx-gametext-gen.js,
+  // in slices so the page keeps drawing); a rebuilt table runs here before the launcher keeps it.
+  const KEEP_MS = 3000;
+  const keeper = { started: false, bundled: null, table: 'bundled', stamp: '', busy: false, offKey: '', state: null };
+
+  function tableChanged() { R.paramsPrefetched = false; changed(); }
+  function useBundled() {
+    if (keeper.bundled && window.GAME_TEXT !== keeper.bundled) { window.GAME_TEXT = keeper.bundled; tableChanged(); }
+    keeper.table = 'bundled'; keeper.stamp = '';
+  }
+  // Runs a table's text; empty when it is in, else why not (the table in use stays).
+  function loadTable(js) {
+    const prev = window.GAME_TEXT;
+    try {
+      window.GAME_TEXT = null;
+      new Function(js)();
+      const g = window.GAME_TEXT;
+      if (!g || !g.scripts || !g.roots || typeof g.bind !== 'function') throw new Error('it defines no table');
+      for (const k of Object.keys(g.roots)) if (typeof g.scripts[g.roots[k]] !== 'function') throw new Error('root ' + k + ' is missing');
+      tableChanged();
+      return '';
+    } catch (e) { window.GAME_TEXT = prev; return (e && e.message) || String(e); }
+  }
+  function setOff(ids) {
+    const list = (Array.isArray(ids) ? ids : []).map(Number);
+    const key = list.join(',');
+    if (key === keeper.offKey) return;
+    keeper.offKey = key;
+    R.off = new Set(list);
+    // the line collector and the stack count are answered here for every script: a change in either leaves all text off
+    R.allOff = typeof gameTextGen !== 'undefined' && list.some(id => gameTextGen.SCRIPT_OVERRIDES.has(id));
+    changed();
+  }
+
+  async function rebuild(b, st) {
+    if (keeper.busy || typeof gameTextGen === 'undefined' || typeof b.gameTextScript !== 'function') return;
+    keeper.busy = true;
+    const exp = st.export || {};
+    const skip = new Set((exp.failed || []).map(Number));   // scripts the export could not decompile: an older file may still be there
+    const facts = { export: exp.date || '' };
+    const t0 = Date.now();
+    try {
+      const out = await gameTextGen.generate({
+        load: async sid => (skip.has(sid) ? null : b.gameTextScript(sid)),
+        paramTypes: st.params || null,
+        sliceMs: 8,
+      });
+      const err = loadTable(out.text);
+      if (err) {
+        facts.error = 'the rebuilt table did not load: ' + err;
+        b.gameTextSave('', JSON.stringify(facts));
+        useBundled();
+        return;
+      }
+      keeper.table = 'saved'; keeper.stamp = '';
+      setOff([]);
+      Object.assign(facts, { sources: out.sources, translated: out.translated.length, report: out.report, gaps: out.gaps });
+      let r = null;
+      try { r = JSON.parse(b.gameTextSave(out.text, JSON.stringify(facts)) || 'null'); } catch (e) {}
+      if (r && r.stamp) keeper.stamp = r.stamp;
+      console.log('game text: rebuilt from the script export of ' + facts.export + ' in ' + (Date.now() - t0) + ' ms (' +
+                  out.report.filter(l => !l.startsWith('  ')).join('; ') + ')' + (r && r.err ? '; not kept: ' + r.err : ''));
+    } catch (e) {
+      facts.error = (e && e.message) || String(e);
+      try { b.gameTextSave('', JSON.stringify(facts)); } catch (e2) {}
+      console.warn('game text: rebuild failed: ' + facts.error);
+    } finally { keeper.busy = false; }
+  }
+
+  function keepTick() {
+    const b = typeof bridge === 'function' ? bridge() : null;
+    if (!b || typeof b.gameTextState !== 'function') return;   // a launcher without it: the bundled table as it is
+    let st = null;
+    try { st = JSON.parse(b.gameTextState(typeof myPid === 'function' ? myPid() : 0) || 'null'); } catch (e) { return; }
+    keeper.state = st;
+    if (!st || !st.judged || st.judging || st.saving || keeper.busy) return;   // a judgement on its way supersedes this one
+    if (st.table === 'saved') {
+      if (keeper.table !== 'saved' || keeper.stamp !== st.stamp) {
+        const js = typeof b.gameTextLoad === 'function' ? String(b.gameTextLoad() || '') : '';
+        const err = js ? loadTable(js) : 'it is not readable';
+        if (err) {
+          try { b.gameTextSave('', JSON.stringify({ export: (st.export || {}).date || '', reject: st.stamp, error: 'the rebuilt table did not load: ' + err })); } catch (e) {}
+          useBundled();
+          return;
+        }
+        keeper.table = 'saved'; keeper.stamp = st.stamp;
+      }
+    } else if (keeper.table !== 'bundled') useBundled();
+    setOff(st.current ? [] : st.changed);
+    if (st.translate) rebuild(b, st);   // in slices across the next ticks
+  }
+  function keep() {
+    if (keeper.started) return;
+    keeper.started = true;
+    keeper.bundled = window.GAME_TEXT || null;
+    (function loop() { try { keepTick(); } catch (e) {} setTimeout(loop, KEEP_MS); })();
+  }
+
+  return { R, evaluate, fill, refresh, text, onChange, render, plain, Pending, Missing, keep, keepTick, keeper };
 })();

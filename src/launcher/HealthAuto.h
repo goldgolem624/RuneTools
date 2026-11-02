@@ -3,7 +3,8 @@
 // reviewed, and a cache update under a running client, queue one run; it starts once the client
 // is in world with the companion booted and has settled, or after three minutes as an incomplete
 // run. The panel's manual run goes through the same start and poll, so one run at a time is
-// shared and a page picks up a run it did not start.
+// shared and a page picks up a run it did not start. The script export game text is rebuilt from
+// starts the same way when no game text table matches the game's scripts (GameText.h).
 #include <cstdint>
 #include <string>
 

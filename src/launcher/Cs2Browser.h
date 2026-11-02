@@ -11,8 +11,12 @@ std::wstring OutDir();
 std::string StatusJson();
 
 // Spawn the sidecar (node dist/cs2export.js <outdir> [--official <outdir>\official], the second when the
-// launcher has Jagex's names to dump there). {"ok":true} or {"err":"..."}.
-std::string StartExtract();
+// launcher has Jagex's names to dump there). {"ok":true} or {"err":"..."}. `background`: a run the
+// launcher starts by itself, at below normal priority so the game keeps its frames.
+std::string StartExtract(bool background = false);
+
+// An extraction runs now. Never waits: true while another call holds the backend (a run starting).
+bool Running();
 
 // Terminate a running extraction. {"ok":bool}
 std::string Cancel();
