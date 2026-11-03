@@ -467,7 +467,8 @@ bool KeybindArmed(std::uint32_t pid) {
 void ToStored(std::uint32_t pid, int& region, int& lx, int& ly, int& plane) {
     const int x = ((region >> 8) << 6) | (lx & 63), y = ((region & 0xFF) << 6) | (ly & 63);
     int sx = 0, sy = 0, sp = 0;
-    if (rtx::reader::InstanceSource(pid, x, y, plane, sx, sy, sp) != 1) return;
+    // only an instance stores a marker under its source tile, as only an instance draws it at every copy
+    if (!rtx::reader::InInstance(pid) || rtx::reader::InstanceSource(pid, x, y, plane, sx, sy, sp) != 1) return;
     region = ((sx >> 6) << 8) | (sy >> 6); lx = sx & 63; ly = sy & 63; plane = sp;
 }
 
