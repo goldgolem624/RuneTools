@@ -6247,6 +6247,7 @@ struct InstZone { std::int8_t level = -1; std::uint8_t rot = 0; std::int16_t zx 
 struct InstSnap {
     std::uint32_t pid = 0; std::uint64_t wv = 0, def = 0; ULONGLONG checked = 0, built = 0;
     bool instanced = false;
+    bool inPlace = false;                             // every zone is a copy of itself: the real map sent as a built one (Zanaris)
     bool boxBad = false, layoutBad = false;           // an instance whose grid or zone tables are not as expected: nothing is translated
     int tables = 0, zones = 0, rotated = 0;           // mapsquares with a zone table, zones copied from somewhere, of those turned
     int minx = 0, miny = 0, nx = 0, ny = 0;           // the loaded mapsquares
@@ -6349,14 +6350,18 @@ InstSnap& inst_snap_locked(std::uint32_t pid) {
         n.layoutBad = !ok;
         if (ok && n.tables > 0) {
             n.instanced = true;
+            int same = 0;
             for (int p = 0; p < 4; ++p) for (int qx = 0; qx < n.nx; ++qx) for (int qy = 0; qy < n.ny; ++qy)
                 for (int zx = 0; zx < 8; ++zx) for (int zy = 0; zy < 8; ++zy) {
                     const InstZone& z = n.at(p, qx, qy, zx, zy);
                     if (z.level < 0) continue;
                     ++n.zones; if (z.rot) ++n.rotated;
+                    const int ix = (n.minx + qx) * 8 + zx, iy = (n.miny + qy) * 8 + zy;
+                    if (z.level == p && z.zx == ix && z.zy == iy && z.rot == 0) ++same;
                     n.from.emplace(inst_src_key(z.level, z.zx, z.zy),
-                                   ((std::uint32_t)p << 28) | ((std::uint32_t)((n.minx + qx) * 8 + zx) << 14) | (std::uint32_t)((n.miny + qy) * 8 + zy));
+                                   ((std::uint32_t)p << 28) | ((std::uint32_t)ix << 14) | (std::uint32_t)iy);
                 }
+            n.inPlace = n.zones > 0 && same == n.zones;
         } else if (!ok) {
             static ULONGLONG s_said = 0;
             if (now - s_said > 60000) { s_said = now; rtx::log::Launcher("instance: the zone table is not laid out as expected; tiles in this instance are not translated"); }
@@ -6378,7 +6383,8 @@ InstFacts inst_facts(std::uint32_t pid) {
 
 bool InInstance(std::uint32_t pid) {
     std::lock_guard<std::mutex> lk(g_inst_mu);
-    return inst_snap_locked(pid).instanced;
+    const InstSnap& s = inst_snap_locked(pid);
+    return s.instanced && !s.inPlace;                 // a built map whose zones all sit where they come from is the real map
 }
 
 int InstanceSource(std::uint32_t pid, int x, int y, int plane, int& sx, int& sy, int& splane) {
