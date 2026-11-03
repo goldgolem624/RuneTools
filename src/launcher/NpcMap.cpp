@@ -165,9 +165,12 @@ bool follower(int id) {
 // index 67) tell them apart. These three families only: other COMBATV2_ names (COMBATV2_SHOP_ among them)
 // are real NPCs of the map. The farm requesters (FARM_REQ_) are visitors the game places for a request and
 // removes once it is handed in; the goblin raids (DND_RAID_) and demon flash mobs (DND_SUMMON_) are events
-// that come and go.
+// that come and go. The Het's Oasis crocodile a player is handling and the flower event's scarab are each
+// player's own.
 constexpr const char* kPlayerOwnedPrefixes[] = { "COMBATV2_NECROMANCY_", "COMBATV2_METAMORPHOSIS_", "COMBATV2_REVIVE_", "FARM_REQ_",
-                                                 "DND_RAID_", "DND_SUMMON_" };
+                                                 "DND_RAID_", "DND_SUMMON_", "DUEL_ARENA_REMOVAL_CROCODILE_HUNTER",
+                                                 "DUEL_ARENA_REMOVAL_CROCODILE_2_HUNTER",
+                                                 "DUEL_ARENA_REMOVAL_FLOWER_NODE_RANDOM_EVENT_" };
 
 int g_namesOverride = 2;   // the command line test only: -1 missing, 0 loading, 1 in; 2 = ask the names source
 
@@ -198,7 +201,8 @@ bool not_the_maps(int id, int namesState) { return follower(id) || (namesState =
 // target: what the NPC is attacking or facing (-1 none; facing someone to talk is no fight, so it plays no part
 // in combat); bar: its head bar's fill, -1 when none shows (it shows while the NPC is being fought); splats:
 // start cycles of its hitsplats; combat: set by track_pass, while it is not sampled.
-struct Npc { int id = -1, uid = -1, x = 0, y = 0, plane = 0, target = -1, bar = -1; std::string name; std::vector<int> splats; bool follower = false, combat = false; };
+// id: the NPC as the game shows it (a multi NPC's morph followed); cfg: the config id the server sent, -1 unknown.
+struct Npc { int id = -1, cfg = -1, uid = -1, x = 0, y = 0, plane = 0, target = -1, bar = -1; std::string name; std::vector<int> splats; bool follower = false, combat = false; };
 // clock: the client's cycle when the scene was read (-1 unknown)
 struct SceneView { bool ok = false, havePlayer = false, namesIn = false; int px = 0, py = 0, plane = 0; long long clock = -1; std::vector<Npc> npcs; };
 
@@ -250,6 +254,7 @@ bool parse_scene(const std::string& text, SceneView& v) {
     for (const Json& n : npcs->items) {
         Npc e;
         e.id = (int)jn(&n, "id", -1); e.uid = (int)jn(&n, "uid", -1);
+        e.cfg = (int)jn(&n, "cfg", -1);
         e.x = (int)jn(&n, "x", 0); e.y = (int)jn(&n, "y", 0); e.plane = (int)jn(&n, "plane", 0);
         e.name = n.str("name");
         e.target = (int)jn(&n, "target", -1);
@@ -270,9 +275,9 @@ bool counted(const Npc& n) {
 }
 
 // ---- what is sent --------------------------------------------------------------------------------
-struct Sample { long long t = 0; int id = -1, uid = -1, x = 0, y = 0, plane = 0; std::string name; };
+struct Sample { long long t = 0; int id = -1, uid = -1, x = 0, y = 0, plane = 0; std::string name; int cfg = -1; };
 struct Presence { int rx = 0, ry = 0, plane = 0; long long from = 0, to = 0; };
-struct Seen { int id = -1, x = 0, y = 0, plane = 0; long long sentAt = 0, seenAt = 0; };
+struct Seen { int id = -1, cfg = -1, x = 0, y = 0, plane = 0; long long sentAt = 0, seenAt = 0; };
 
 // One client in one world, from entering it to leaving it: NPC uids are the game's own indexes, so they
 // only mean the same NPC within one of these.
@@ -329,12 +334,12 @@ void feed(Session& s, const SceneView& v, long long now) {
         auto it = s.seen.find(n.uid);
         bool send;
         if (it == s.seen.end()) { it = s.seen.emplace(n.uid, Seen{}).first; send = true; ++s.npcsSeen; }
-        else send = it->second.id != n.id || it->second.x != n.x || it->second.y != n.y || it->second.plane != n.plane ||
-                    now - it->second.sentAt >= kKeepAliveMs;
+        else send = it->second.id != n.id || it->second.cfg != n.cfg || it->second.x != n.x || it->second.y != n.y ||
+                    it->second.plane != n.plane || now - it->second.sentAt >= kKeepAliveMs;
         it->second.seenAt = now;
         if (!send) continue;
-        it->second.id = n.id; it->second.x = n.x; it->second.y = n.y; it->second.plane = n.plane; it->second.sentAt = now;
-        s.samples.push_back(Sample{ now, n.id, n.uid, n.x, n.y, n.plane, n.name.substr(0, kNameMax) });
+        it->second.id = n.id; it->second.cfg = n.cfg; it->second.x = n.x; it->second.y = n.y; it->second.plane = n.plane; it->second.sentAt = now;
+        s.samples.push_back(Sample{ now, n.id, n.uid, n.x, n.y, n.plane, n.name.substr(0, kNameMax), n.cfg });
         if (s.samples.size() > kHeldSamples) { s.samples.pop_front(); ++s.dropped; }
     }
     for (auto it = s.seen.begin(); it != s.seen.end();)
@@ -389,8 +394,10 @@ std::string body_of(const Batch& b) {
     char buf[160];
     for (std::size_t i = 0; i < b.samples.size(); ++i) {
         const Sample& s = b.samples[i];
-        std::snprintf(buf, sizeof(buf), "%s{\"t\":%lld,\"id\":%d,\"uid\":%d,\"x\":%d,\"y\":%d,\"plane\":%d,\"name\":\"",
-                      i ? "," : "", s.t, s.id, s.uid, s.x, s.y, s.plane);
+        char cfg[16] = "null";
+        if (s.cfg >= 0) std::snprintf(cfg, sizeof(cfg), "%d", s.cfg);
+        std::snprintf(buf, sizeof(buf), "%s{\"t\":%lld,\"id\":%d,\"cfg\":%s,\"uid\":%d,\"x\":%d,\"y\":%d,\"plane\":%d,\"name\":\"",
+                      i ? "," : "", s.t, s.id, cfg, s.uid, s.x, s.y, s.plane);
         o += buf; o += json_escape(s.name); o += "\"}";
     }
     o += "],\"presence\":[";

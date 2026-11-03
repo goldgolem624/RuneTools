@@ -6841,6 +6841,7 @@ std::string SceneJson(std::uint32_t pid, int obj_range) {
                         acts += '"'; acts += json_escape(a); acts += '"';
                     }
                     if (nc) npcs.push_back(',');
+                    // id: the NPC as the game shows it, a multi NPC's morph followed; cfg: the config id the server sent.
                     int reportId = (meta.id >= 0) ? meta.id : cfg;
                     // Facing in degrees, 0 = north, 90 = east, -1 unreadable. While a turn runs (f32 sec+0x1FC >
                     // i32 sec+0x200) report its target, the yaw quaternion y sec+0x1F0 / w sec+0x1F8: 2*atan2(-w, y).
@@ -6867,8 +6868,8 @@ std::string SceneJson(std::uint32_t pid, int obj_range) {
                     }
                     int npcPlane = rpm<std::int32_t>(h, *sec + kScnPlane).value_or(0);   // shared actor plane
                     std::snprintf(buf, sizeof(buf),
-                        "{\"id\":%d,\"uid\":%d,\"x\":%d,\"y\":%d,\"trueTile\":{\"x\":%d,\"y\":%d},\"plane\":%d,\"combat\":%d,\"anim\":%d,\"face\":%d,\"size\":%d,\"name\":\"",
-                        reportId, uid, tx, ty, ttx, tty, npcPlane, meta.combat_level, anim, face, meta.size);
+                        "{\"id\":%d,\"cfg\":%d,\"uid\":%d,\"x\":%d,\"y\":%d,\"trueTile\":{\"x\":%d,\"y\":%d},\"plane\":%d,\"combat\":%d,\"anim\":%d,\"face\":%d,\"size\":%d,\"name\":\"",
+                        reportId, cfg, uid, tx, ty, ttx, tty, npcPlane, meta.combat_level, anim, face, meta.size);
                     npcs += buf; npcs += json_escape(npcName);
                     int lp = rpm<std::int32_t>(h, *sec + kScnLpCur).value_or(-1);
                     int lpMax = rpm<std::int32_t>(h, *sec + kScnLpMax).value_or(-1);
