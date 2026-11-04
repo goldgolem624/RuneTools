@@ -1,4 +1,5 @@
 #include "NpcMap.h"
+#include "NpcClasses.h"
 #include "BridgeUtil.h"
 #include "Companion.h"
 #include "Http.h"
@@ -16,16 +17,19 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <deque>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <random>
@@ -123,54 +127,115 @@ Opts options() {
     return g_opts;
 }
 
-// ---- followers and pets --------------------------------------------------------------------------
+// ---- NPCs that are no spawn of the map ----------------------------------------------------------
+// The classes of NpcClasses.h: placed by a player (followers and pets, a Clan vexillum, a grave, a conjure), a
+// random roamer (implings, imps), a random event or another personal NPC. NpcClasses.h is generated from one
+// rule table: the option rules and the follower params apply to the npc config read from
+// the cache, the name rules to the official names, its ids to what no config field says. A multi NPC whose every
+// child is in one class is in it too.
+namespace nc = rtx::launcher::npcclasses;
+
+struct ConfigFacts { nc::Class cls = nc::Class::None; std::vector<int> children; };
 std::mutex g_folMu;
-std::unordered_map<int, bool> g_fol;   // NPC config id -> a follower or a pet
-long long g_folMissTick = 0;           // the cache could not be read; asked again after a while
+std::unordered_map<int, ConfigFacts> g_fol;   // NPC config id -> what its config says
+long long g_folMissTick = 0;                  // the cache could not be read; asked again after a while
 
 int hexv(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 0; }
 
-bool decode_follower(int id, bool& known) {
+nc::Class id_rule(int id) {
+    const auto* b = std::begin(nc::kIdRules);
+    const auto* e = std::end(nc::kIdRules);
+    const auto* it = std::lower_bound(b, e, id, [](const nc::IdRule& r, int v) { return r.id < v; });
+    return it != e && it->id == id ? it->cls : nc::Class::None;
+}
+
+bool ends_with_ci(const std::string& s, const char* end) {
+    const std::size_t n = std::strlen(end);
+    if (n > s.size()) return false;
+    for (std::size_t i = 0; i < n; ++i)
+        if (std::tolower((unsigned char)s[s.size() - n + i]) != std::tolower((unsigned char)end[i])) return false;
+    return true;
+}
+
+bool has_option(const rtx::cache::NpcDef& d, const char* option) {
+    for (const std::string& o : d.options) if (o == option) return true;
+    for (const std::string& o : d.members_options) if (o == option) return true;
+    return false;
+}
+
+// The follower params, the option rules, then the ids no config field decides.
+nc::Class config_rules(int id, const rtx::cache::NpcDef& d) {
+    if (d.follower_obj >= 0 || d.pet_struct >= 0) return nc::Class::PlayerPlaced;
+    for (const nc::OptionRule& r : nc::kOptionRules) if (has_option(d, r.option) && ends_with_ci(d.name, r.nameEnd)) return r.cls;
+    return id_rule(id);
+}
+
+void decode_facts(int id, ConfigFacts& f, bool& known) {
     known = false;
     const std::string hex = rtx::cache::NpcFileHex(id);
     if (hex.empty()) {
-        known = rtx::cache::MaxId("npc") >= id;   // an open cache without that record: not a follower
-        return false;
+        known = rtx::cache::MaxId("npc") >= id;   // an open cache without that record: only its ids
+        f.cls = id_rule(id);
+        return;
     }
     std::vector<std::uint8_t> bytes(hex.size() / 2);
     for (std::size_t i = 0; i < bytes.size(); ++i) bytes[i] = (std::uint8_t)((hexv(hex[2 * i]) << 4) | hexv(hex[2 * i + 1]));
     const rtx::cache::NpcDef d = rtx::cache::DecodeNpc(id, std::move(bytes));
     known = true;
-    return d.follower_obj >= 0 || d.pet_struct >= 0;
+    f.cls = config_rules(id, d);
+    // the morph's children; the decoder puts the default last, which the classes do not count
+    const std::size_t n = d.transform_to.size() > 1 ? d.transform_to.size() - 1 : d.transform_to.size();
+    for (std::size_t i = 0; i < n; ++i) if (d.transform_to[i] >= 0 && d.transform_to[i] != id) f.children.push_back(d.transform_to[i]);
 }
 
-bool follower(int id) {
-    if (id < 0) return false;
+ConfigFacts facts(int id) {
     {
         std::lock_guard<std::mutex> lk(g_folMu);
         auto it = g_fol.find(id);
         if (it != g_fol.end()) return it->second;
-        if (g_folMissTick && tick_ms() - g_folMissTick < 30'000) return false;
+        if (g_folMissTick && tick_ms() - g_folMissTick < 30'000) return ConfigFacts{ id_rule(id), {} };
     }
+    ConfigFacts f;
     bool known = false;
-    const bool f = decode_follower(id, known);
+    decode_facts(id, f, known);
     std::lock_guard<std::mutex> lk(g_folMu);
     if (known) g_fol[id] = f; else g_folMissTick = tick_ms();
     return f;
 }
 
-// ---- NPCs that are no spawn of the map -----------------------------------------------------------
-// Necromancy conjures and Living Death forms, player transformation forms and the invisible revive helper
-// stand beside a player like followers but carry neither follower param; only Jagex's own names (cache
-// index 67) tell them apart. These three families only: other COMBATV2_ names (COMBATV2_SHOP_ among them)
-// are real NPCs of the map. The farm requesters (FARM_REQ_) are visitors the game places for a request and
-// removes once it is handed in; the goblin raids (DND_RAID_) and demon flash mobs (DND_SUMMON_) are events
-// that come and go. The Het's Oasis crocodile a player is handling and the flower event's scarab are each
-// player's own.
-constexpr const char* kPlayerOwnedPrefixes[] = { "COMBATV2_NECROMANCY_", "COMBATV2_METAMORPHOSIS_", "COMBATV2_REVIVE_", "FARM_REQ_",
-                                                 "DND_RAID_", "DND_SUMMON_", "DUEL_ARENA_REMOVAL_CROCODILE_HUNTER",
-                                                 "DUEL_ARENA_REMOVAL_CROCODILE_2_HUNTER",
-                                                 "DUEL_ARENA_REMOVAL_FLOWER_NODE_RANDOM_EVENT_" };
+nc::Class name_rules(int id) {
+    const std::string nm = rtx::names::Name("npc", id);
+    if (nm.empty()) return nc::Class::None;
+    for (const nc::NameRule& r : nc::kNameRules) {
+        const bool hit = r.prefix ? nm.rfind(r.text, 0) == 0 : nm.find(r.text) != std::string::npos;
+        if (hit && (!r.also || nm.find(r.also) != std::string::npos)) return r.cls;
+    }
+    return nc::Class::None;
+}
+
+nc::Class direct_class(int id, const ConfigFacts& f, bool withNames) {
+    if (f.cls != nc::Class::None) return f.cls;
+    return withNames ? name_rules(id) : nc::Class::None;
+}
+
+// The class of an NPC config id (None: a spawn of the map). withNames: the name rules too (the names are in).
+nc::Class class_of(int id, bool withNames) {
+    if (id < 0) return nc::Class::None;
+    const ConfigFacts f = facts(id);
+    const nc::Class c = direct_class(id, f, withNames);
+    if (c != nc::Class::None || f.children.empty()) return c;
+    nc::Class all = nc::Class::None;
+    for (int k : f.children) {
+        const nc::Class kc = direct_class(k, facts(k), withNames);
+        if (kc == nc::Class::None || (all != nc::Class::None && kc != all)) return nc::Class::None;
+        all = kc;
+    }
+    return all;
+}
+
+// What the npc config alone says (no names needed): followers and pets, what a player puts down, graves,
+// implings, the ids of NpcClasses.h, and multis of them.
+bool follower(int id) { return class_of(id, false) != nc::Class::None; }
 
 int g_namesOverride = 2;   // the command line test only: -1 missing, 0 loading, 1 in; 2 = ask the names source
 
@@ -184,16 +249,14 @@ int names_state() {
     return -1;
 }
 
-bool player_owned(int id) {
-    if (id < 0) return false;
-    const std::string nm = rtx::names::Name("npc", id);
-    for (const char* p : kPlayerOwnedPrefixes) if (nm.rfind(p, 0) == 0) return true;
-    return false;
-}
+bool player_owned(int id) { return class_of(id, true) != nc::Class::None; }
 
-// Left out of everything (samples, boxes, counts): followers and pets, and while the names are in, NPCs
-// that belong to a player.
+// Left out of everything (samples, boxes, counts): what the config says, and while the names are in, what the
+// official names say too. An NPC is checked by what the game shows (id) and by the config the server sent (cfg).
 bool not_the_maps(int id, int namesState) { return follower(id) || (namesState == 1 && player_owned(id)); }
+bool not_the_maps(int id, int cfg, int namesState) {
+    return not_the_maps(id, namesState) || (cfg >= 0 && cfg != id && not_the_maps(cfg, namesState));
+}
 
 // ---- reading the scene ---------------------------------------------------------------------------
 // follower: a follower, a pet or another NPC that belongs to a player (not_the_maps); namesIn: the scene was
@@ -356,7 +419,7 @@ struct Batch { std::string session; int world = 0; std::vector<Sample> samples; 
 // Samples taken while the official names were loading: those of NPCs that belong to a player go now.
 void purge_owned(Session& s) {
     if (!s.unchecked) return;
-    s.samples.erase(std::remove_if(s.samples.begin(), s.samples.end(), [](const Sample& x) { return player_owned(x.id); }), s.samples.end());
+    s.samples.erase(std::remove_if(s.samples.begin(), s.samples.end(), [](const Sample& x) { return player_owned(x.id) || (x.cfg >= 0 && x.cfg != x.id && player_owned(x.cfg)); }), s.samples.end());
     s.unchecked = false;
 }
 
@@ -881,7 +944,7 @@ void sample_step() {
                 if (v.ok && rtx::reader::CombatReadLocal(row.pid, clock, anim, target)) v.clock = clock;
             }
             v.namesIn = names == 1;
-            for (Npc& n : v.npcs) n.follower = not_the_maps(n.id, names);
+            for (Npc& n : v.npcs) n.follower = not_the_maps(n.id, n.cfg, names);
             const bool inst = v.ok && rtx::reader::InInstance(row.pid);
             process_client(row, v, inst, o, tick, wall, wanted);
         }
@@ -1474,7 +1537,7 @@ int CliTest(const std::wstring& base_url, const std::wstring& script_path, std::
         if (injected >= 0) { Npc f; f.id = injected; f.uid = 32000; f.x = v.px + 1; f.y = v.py; f.plane = v.plane; f.name = "Follower"; v.npcs.push_back(f); }
         for (const Planted& x : planted) { Npc e; e.id = x.id; e.uid = x.uid; e.x = x.x; e.y = x.y; e.plane = 0; e.name = x.name; v.npcs.push_back(e); }
         v.namesIn = names_state() == 1;
-        for (Npc& n : v.npcs) n.follower = not_the_maps(n.id, names_state());
+        for (Npc& n : v.npcs) n.follower = not_the_maps(n.id, n.cfg, names_state());
         return v;
     };
     ClientTrack track1;   // what the reading thread knows of each NPC: combat, home, colour

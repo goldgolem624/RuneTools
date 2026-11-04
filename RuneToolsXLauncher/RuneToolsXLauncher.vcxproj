@@ -149,6 +149,7 @@
     <ClInclude Include="..\src\launcher\Update.h" />
     <ClInclude Include="..\src\launcher\Link.h" />
     <ClInclude Include="..\src\launcher\Loot.h" />
+    <ClInclude Include="..\src\launcher\NpcClasses.h" />
     <ClInclude Include="..\src\launcher\NpcMap.h" />
     <ClInclude Include="..\src\launcher\CombatRecorder.h" />
     <ClInclude Include="..\src\launcher\Fights.h" />
