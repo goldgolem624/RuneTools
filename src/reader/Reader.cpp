@@ -737,14 +737,18 @@ void release(State& s) {
 // ---- the var stores' layout, from their own lookup routines ----
 // Each var store class finds a var in its own hash table (VarStoreCode.h), so the bucket offsets come
 // off that code: the player store's values and change-stamp maps (vtable slots 1 and 2), and the
-// client store, the one var store object the input state embeds. Read once per process, as soon as
-// the root and the input state are set; a routine the decoder does not recognise leaves the values
-// in place and says why in the data.varlayout row.
+// client store, the one var store object the input state embeds. Read as soon as the root and the
+// input state are set; a routine the decoder does not recognise leaves the values in place and says
+// why in the data.varlayout row. A read that fails is tried again every kVarLayoutRetryMs: while the
+// game is still loading, its input state can hold no client store yet, and a first read that early
+// must not stand for the whole process.
 struct VarLayout {
     bool done = false, ok = false;
     std::string why;
     std::uint32_t varpBuckets = 0, varpNext = 0, stampBuckets = 0, stampNext = 0, varcObj = 0, varcBuckets = 0, varcHits = 0;
+    std::uint64_t at = 0;   // GetTickCount64 of the read
 };
+constexpr std::uint64_t kVarLayoutRetryMs = 2000;
 std::mutex g_varLayoutMu;
 std::unordered_map<DWORD, VarLayout> g_varLayout;
 std::unordered_map<std::uint64_t, std::uint32_t> g_storeClass;   // pid << 48 ^ vtable -> bucket offset, 0 not a var store
@@ -776,17 +780,21 @@ static std::uint64_t store_table(HANDLE h, std::uint64_t obj) {
     return b >= 0x10 ? obj + b - 0x10 : 0;
 }
 static void var_layout_for(HANDLE h, DWORD pid, std::uint64_t mgva, std::uint64_t modBase, std::uint64_t modSize) {
+    bool had = false; std::string prevWhy;
     {
         std::lock_guard<std::mutex> lk(g_varLayoutMu);
         auto it = g_varLayout.find(pid);
-        if (it != g_varLayout.end() && it->second.done) return;
+        if (it != g_varLayout.end() && it->second.done) {
+            if (it->second.ok || GetTickCount64() - it->second.at < kVarLayoutRetryMs) return;
+            had = true; prevWhy = it->second.why;
+        }
     }
     auto read = [&](std::uint64_t a, void* out, std::size_t n) { return rpm_raw(h, a, out, n); };
     std::uint64_t root = 0, vt = 0, state = 0;
     if (!read(mgva, &root, 8) || root <= 0x10000) return;
     if (!read(root + kOffVarpMgr, &vt, 8) || vt < modBase || vt >= modBase + modSize) return;
     if (!read(root + kOffVarcStore, &state, 8) || state <= 0x10000) return;
-    VarLayout L; L.done = true;
+    VarLayout L; L.done = true; L.at = GetTickCount64();
     if (!rtx::varcode::StoreMaps(read, vt, L.varpBuckets, L.varpNext, &L.stampBuckets, &L.stampNext) || L.varpNext != kVarNodeNext) {
         L.why = "the player var store's lookup (vtable slot 1) is not recognised";
         L.varpBuckets = 0;
@@ -812,6 +820,7 @@ static void var_layout_for(HANDLE h, DWORD pid, std::uint64_t mgva, std::uint64_
     if (L.stampBuckets && L.stampNext) { kStampBuckets = L.stampBuckets; kStampNext = L.stampNext; }
     if (L.varcHits == 1) { kVarcStoreObj = L.varcObj; kVarcHashOff = L.varcObj + L.varcBuckets - 8; }
     g_varLayout[pid] = L;
+    if (had && L.why == prevWhy) return;   // a retry with the same result: logged already
     char line[320];
     std::snprintf(line, sizeof(line), "var stores from code: varp buckets +0x%X, stamps +0x%X next +0x%X, client store at input state +0x%X (buckets +0x%X)%s%s",
                   L.varpBuckets, L.stampBuckets, L.stampNext, L.varcObj, L.varcBuckets, L.why.empty() ? "" : "; ", L.why.c_str());
