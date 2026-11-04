@@ -410,7 +410,9 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
     Gen gen;
     const auto linesPtr = Lines();
     const auto& lines = *linesPtr;
-    struct Feat { int total = 0, pass = 0, worst = kPass, unchecked = 0, unrecorded = 0, names = 0, namesOk = 0, withheld = 0; std::vector<std::string> bad; };
+    // badScripts: the bad pins that are scripts; a feature whose only bad pins are scripts works on the
+    // text its tables were translated from until the next update (a minor row)
+    struct Feat { int total = 0, pass = 0, worst = kPass, unchecked = 0, unrecorded = 0, names = 0, namesOk = 0, withheld = 0, badScripts = 0; std::vector<std::string> bad; };
     std::map<std::string, Feat> feats;
     std::set<std::string> recorded;
     int total = 0, failed = 0, namesPinned = 0, namesOk = 0, namesWithheld = 0;
@@ -453,6 +455,7 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
             else {
                 if (r.ok == kFail || ft.worst != kFail) ft.worst = r.ok == kFail ? kFail : (ft.worst == kFail ? kFail : kWarn);
                 ft.bad.push_back(r.text);
+                if (l.kind == "script") ++ft.badScripts;
             }
         }
     }
@@ -470,7 +473,7 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
                         Feat& ft = feats[Panel(fe.first)];
                         ++ft.total;
                         if (now == "?") { ++ft.unchecked; continue; }
-                        if (now.empty()) { ft.worst = kFail; ft.bad.push_back("GONE: " + kd.first + " " + key + " is gone (not recorded)"); continue; }
+                        if (now.empty()) { ft.worst = kFail; ft.bad.push_back("GONE: " + kd.first + " " + key + " is gone (not recorded)"); if (kd.first == "script") ++ft.badScripts; continue; }
                         ++ft.pass; ++ft.unrecorded;
                     }
                 }
@@ -503,6 +506,7 @@ void CheckContent(rtx::health::Run& run, const std::string& runtimeJson, int nam
         }
         rtx::health::Row& row = run.Add(G, "content." + Slug(kv.first), kv.first, ok, d, kv.first, {}, {}, "content.cache");
         if (ok == kUnchecked) row.need = "an open cache";
+        if (!ft.bad.empty() && ft.badScripts == (int)ft.bad.size()) row.minor = true;
     }
     rtx::gametext::Report(run, gameText);
     // the tables shipped with the app (BuffVars.h, ability tips, thieving levels, hitmarks) against the

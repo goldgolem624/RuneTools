@@ -46,6 +46,8 @@ std::string KindWord(const std::string& detail) {
 
 }  // namespace
 
+bool Minor(const Row& r) { return r.minor || r.kind == "stale" || r.kind == "fallback"; }
+
 Row& Run::Add(const char* group, const std::string& id, const std::string& key, int ok, const std::string& detail,
               const std::string& features, const std::string& exp, const std::string& got, const std::string& dep) {
     Row r;
@@ -89,6 +91,12 @@ int Run::Count(int ok) const {
     return n;
 }
 
+int Run::Breaks() const {
+    int n = 0;
+    for (const auto& r : rows_) if (r.ok == kFail && !Minor(r)) ++n;
+    return n;
+}
+
 std::string Run::FirstFail() const {
     for (const auto& r : rows_) {
         if (r.ok != kFail) continue;
@@ -127,6 +135,7 @@ std::string Run::Json(const std::string& version, long long ms) const {
         if (!r.got.empty()) o += ",\"got\":\"" + Escape(r.got) + "\"";
         if (!r.kind.empty()) o += ",\"kind\":\"" + Escape(r.kind) + "\"";
         if (!r.need.empty()) o += ",\"need\":\"" + Escape(r.need) + "\"";
+        if (r.ok != kPass && Minor(r)) o += ",\"minor\":true";
         o += "}";
     }
     o += "],\"impact\":" + ImpactJson();
@@ -146,7 +155,7 @@ namespace {
 
 struct Impact {
     struct Entry { std::string feature, why, need; std::vector<std::string> rows; };
-    std::vector<Entry> broken, moved, format, unverified;
+    std::vector<Entry> broken, moved, format, minor, unverified;
     int ok = 0, unchecked = 0;
 };
 
@@ -168,17 +177,19 @@ void Put(std::vector<Impact::Entry>& list, const std::string& feature, const Row
     list.push_back(std::move(e));
 }
 
-// broken = fail; moved = warn (a moved value, a fallback, a stale table); format = a warn whose kind
-// is format; unverified = unchecked with nothing recorded for this exe, and every unchecked row when
-// the exe or the cache changed (that is where a silent break hides); the rest of the unchecked rows
-// are only counted.
+// broken = fail; moved = warn (a moved value, an id near its ceiling); format = a warn whose kind is
+// format; minor = a fail or warn that works on older text or data until the next update (Minor);
+// unverified = unchecked with nothing recorded for this exe, and every unchecked row when the exe or
+// the cache changed (that is where a silent break hides); the rest of the unchecked rows are only
+// counted.
 Impact Classify(const std::vector<Row>& rows, const BuildChange& b) {
     Impact im;
     const bool changed = b.exe != "same" || b.cache != "same";
     for (const Row& r : rows) {
         if (r.ok == kPass) { ++im.ok; continue; }
         std::vector<Impact::Entry>* list = nullptr;
-        if (r.ok == kFail) list = &im.broken;
+        if ((r.ok == kFail || r.ok == kWarn) && Minor(r)) list = &im.minor;
+        else if (r.ok == kFail) list = &im.broken;
         else if (r.ok == kWarn) list = r.kind == "format" ? &im.format : r.kind == "unverified" ? &im.unverified : &im.moved;
         else { ++im.unchecked; if (r.kind == "unrecorded" || changed) list = &im.unverified; }
         if (!list) continue;
@@ -238,7 +249,7 @@ std::string Run::ImpactJson() const {
     o += "],\"firstSeen\":\"" + Escape(build_.firstSeen) + "\"}";
     o += std::string(",\"complete\":") + (complete_ ? "true" : "false") + ",\"trigger\":\"" + Escape(trigger_) + "\"";
     o += ",\"broken\":" + ListJson(im.broken) + ",\"moved\":" + ListJson(im.moved) + ",\"format\":" + ListJson(im.format) +
-         ",\"unverified\":" + ListJson(im.unverified);
+         ",\"minor\":" + ListJson(im.minor) + ",\"unverified\":" + ListJson(im.unverified);
     o += ",\"ok\":" + std::to_string(im.ok) + ",\"unchecked\":" + std::to_string(im.unchecked) + "}";
     return o;
 }
@@ -247,7 +258,7 @@ std::string Run::ImpactLine() const {
     const Impact im = Classify(rows_, build_);
     std::string o = "broken: " + (im.broken.empty() ? std::string("none") : Names(im.broken, true));
     o += "; moved: " + std::to_string(im.moved.size()) + "; format: " + std::to_string(im.format.size()) +
-         "; unverified: " + std::to_string(im.unverified.size()) + "; pass: " + std::to_string(im.ok);
+         "; minor: " + std::to_string(im.minor.size()) + "; unverified: " + std::to_string(im.unverified.size()) + "; pass: " + std::to_string(im.ok);
     if (!complete_) o += "; incomplete";
     return o;
 }
@@ -622,12 +633,14 @@ std::string SummaryText(const std::string& json) {
         o += "game: " + (game.empty() ? std::string("no change since the last clean run") : game) + "\n";
         auto count = [&](const char* k) -> std::size_t { const JVal* l = im->get(k); return l ? l->a.size() : 0; };
         o += "verdict: " + std::to_string(count("broken")) + " broken, " + std::to_string(count("moved")) + " working with a warning, " +
-             std::to_string(count("format")) + " format changes, " + std::to_string(count("unverified")) + " not verifiable here, " +
+             std::to_string(count("format")) + " format changes, " + std::to_string(count("minor")) + " on older text or data, " +
+             std::to_string(count("unverified")) + " not verifiable here, " +
              im->str("ok") + " checks pass" + (im->str("complete") == "false" && v.get("context") ? " (incomplete run: not in the world or no companion)" : "") +
              "; trigger " + im->str("trigger") + "\n";
         static const struct { const char* key; const char* label; } kLists[] = {
             { "broken", "broken" }, { "moved", "with a warning (a moved value, a stale table or an id near its ceiling)" },
-            { "format", "format changes" }, { "unverified", "not verifiable here" } };
+            { "format", "format changes" }, { "minor", "on older text or data until the next update (a stale table, a changed script, a compiled value)" },
+            { "unverified", "not verifiable here" } };
         for (const auto& k : kLists) {
             const JVal* l = im->get(k.key);
             if (!l || l->a.empty()) continue;

@@ -1,7 +1,8 @@
-// RuneToolsX panel: Health check (Developer): what a game update moved, changed or broke, by feature,
+// RuneToolsX panel: Health check: whether RuneTools still reads the game, in plain words from the
+// host's user view; Technical details adds what a game update moved, changed or broke, by feature,
 // then the rows themselves: client code, calibration, live layout, packets, cache content and the
 // companion, grouped in dependency order. Runs by itself on a new exe or a cache update (the host
-// starts it); Run check starts one by hand.
+// starts it); Run check starts one by hand and its result shows here.
 (function () {
 
   let hcData = null, hcBusy = false, hcSeq = -1, hcPollTimer = 0;
@@ -11,6 +12,8 @@
   let icMisses = null, icCov = null, icNames = {}, icTimer = 0;
   let hcKeepScroll = [];   // .hc-list scrollTop values captured before a rebuild
   let hcSig = '';          // last rendered data signature
+  let hcTech = false;      // Technical details shown
+  try { hcTech = localStorage.getItem('hcTech') === '1'; } catch (e) {}
   async function icFetch() {
     try { icMisses = JSON.parse(await rtxData.raw('host.iconMisses')); } catch (e) { icMisses = null; }
     try { icCov = JSON.parse(await rtxData.raw('host.iconCoverage')); } catch (e) { icCov = null; }
@@ -40,6 +43,7 @@
     if (p && !p.running && p.seq !== hcSeq) {
       hcSeq = p.seq; hcData = p.run; hcBusy = false;
       try { await hcHistory(); } catch (e) {}
+      try { if (typeof rtxHealthPoll === 'function') await rtxHealthPoll(true); } catch (e) {}
       icFetch();
     } else if (p && p.running) {
       hcPollTimer = setTimeout(hcPoll, 400);
@@ -78,7 +82,8 @@
     const im = hcImpact(), b = hcData.build || {}, s = hcData.summary || {};
     const o = ['RuneTools health check  ' + (hcData.version || '') + '  ' + (b.flavour || '') + ' ' + (b.stamp || ''),
                hcChangeLine(im), hcVerdictLine(im, s), ''];
-    for (const [name, list] of [['Broken', im.broken], ['Working with a warning', im.moved], ['Format changed', im.format], ['Not verified', im.unverified]]) {
+    for (const [name, list] of [['Broken', im.broken], ['Working with a warning', im.moved], ['Format changed', im.format],
+                                ['On older text or data', im.minor], ['Not verified', im.unverified]]) {
       if (!list || !list.length) continue;
       o.push('== ' + name + ' ==');
       for (const e of list) o.push('  ' + e.feature + ': ' + (e.why || '') + (e.need ? ' (needs: ' + e.need + ')' : '') + '  [' + (e.rows || []).join(', ') + ']');
@@ -144,6 +149,7 @@
     if (n('broken')) parts.push(n('broken') + (n('broken') === 1 ? ' feature broken' : ' features broken'));
     if (n('moved')) parts.push(n('moved') + ' working with a warning');
     if (n('format')) parts.push(n('format') + ' format change' + (n('format') === 1 ? '' : 's'));
+    if (n('minor')) parts.push(n('minor') + ' on older text or data');
     if (unv) parts.push(unv + ' not verifiable here');
     const ok = (im && typeof im.ok === 'number') ? im.ok : (s.pass | 0);
     parts.push(ok + ' checks pass');
@@ -193,6 +199,36 @@
   function runLabel(name) {
     const m = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d-(\w+)/.exec(String(name || ''));
     return m ? m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] + ' on ' + m[6] : String(name || '').replace('.json', '');
+  }
+
+  // The plain status everyone reads, from the host's user view: what needs a RuneTools update, what
+  // failed once and is checked again, what runs on older text.
+  function hcPlain(body, h) {
+    const u = h.user;
+    const lines = [];
+    let state = 'ok', title = '';
+    if (hcBusy || h.running) { state = 'na'; title = 'Checking the game...'; }
+    else if (!u) { state = 'na'; title = hcData && (hcData.version || (hcData.build || {}).stamp) ? 'Checking the game...' : 'Open the game to check it.'; }
+    else {
+      const used = u.features || [], quiet = u.quiet || [], waiting = u.waiting || [], minor = u.minor || [];
+      if (u.state === 'reader') { state = 'bad'; title = 'RuneTools needs an update for this game version.'; lines.push('Some panels may show old or empty data until then.'); }
+      else if (used.length) { state = 'bad'; title = 'A RuneTools update is needed for: ' + names(used, 6) + '.'; }
+      else if (quiet.length) { state = 'warn'; title = 'A RuneTools update is needed for: ' + names(quiet, 6) + '.'; lines.push('Not in use right now.'); }
+      else if (waiting.length) { state = 'na'; title = 'Checking again shortly.'; }
+      else title = 'Everything works.';
+      if (used.length && quiet.length) lines.push('Also needs an update, not in use: ' + names(quiet, 6) + '.');
+      if (waiting.length) lines.push('Failed once: ' + names(waiting, 6) + '.');
+      if (minor.length) lines.push('Works with old text until the next update: ' + names(minor, 6) + '.');
+      if (u.complete === false) lines.push('Log in to finish the check.');
+      if (u.state !== 'reader' && (used.length || quiet.length || waiting.length)) lines.push('Everything else works.');
+    }
+    const st = el('div', 'hc-status ' + state);
+    const line = el('div', 'hc-sline');
+    line.appendChild(el('span', 'hc-sdot'));
+    line.appendChild(el('span', 'hc-st', title));
+    st.appendChild(line);
+    for (const t of lines) st.appendChild(el('div', 'hc-sd', t));
+    body.appendChild(st);
   }
 
   function renderDiffList(card, diff, rowCap, factCap) {
@@ -267,7 +303,7 @@
           .hc-status.na { color: var(--text-dim); border-color: var(--border); background: var(--bg-elev); }
           .hc-btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px 8px; align-items: center; }
           .hc-ab { padding: 1px 7px; font-size: 10.5px; margin-left: 4px; }
-          .hc-ab.on { border-color: var(--accent); color: var(--accent-hi); }
+          .hc-ab.on, .hc-head .vw-btn.on { border-color: var(--accent); color: var(--accent-hi); }
           .hc-open { padding: 1px 7px; font-size: 10.5px; flex: 0 0 auto; }
           .hc-hint { margin: 10px 14px; font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
           .hc-sub { margin: 14px 14px 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-hi); }
@@ -298,28 +334,40 @@
       const cp = el('button', 'vw-btn', 'Copy JSON'); cp.id = 'hcCopyBtn';
       cp.dataset.tip = 'Copy this run as JSON';
       cp.addEventListener('click', hcCopy);
-      head.appendChild(btn); head.appendChild(cs); head.appendChild(cp);
+      const td = el('button', 'vw-btn', 'Technical details'); td.id = 'hcTechBtn';
+      td.dataset.tip = 'Every check, what changed since the last clean run, and the run history';
+      td.addEventListener('click', () => {
+        hcTech = !hcTech;
+        try { localStorage.setItem('hcTech', hcTech ? '1' : '0'); } catch (e) {}
+        hcSig = ''; paneRun('health', renderHealth);
+      });
+      head.appendChild(btn); head.appendChild(cs); head.appendChild(cp); head.appendChild(td);
       wrap.appendChild(head);
       body = document.createElement('div'); body.id = 'hcBody'; wrap.appendChild(body);
     }
     hcRefresh();
     const runBtn = document.getElementById('hcRunBtn');
     if (runBtn) runBtn.textContent = hcBusy ? 'Checking...' : 'Run check';
+    const techBtn = document.getElementById('hcTechBtn');
+    if (techBtn) techBtn.classList.toggle('on', hcTech);
     const h = window.__rtxHealth || {};
-    const hcSigNow = JSON.stringify([hcData && hcData.summary, hcSeq, hcBusy, hcDiff, hcCmp, hcHist.length, hcCmpA, hcCmpB, hcOpen, hcFeatOpen, icMisses, icCov, h.pending, h.running]);
+    const u = h.user ? Object.assign({}, h.user, { recheckIn: 0 }) : null;
+    const hcSigNow = JSON.stringify([hcData && hcData.summary, hcSeq, hcBusy, hcDiff, hcCmp, hcHist.length, hcCmpA, hcCmpB, hcOpen, hcFeatOpen, icMisses, icCov, h.pending, h.running, u, hcTech]);
     if (hcSigNow === hcSig && body.childNodes.length) return;
     hcSig = hcSigNow;
     hcKeepScroll = Array.from(document.querySelectorAll('.hc-list')).map(l => l.scrollTop);
     body.innerHTML = '';
 
     if (!hcData || !Array.isArray(hcData.checks)) {
-      let hint = 'Checks the client code, offsets, live layout, packets, cache content and the companion. It runs by itself when the game client or its cache is new; Run check starts one now.';
-      if (hcBusy || h.running) hint = 'Checking the game client...';
-      else if (h.pending) hint = 'Game ' + (h.pending.trigger === 'cache update' ? 'content ' : '') + 'updated (' + (h.pending.why || h.pending.trigger) + '). The check runs once you are in game, or start it now.';
+      let hint = 'Checks that RuneTools still reads the game. It runs by itself after a game update; Run check starts one now.';
+      if (hcBusy || h.running) hint = 'Checking the game...';
+      else if (h.pending && h.pending.fresh) hint = 'Game updated. The check runs once you are in game, or start it now.';
       body.appendChild(el('div', 'hc-hint', hint));
-      renderIcons(body);
+      if (hcTech) renderIcons(body);
       return;
     }
+    hcPlain(body, h);
+    if (!hcTech) return;
     const checks = hcData.checks;
     const s = hcData.summary || {};
     const byId = {};
@@ -369,8 +417,10 @@
     }
     // by feature: broken, moved but working, format changed, not verified
     {
-      const lists = [['Broken', im.broken, 'bad', 'needs a RuneTools update'], ['Working with a warning', im.moved, 'warn', 'a moved value, a stale table or an id near its ceiling'],
-                     ['Format changed', im.format, 'warn', 'bytes read differently'], ['Not verified', im.unverified, 'na', 'could not be checked here']];
+      const lists = [['Broken', im.broken, 'bad', 'needs a RuneTools update'], ['Working with a warning', im.moved, 'warn', 'a moved value or an id near its ceiling'],
+                     ['Format changed', im.format, 'warn', 'bytes read differently'],
+                     ['On older text or data', im.minor, 'na', 'a stale table, a changed script or a compiled value; never a break'],
+                     ['Not verified', im.unverified, 'na', 'could not be checked here']];
       for (const [title, list, dot, what] of lists) {
         if (!list || !list.length) continue;
         const card = el('div', 'hc-card');

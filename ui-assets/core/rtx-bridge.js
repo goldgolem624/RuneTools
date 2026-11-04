@@ -100,10 +100,12 @@
   }
   // ---- health check: the latest run, shared by the status strip, the toast, the menubar badge and
   // the Health Check panel. Polled from the strip refresh; nothing happens on a host without
-  // healthLatest. Levels: red = a feature is broken, amber = moved values, format changes or rows
-  // not verified after an update, green = everything passes, none = no run yet.
-  const RTX_HEALTH = window.__rtxHealth = { seq: -1, run: null, impact: null, level: 'none', pending: null,
-                                             running: false, trigger: '', at: 0, pendingKey: '' };
+  // healthLatest. The host's user view (RTX_HEALTH.user) says what a player is told: a failure counts
+  // once it repeats, older text or data never counts, and only a feature this window uses or the
+  // reader itself raises the toast. level is the menubar dot: red = the toast's case, amber = a break
+  // in a feature nothing here uses. The run's own levels (rtxHealthLevel) are the panel's details.
+  const RTX_HEALTH = window.__rtxHealth = { seq: -1, run: null, impact: null, level: 'none', pending: null, user: null,
+                                             running: false, fresh: false, trigger: '', at: 0 };
   const RTX_HEALTH_WORDS = { moved: 'moved', format: 'changed format', gone: 'missing', new: 'new', unverified: 'not verified',
                              fallback: 'working on a fallback', stale: 'stale tables', precondition: 'needs a game state',
                              unrecorded: 'not verified' };
@@ -114,13 +116,15 @@
     if (!run) return null;
     if (run.impact && typeof run.impact === 'object') return run.impact;
     const rows = Array.isArray(run.checks) ? run.checks : [];
-    const groups = { broken: {}, moved: {}, format: {}, unverified: {} };
+    const groups = { broken: {}, moved: {}, format: {}, minor: {}, unverified: {} };
     let ok = 0;
     for (const r of rows) {
       let kind = String(r.kind || '').toLowerCase();
       if (!kind) { const m = /^(MOVED|FORMAT|GONE|NEW|UNVERIFIED)\b/.exec(String(r.d || '')); kind = m ? m[1].toLowerCase() : ''; }
+      const minor = !!r.minor || kind === 'stale' || kind === 'fallback';
       let bucket = null;
-      if (r.ok === 0) bucket = 'broken';
+      if ((r.ok === 0 || r.ok === 2) && minor) bucket = 'minor';
+      else if (r.ok === 0) bucket = 'broken';
       else if (r.ok === 2) bucket = kind === 'format' ? 'format' : 'moved';
       else if (r.ok === 3) bucket = 'unverified';
       else { ok++; continue; }
@@ -142,7 +146,7 @@
                       to: ((run.version || '') + ' ' + (b.stamp || '')).trim(), archives: [] },
              complete: !!(ctx.complete != null ? ctx.complete : ctx.inWorld), trigger: ctx.trigger || '',
              broken: Object.values(groups.broken), moved: Object.values(groups.moved), format: Object.values(groups.format),
-             unverified: Object.values(groups.unverified), ok, derived: true };
+             minor: Object.values(groups.minor), unverified: Object.values(groups.unverified), ok, derived: true };
   }
   function rtxHealthLevel(impact) {
     if (!impact) return 'none';
@@ -152,7 +156,7 @@
     return 'green';
   }
   function rtxHealthNames(list, max) {
-    const n = (list || []).map(e => e.feature);
+    const n = (list || []).map(e => (e && typeof e === 'object') ? e.feature : String(e));
     if (n.length <= max) return n.join(', ');
     return n.slice(0, max).join(', ') + ' and ' + (n.length - max) + ' more';
   }
@@ -164,65 +168,151 @@
       if (t && typeof openTab === 'function') openTab(t);
     } catch (e) {}
   }
-  // The notice for a finished run, in the words a player reads.
-  function rtxHealthToast(h) {
-    const run = h.run, im = h.impact;
-    if (!run || !im || typeof uiNotify !== 'function') return;
-    if (!run.version && !(run.build || {}).stamp) return;   // no game was attached: nothing was judged
-    const to = (im.build && im.build.to) || run.version || '';
-    const cacheOnly = h.trigger === 'cache update' || (im.build && im.build.exe === 'same' && im.build.cache === 'changed');
-    const head = cacheOnly ? 'Game content updated' : ('Game updated' + (to ? ' to ' + to : ''));
-    const s = run.summary || {}, done = (s.pass | 0) + (s.fail | 0) + (s.warn | 0), total = done + (s.unchecked | 0);
-    const unv = (im.unverified || []).filter(e => !e.precondition).length;
-    let sub, level = h.level;
-    if (im.complete === false && level !== 'red') { sub = 'Log in so RuneTools can finish checking (' + done + ' of ' + total + ' done).'; level = 'amber'; }
-    else if (level === 'red' && rtxHealthAll(im)) sub = 'RuneTools cannot read the game until it is updated.';
-    else if (level === 'red') sub = (im.broken.length === 1 ? '1 feature needs' : im.broken.length + ' features need') + ' a RuneTools update: ' + rtxHealthNames(im.broken, 4) + '. Everything else works.';
-    else if ((im.format || []).length && cacheOnly) sub = im.format.length + ' format change' + (im.format.length === 1 ? '' : 's') + ': ' + rtxHealthNames(im.format, 3) + ' may show less.';
-    else if (level === 'amber') sub = 'Everything works; ' + (im.moved || []).length + ' feature' + ((im.moved || []).length === 1 ? ' runs' : 's run') + ' with a warning and ' + unv + ' could not be verified yet.';
-    else sub = 'Everything RuneTools reads still works (' + total + ' checks).';
-    const key = 'health ' + head + ' ' + sub;
-    const opts = { title: head, sub, foot: level === 'green' ? '' : 'Open Health check', onClick: rtxHealthOpen,
-                   accent: level === 'red' ? '#e05656' : level === 'amber' ? '#e0b457' : '#4dd28a' };
-    if (level === 'green') opts.ttl = 8000; else opts.sticky = true;
-    uiNotify(key, opts);
+  // What the player reads about the host's user view: { title, sub } for the toast, the launcher
+  // banner says the same.
+  function rtxHealthWords(u) {
+    if (!u) return null;
+    if (u.state === 'reader') return { title: 'RuneTools needs an update for this game version', sub: 'Some panels may show old or empty data until then.' };
+    if ((u.features || []).length) return { title: 'A RuneTools update is needed for: ' + rtxHealthNames(u.features, 4), sub: 'Everything else works.' };
+    return null;
   }
-  async function rtxHealthPoll() {
+  function rtxHealthToast(h) {
+    const u = h.user, w = rtxHealthWords(u);
+    if (!u || !u.banner || !w || typeof uiNotify !== 'function') return;
+    let seen = '';
+    try { seen = localStorage.getItem('rtxHealthToasted') || ''; } catch (e) {}
+    if (seen === u.key) return;
+    try { localStorage.setItem('rtxHealthToasted', u.key); } catch (e) {}
+    uiNotify('health ' + u.key, { title: w.title, sub: w.sub, foot: 'Open Health check', onClick: rtxHealthOpen, accent: '#e05656', sticky: true });
+  }
+  // Names the health rows give the features a panel serves, beyond the panel's own label, id and
+  // group label. The host matches whole leading words ("chat log" covers "Chat log (packet lines)").
+  const RTX_HEALTH_USES = {
+    player: ['skills panel', 'xp tracker', 'skill guides', 'run energy', 'weight'],
+    info: ['member state', 'premier', 'members world', 'fov', 'login replies', 'system update alert', 'idle timer', 'loading detection', 'layout detection', 'settings readouts'],
+    perks: ['perks panel'],
+    buffs: ['buffs panel', 'buff timers', 'buff alerts', 'buff updates'],
+    abilities: ['ability bar panel', 'ability cooldowns', 'action bar clock', 'cooldown overlays', 'ability tooltips'],
+    tasks: ['slayer'],
+    dailies: ['d&d tracker'],
+    xptracker: ['xp tracker', 'skills panel', 'trackers'],
+    xpmeter: ['xp tracker', 'trackers'],
+    chatlog: ['chat capture', 'chat mute'],
+    combatlog: ['boss hp', 'head bars', 'npc hp labels'],
+    fights: ['combat log', 'boss hp'],
+    inventory: ['item tooltips', 'backpack', 'loot', 'inventory highlights', 'item overlays'],
+    bank: ['account key (bank cache)'],
+    exchange: ['grand exchange panel', 'ge offers', 'ge alerts'],
+    quests: ['browse quests', 'quests panel', 'quest helper'],
+    questfocus: ['quest helper', 'dialog detection'],
+    clues: ['clue scrolls', 'clue scan', 'clue scan ring'],
+    worldmap: ['map window', 'map tooltips', 'map categories'],
+    scene: ['scene panel', 'scene objects', 'scene npc levels', 'npc hover stats', 'npc hover ids', 'interactable npcs', 'interaction target', 'npc labels', 'loc labels'],
+    overlay: ['overlays'],
+    markers: ['engine markers', 'in-frame markers', 'destination marker'],
+    rendering: ['rendering panel', 'hide players'],
+    ticks: ['tick timers', 'metronome'],
+    metronome: ['tick timers'],
+    alerts: ['afk alerts', 'buff alerts', 'chat alerts', 'ge alerts', 'idle timer', 'input idle', 'system update alert'],
+    menuswap: ['menu swaps', 'menu panel', 'menus', 'right-click hide entry'],
+    bossinfo: ['boss hp'],
+    obelisks: ['obelisk tracker'],
+    kingdom: ['miscellania'],
+    pof: ['pofjson'],
+    vars: ['vars watcher', 'live variable changes', 'live variables', 'var updates'],
+    interfaces: ['interface pins', 'interface drag'],
+    netprobe: ['packet feed', 'packet decoders', 'server opcodes', 'packets'],
+    events: ['events channel', 'zone events'],
+    cs2: ['cs2 scripts panel'],
+    sounds: ['sounds panel'],
+    uisettings: ['panel positions', 'hud windows'],
+  };
+  // The overlay layers by the overlayState key that turns each on, with the names their rows give them.
+  const RTX_HEALTH_LAYERS = [
+    ['players', 'Overlay', ['player labels', 'nameplates']],
+    ['npcs', 'Overlay', ['npc labels', 'npc hp labels', 'boss hp', 'slayer', 'head bars']],
+    ['objects', 'Overlay', ['loc labels', 'scene objects', 'tree timers', 'obelisk tracker']],
+    ['specials', 'Overlay', ['specials', 'clue scan', 'clue scan ring', 'projectiles', 'spot animations']],
+    ['true_tile', 'Overlay', ['true tile overlay']],
+    ['interactable', 'Overlay', ['interactable npcs']],
+    ['grid', 'Overlay', ['tile markers', 'blocked tiles', 'terrain heights', 'ground overlays']],
+    ['hover_outline', 'Hover outline', ['native outlines', 'hover outline', 'scenery hover outline', 'outline pulse hold']],
+  ];
+  const RTX_HEALTH_TIPS = ['tooltip text (item prices, levels)', 'tooltips', 'item tooltips', 'npc tooltips', 'hover tooltips', 'thieving levels', 'game text'];
+  // What this window uses, as { feature name: label }: its open panels (minimised too), the overlay
+  // layers on, the in-game tooltips, saved markers and menu rules, the installed plugins.
+  function rtxHealthUses() {
+    const out = {};
+    const add = (name, label) => { const k = String(name || '').trim().toLowerCase(); if (k && !(k in out)) out[k] = label; };
+    const tabs = typeof allTabs === 'function' ? allTabs() : TABS;
+    const jsonHas = (raw) => { try { const v = JSON.parse(raw || 'null'); return !!v && (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0); } catch (e) { return false; } };
+    try {
+      if (typeof wm !== 'undefined' && wm.wins)
+        for (const w of wm.wins.values())
+          for (const id of (w.tabs || [])) {
+            const t = tabs.find(x => x.id === id), label = t ? t.label : String(id);
+            add(label, label);
+            const g = typeof TAB_GROUP_OF !== 'undefined' ? TAB_GROUP_OF[id] : null;
+            if (g) add(g.label, g.label);
+            for (const a of (RTX_HEALTH_USES[id] || [])) add(a, label);
+          }
+    } catch (e) {}
+    try {
+      if (typeof overlayState !== 'undefined' && overlayState) {
+        if (overlayState.enabled) {
+          for (const n of ['overlay', 'overlays', 'in-frame labels', 'in-frame panels', 'in-frame panels and text', 'in-frame label anchors', 'overhead anchors', 'gameview rect', 'hover'])
+            add(n, 'Overlay');
+          for (const [key, label, names] of RTX_HEALTH_LAYERS) if (overlayState[key]) for (const n of names) add(n, label);
+        } else if (overlayState.hover_outline) for (const n of RTX_HEALTH_LAYERS[RTX_HEALTH_LAYERS.length - 1][2]) add(n, 'Hover outline');
+        if (overlayState.tooltip_values) for (const n of RTX_HEALTH_TIPS) add(n, 'Tooltips');
+        if (overlayState.markers && jsonHas(prefGet('rtxSceneMarks', ''))) for (const n of ['engine markers', 'markers', 'in-frame markers']) add(n, 'Markers');
+      }
+    } catch (e) {}
+    try { if (jsonHas(localStorage.getItem('rtxMenuRules'))) for (const n of ['menu swaps', 'menus', 'right-click hide entry']) add(n, 'Right-click menu'); } catch (e) {}
+    try { const m = JSON.parse(prefGet('rtxChatMute', '') || '{}') || {}; if (m.all || (Array.isArray(m.names) && m.names.length)) add('chat mute', 'Chat mute'); } catch (e) {}
+    try { if (jsonHas(prefGet('rtxSoundMuted', ''))) add('sounds panel, sound mute', 'Sound mute'); } catch (e) {}
+    try {
+      if (typeof pluginTabs !== 'undefined' && pluginTabs.length) {
+        for (const n of ['plugins', 'plugins scene api', 'events channel (plugins)', 'events channel']) add(n, 'Plugins');
+        for (const p of pluginTabs) { const n = p && p.manifest && p.manifest.name; if (n) add(n, n); }
+      }
+    } catch (e) {}
+    return out;
+  }
+  let _rtxUsesSent = '';
+  function rtxHealthSendUses() {
+    const b = bridge();
+    if (!b || typeof b.healthUses !== 'function' || !myPid()) return;
+    let text = '';
+    try { text = JSON.stringify(rtxHealthUses()); } catch (e) { return; }
+    if (text === _rtxUsesSent) return;
+    try { if (b.healthUses(myPid(), text)) _rtxUsesSent = text; } catch (e) {}
+  }
+  // force: poll now (the panel after its own run), else at most every 3 s
+  async function rtxHealthPoll(force) {
     const b = bridge();
     if (!b || typeof b.healthLatest !== 'function') return;
     const now = Date.now();
-    if (now - RTX_HEALTH.at < 3000) return;
+    if (!force && now - RTX_HEALTH.at < 3000) return;
     RTX_HEALTH.at = now;
+    rtxHealthSendUses();
     let d = null;
     try { d = JSON.parse(await b.healthLatest(RTX_HEALTH.seq)); } catch (e) { return; }
     if (!d || typeof d !== 'object') return;
     const was = RTX_HEALTH.level;
     RTX_HEALTH.running = !!d.running;
+    RTX_HEALTH.fresh = !!d.fresh;
     RTX_HEALTH.pending = d.pending || null;
     RTX_HEALTH.trigger = d.trigger || '';
+    RTX_HEALTH.user = d.user || null;
     if (d.run && d.seq !== RTX_HEALTH.seq) {
       RTX_HEALTH.seq = d.seq;
       RTX_HEALTH.run = d.run;
       RTX_HEALTH.impact = rtxHealthImpact(d.run);
-      RTX_HEALTH.level = (!d.run.version && !(d.run.build || {}).stamp) ? 'none' : rtxHealthLevel(RTX_HEALTH.impact);
-      // a run this page did not ask for is announced once per run, across page reloads
-      let seen = '';
-      try { seen = localStorage.getItem('rtxHealthToasted') || ''; } catch (e) {}
-      const s = d.run.summary || {};
-      const id = d.seq + ':' + (d.run.version || '') + ':' + (s.pass | 0) + ':' + (s.fail | 0) + ':' + (s.ms | 0);
-      if (RTX_HEALTH.trigger !== 'manual' && seen !== id) {
-        try { localStorage.setItem('rtxHealthToasted', id); } catch (e) {}
-        rtxHealthToast(RTX_HEALTH);
-      }
     }
-    if (RTX_HEALTH.pending && !RTX_HEALTH.running && typeof uiNotify === 'function') {
-      const p = RTX_HEALTH.pending, key = p.trigger + '|' + p.why;
-      if (RTX_HEALTH.pendingKey !== key) {
-        RTX_HEALTH.pendingKey = key;
-        uiNotify('health pending ' + key, { title: p.trigger === 'cache update' ? 'Game content updated' : 'Game updated' + (p.version ? ' to ' + p.version : ''),
-                                              sub: 'Checking what still works once you are in game...', ttl: 8000 });
-      }
-    }
+    const u = RTX_HEALTH.user;
+    RTX_HEALTH.level = !u ? 'none' : u.dot === 'red' ? 'red' : u.dot === 'amber' ? 'amber' : 'green';
+    rtxHealthToast(RTX_HEALTH);
     if (was !== RTX_HEALTH.level && typeof renderMenubar === 'function') { try { renderMenubar(); } catch (e) {} }
   }
 
@@ -236,15 +326,12 @@
     }
     rtxHealthPoll();
     let text = '', click = false;
-    const h = RTX_HEALTH;
-    if (h.level === 'red' && h.impact) {
-      text = rtxHealthAll(h.impact) ? 'Game updated: RuneTools needs an update to read it. Open Health check'
-                                    : 'Game updated: ' + rtxHealthNames(h.impact.broken, 2) + ' affected. Open Health check';
+    const h = RTX_HEALTH, u = h.user, w = u && u.banner ? rtxHealthWords(u) : null;
+    if (w) {
+      text = w.title + '. Open Health check';
       click = true;
-    } else if (h.running && h.trigger !== 'manual') {
-      text = 'Game updated: checking what still works...';
-    } else if (h.pending && !h.run) {
-      text = 'Game updated' + (h.pending.version ? ' to ' + h.pending.version : '') + ': the check runs once you are in game';
+    } else if (h.running && h.fresh) {
+      text = 'Checking the game...';
     } else if (st && st.ok === true) {
       // no run to go by: the one-byte status heuristic
       if (!st.attached) { text = 'Waiting for the game client'; updateStatusStrip._stale = 0; }

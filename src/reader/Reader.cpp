@@ -12799,9 +12799,16 @@ void health_scene(HCtx& c, rtx::health::Run& run) {
                 d = b; got = b;
                 ok = (std::fabs(nx) < 0.5f && std::fabs(ny) < 0.5f) ? kPass : kWarn;
                 if (ok == kWarn) d = "UNVERIFIED: " + d + " (expected near the centre; the camera may be panned)";
-            } else { ok = kFail; d = "FORMAT: local player behind the camera (the matrix at the camera offset does not project the scene)"; got = "w <= 1"; }
+            } else {
+                int cut = -1;
+                if (auto cs = rpm<std::uint64_t>(h, c.root + kOffCutscene); cs && *cs > 0x10000) cut = rpm<std::int32_t>(h, *cs + 0x150).value_or(-1);
+                if (cut >= 0) { ok = kUnchecked; d = "local player behind the camera during cutscene " + std::to_string(cut); }
+                else { ok = kFail; d = "FORMAT: local player behind the camera (the matrix at the camera offset does not project the scene)"; }
+                got = "w <= 1";
+            }
         }
-        run.Add(G, "scene.projection", "Projection", ok, d, "Overlays|Markers|In-frame labels", "local player within 0.5 of the view centre", got, "scene.offsets").need = ok == kUnchecked ? "the camera matrix (in the world with a scene)" : ok == kWarn ? "the camera centred on the player" : "";
+        run.Add(G, "scene.projection", "Projection", ok, d, "Overlays|Markers|In-frame labels", "local player within 0.5 of the view centre", got, "scene.offsets").need =
+            ok == kUnchecked ? (got.empty() ? "the camera matrix (in the world with a scene)" : "no cutscene") : ok == kWarn ? "the camera centred on the player" : "";
     }
     // terrain: the actor stands on the live height grid (+5)
     {
@@ -13097,11 +13104,11 @@ void health_interfaces(HCtx& c, rtx::health::Run& run) {
             if (parentOpen && rtx::cache::IfaceCompDefLookup(p.group, p.comp, d)) ++parentOk;
             else if (bad.size() < 60) bad += " " + std::to_string(g) + "@" + std::to_string(p.group) + ":" + std::to_string(p.comp);
         }
-        int ok = mounted == 0 ? kFail : (parentOk * 10 >= mounted * 9 ? kPass : kWarn);
+        int ok = n == 0 ? kUnchecked : mounted == 0 ? kFail : (parentOk * 10 >= mounted * 9 ? kPass : kWarn);
         run.Add(G, "iface.mounts", "Sub-interface table", ok,
                 std::string(ok == kFail ? "GONE: " : ok == kWarn ? "MOVED: " : "") + std::to_string(mounted) + "/" + std::to_string(n) + " open groups mounted, " + std::to_string(parentOk) + " on a live parent comp" + (bad.empty() ? "" : "; odd:" + bad) +
                 (ok == kFail ? " (the owner's sub table at +0xE0 reads empty)" : ""),
-                "Panel positions (automatic origins)", "open groups mounted on an open parent comp (90 %)", std::to_string(mounted) + "/" + std::to_string(n) + " mounted, " + std::to_string(parentOk) + " on a parent", "iface.groups");
+                "Panel positions (automatic origins)", "open groups mounted on an open parent comp (90 %)", std::to_string(mounted) + "/" + std::to_string(n) + " mounted, " + std::to_string(parentOk) + " on a parent", "iface.groups").need = n == 0 ? "an interface open besides the game frame" : "";
     }
     // the fallback origins against the engine's own answer: every open, attached group of the manual table,
     // and the window rule for every window whose content comp holds an attached group. The fallback is meant
@@ -13217,9 +13224,12 @@ void health_interfaces(HCtx& c, rtx::health::Run& run) {
         const int store = cj.get("store") ? (int)cj.get("store")->a.size() : 0;
         const rtx::health::JVal* ph = cj.get("phook");
         const bool open137 = std::find(open.begin(), open.end(), 137) != open.end();
-        run.Add(G, "iface.chatlines", "Chat lines (interface)", !open137 ? kUnchecked : (lines > 0 ? kPass : kFail),
-                !open137 ? "chatbox not open" : std::string(lines > 0 ? "" : "GONE: ") + std::to_string(lines) + " lines on the chatbox" + (lines > 0 ? "" : " (the line comps of group 137 read empty)"),
-                "Chat log", "> 0 lines", std::to_string(lines), "iface.groups").need = !open137 ? "open the chatbox" : "";
+        // an open chatbox can show no line at all (a chat filter, faded chat, just logged in): no line
+        // to read is a missing state, not a moved comp
+        run.Add(G, "iface.chatlines", "Chat lines (interface)", !open137 || lines == 0 ? kUnchecked : kPass,
+                !open137 ? "chatbox not open" : lines > 0 ? std::to_string(lines) + " lines on the chatbox"
+                         : "no line on the chatbox to read (" + std::to_string(store) + " records in the store)",
+                "Chat log", "> 0 lines", std::to_string(lines), "iface.groups").need = !open137 ? "open the chatbox" : lines == 0 ? "lines on the chatbox" : "";
         run.Add(G, "iface.chatstore", "Chat records (store)", store > 0 ? kPass : (c.inWorld ? kWarn : kUnchecked),
                 std::string(store > 0 || !c.inWorld ? "" : "GONE: ") + std::to_string(store) + " recent records", "Chat log|Chat alerts", "> 0 records", std::to_string(store), "data.chat").need = store > 0 || c.inWorld ? "" : "log in";
         if (c.cli) run.Add(G, "iface.chatpackets", "Chat lines (packets)", kUnchecked, "launcher only", "Chat log (packet lines)", "hook feeding, packets seen", "not read from the command line", "comp.boot").need = "a launcher run";
@@ -13258,10 +13268,18 @@ void health_interfaces(HCtx& c, rtx::health::Run& run) {
         run.Add(G, "iface.actionbar", "Action bar", ok, d, "Ability Bar panel|Cooldown overlays", "filled slots read with an id and a name", ok == kUnchecked ? std::string() : d.substr(d.find_first_of("0123456789")), "iface.groups").need = ok == kUnchecked ? "open the action bar with abilities on it" : "";
     }
     {
-        const bool dlg = std::find(open.begin(), open.end(), 1188) != open.end() || std::find(open.begin(), open.end(), 1184) != open.end();
-        const bool read = dlg && DialogJson(c.pid).size() > 4;
+        // the dialog reader reads the options dialog (1188); an NPC chat line alone (1184) is not one
+        const bool dlg = std::find(open.begin(), open.end(), 1188) != open.end();
+        bool read = false;
+        if (dlg) {
+            rtx::health::JVal dj;
+            if (rtx::health::ParseJson(DialogJson(c.pid), dj)) {
+                const rtx::health::JVal* o = dj.get("options");
+                read = !dj.str("header").empty() || (o && !o->a.empty());
+            }
+        }
         run.Add(G, "iface.dialog", "Dialogs", dlg ? (read ? kPass : kFail) : kUnchecked,
-                dlg ? (read ? "dialog read" : "FORMAT: dialog open (1188/1184) but its text comps do not read") : "no dialog open", "Dialog detection|Quest helper", "dialog text read while open", dlg ? (read ? "read" : "empty") : std::string(), "iface.groups").need = dlg ? "" : "open a dialog";
+                dlg ? (read ? "options dialog read" : "FORMAT: options dialog open (1188) but neither its header nor an option reads") : "no options dialog open", "Dialog detection|Quest helper", "header or options read while open", dlg ? (read ? "read" : "empty") : std::string(), "iface.groups").need = dlg ? "" : "an options dialog open";
     }
 }
 
@@ -13517,16 +13535,18 @@ void health_packets_live(HCtx& c, rtx::health::Run& run) {
     }
     // the stores after the ring: the last value set per id is the one they hold (one tick of grace:
     // a value set again after the ring was read disagrees without a moved layout, so a few are allowed)
-    for (const auto& kv : lastVarp) {
+    // only in the world (the lobby keeps no client vars, and a relog starts them again); an id the
+    // store does not hold is skipped (data.varps and data.varcs judge the stores themselves)
+    if (c.inWorld) for (const auto& kv : lastVarp) {
         Stat& s = st[kv.second.name];
         int now = 0;
         if (!read_varp_found(h, c.root, kv.first, now)) continue;
         if ((long long)now != (long long)(std::int32_t)kv.second.value) bad(s, "varp " + std::to_string(kv.first) + " set to " + std::to_string(kv.second.value) + ", the store holds " + std::to_string(now));
     }
-    for (const auto& kv : lastVarc) {
+    if (c.inWorld) for (const auto& kv : lastVarc) {
         Stat& s = st[kv.second.name];
         int now = 0;
-        if (!read_varc_found(h, c.root, kv.first, now)) { bad(s, "varc " + std::to_string(kv.first) + " not in the store"); continue; }
+        if (!read_varc_found(h, c.root, kv.first, now)) continue;
         if ((long long)now != kv.second.value) bad(s, "varc " + std::to_string(kv.first) + " set to " + std::to_string(kv.second.value) + ", the store holds " + std::to_string(now));
     }
     if (!lastGe.empty()) {
@@ -14342,6 +14362,15 @@ std::string ReaderHealthJson(std::uint32_t pid, const std::string& runtimePinsJs
         run.Put(r);
     }
 
+    // The var store layout read off the client's code failed while the varp and varc reads it serves
+    // check out on the layout in use: those reads work, so it is the code read that is behind.
+    if (run.StatusOf("data.varlayout") == kFail && run.StatusOf("data.varps") == kPass && run.StatusOf("data.varcs") == kPass) {
+        rtx::health::Row r = *run.Find("data.varlayout");
+        r.ok = kWarn; r.kind = "fallback";
+        r.detail += "; the varp and varc reads check out on the layout in use";
+        run.Put(r);
+    }
+
     // complete: every group judged a logged-in client with its companion
     c.complete = c.inWorld && c.bootFound && c.root > 0x10000;
     run.SetComplete(c.complete);
@@ -14352,7 +14381,7 @@ std::string ReaderHealthJson(std::uint32_t pid, const std::string& runtimePinsJs
     const std::string json = run.Json(c.version, ms);
     if (!rtx::pins::Overridden()) {   // a test manifest: not a verdict on this build
         rtx::health::SaveHistory(json, st);
-        rtx::health::BuildsRecord(c.version, st, c.flavour, g_buildRevs, run.Count(kFail), g_buildCarried, c.complete);
+        rtx::health::BuildsRecord(c.version, st, c.flavour, g_buildRevs, run.Breaks(), g_buildCarried, c.complete);
     }
     rtx::log::Launcher("health: " + c.trigger + " " + st + " " + run.ImpactLine() + " (" + std::to_string(ms) + " ms)");
     return json;

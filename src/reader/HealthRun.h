@@ -26,7 +26,12 @@ struct Row {
     std::string kind;       // empty on pass
     std::string need;       // what would check an unchecked row ("hover an item", "log in")
     int ok = kUnchecked;
+    // Works on older text or data until the next update: a changed script a table was translated
+    // from, a game text gap. A stale or fallback kind counts the same (Minor). Listed apart in the
+    // impact, never a break to a user.
+    bool minor = false;
 };
+bool Minor(const Row& r);
 
 // The game build a run saw, against the builds the app knows: for the impact section.
 struct BuildChange {
@@ -56,9 +61,11 @@ public:
     const Row* Find(const std::string& id) const;
     int StatusOf(const std::string& id) const;   // -1 when there is no such row
     int Count(int ok) const;
+    int Breaks() const;                          // failing rows that are not minor
     std::string FirstFail() const;               // earliest failing row whose own dependency does not fail
-    // The impact section: build change, complete, trigger, then broken / moved / format / unverified
-    // lists grouped by feature (panel) with the first row's detail as the cause, and the pass count.
+    // The impact section: build change, complete, trigger, then broken / moved / format / minor /
+    // unverified lists grouped by feature (panel) with the first row's detail as the cause, and the
+    // pass count. A minor row is in the minor list only.
     std::string ImpactJson() const;
     // One line for the log: "broken: Buffs (code.shift), Quests (cache.ophist.quests); moved: 2; format: 0; unverified: 4".
     std::string ImpactLine() const;

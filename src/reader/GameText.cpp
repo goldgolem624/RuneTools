@@ -705,7 +705,7 @@ void Report(rtx::health::Run& run, const State& s) {
         }
         const std::string d = "FORMAT: " + (paths ? std::string() : cov + "; ") + count(fresh) + " without text since the table was bundled or last reviewed: " +
                               GapsText(s.gaps, root, false, 6) + (note.empty() ? "" : "; " + note);
-        run.Add(G, "content.gametext." + root, label, kWarn, d, label);
+        run.Add(G, "content.gametext." + root, label, kWarn, d, label).minor = true;   // text the rebuilt table lacks, nothing broken
     }
 }
 

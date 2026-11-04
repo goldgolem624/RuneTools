@@ -630,6 +630,16 @@ JSValueRef HealthSummary(JSContextRef ctx, JSObjectRef, JSObjectRef,
     return utf8_to_js(ctx, rtx::launcher::healthauto::SummaryText(name));
 }
 
+// healthUses(pid, json): what the client page has in use, {"<feature name>":"<label>"}, for the
+// user view of the health check (HealthAuto.h).
+JSValueRef HealthUses(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                      size_t argc, const JSValueRef argv[], JSValueRef*) {
+    if (argc < 2 || !JSValueIsString(ctx, argv[1])) return JSValueMakeBoolean(ctx, false);
+    const auto pid = (std::uint32_t)JSValueToNumber(ctx, argv[0], nullptr);
+    rtx::launcher::healthauto::SetUses(pid, js_to_utf8(ctx, argv[1]));
+    return JSValueMakeBoolean(ctx, true);
+}
+
 JSValueRef HealthHistory(JSContextRef ctx, JSObjectRef, JSObjectRef,
                          size_t, const JSValueRef[], JSValueRef*) {
     return utf8_to_js(ctx, rtx::health::HistoryListJson());
@@ -6794,6 +6804,7 @@ void AttachBridge(ultralight::View* view) {
     install_fn(ctx, ns, "healthMarkReviewed", HealthMarkReviewed);
     install_fn(ctx, ns, "healthLatest",      HealthLatest);
     install_fn(ctx, ns, "healthSummary",     HealthSummary);
+    install_fn(ctx, ns, "healthUses",        HealthUses);
     install_fn(ctx, ns, "bridgeStatus",      BridgeStatus);
     install_fn(ctx, ns, "itemIcon",          ItemIcon);
     install_fn(ctx, ns, "iconSource",        IconSource);
