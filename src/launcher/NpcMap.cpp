@@ -129,7 +129,9 @@ Opts options() {
 
 // ---- NPCs that are no spawn of the map ----------------------------------------------------------
 // The classes of NpcClasses.h: placed by a player (followers and pets, a Clan vexillum, a grave, a conjure), a
-// random roamer (implings, imps), a random event or another personal NPC. NpcClasses.h is generated from one
+// random roamer (implings, imps), a random event or another personal NPC, made from another NPC when a player acts
+// (a harvested wisp's spring, an enriched wisp and its spring), spawned by chance while a player trains (chronicle
+// fragments, Guthixian butterflies, Seren spirits, fire spirits and the like). NpcClasses.h is generated from one
 // rule table: the option rules and the follower params apply to the npc config read from
 // the cache, the name rules to the official names, its ids to what no config field says. A multi NPC whose every
 // child is in one class is in it too.
