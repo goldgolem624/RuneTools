@@ -1090,15 +1090,26 @@ const CalibratedOffset kCalibrated[] = {
 // ---- positions read out of the client's own code ----
 // A stretch of the client's code with the positions in it left open: -1 = any byte, `take` names up
 // to four of those places (offset into the match, and 1 or 4 bytes to read). The client's image is
-// read once and every pattern must be found exactly once to count.
+// read once and every pattern must be found exactly once to count. A stretch that cannot be read in
+// one piece is read page by page; the pages that still cannot be read are counted and returned, so a
+// pattern missed there reads as not read rather than as gone.
 struct CodePat { std::vector<int> b; int takeAt[4] = { -1, -1, -1, -1 }; int takeSize[4] = { 0, 0, 0, 0 }; int hits = 0; std::uint32_t v[4] = { 0, 0, 0, 0 }; };
-void scan_code_pats(HANDLE h, std::uint64_t base, std::uint64_t size, CodePat* pats, int n) {
-    if (!base || size < 0x1000 || size > 0x8000000) return;
-    constexpr std::size_t kChunk = 0x100000, kOverlap = 0x80;
+int scan_code_pats(HANDLE h, std::uint64_t base, std::uint64_t size, CodePat* pats, int n) {
+    if (!base || size < 0x1000 || size > 0x8000000) return 0;
+    constexpr std::size_t kChunk = 0x100000, kOverlap = 0x80, kPage = 0x1000;
     std::vector<std::uint8_t> buf(kChunk + kOverlap);
+    int unread = 0;
     for (std::uint64_t off = 0; off < size; off += kChunk) {
         const std::size_t got = (std::size_t)std::min<std::uint64_t>(kChunk + kOverlap, size - off);
-        if (!rpm_bytes(h, base + off, buf.data(), (SIZE_T)got)) continue;
+        if (!rpm_bytes(h, base + off, buf.data(), (SIZE_T)got)) {
+            for (std::size_t p = 0; p < got; p += kPage) {
+                const std::size_t n1 = std::min(kPage, got - p);
+                if (!rpm_bytes(h, base + off + p, buf.data() + p, (SIZE_T)n1)) {
+                    std::memset(buf.data() + p, 0, n1);
+                    if (p < kChunk) ++unread;
+                }
+            }
+        }
         for (int pi = 0; pi < n; ++pi) {
             CodePat& p = pats[pi];
             const std::size_t len = p.b.size();
@@ -1117,22 +1128,25 @@ void scan_code_pats(HANDLE h, std::uint64_t base, std::uint64_t size, CodePat* p
             }
         }
     }
+    return unread;
 }
 
 // Actor fields, from two of the game's routines. The pass that counts the actors standing on a tile
 // opens by comparing the actor's level with the level asked for, takes the actor's scene node and
 // tests the low bit of its tile size. The routine that draws a player opens by going from the actor
 // to the game root, on to the account, and comparing the actor's index with the local player's.
+// `unread`: the client's image could not be listed, or pages of it could not be read, so a routine
+// not found there is not known to be gone; the health check reads it again before it judges.
 struct ActorLayout {
-    bool tried = false, ok = false; int missing = 0;
+    bool tried = false, ok = false, unread = false; int missing = 0;
     std::uint32_t plane = 0, node = 0, size = 0, root = 0, account = 0, uid = 0, localIdx = 0;
 };
 std::mutex g_actor_layout_mu;
 ActorLayout g_actor_layout;
 void actor_layout_from_code(HANDLE h) {
     ActorLayout L; L.tried = true;
-    HMODULE mod = nullptr; DWORD need = 0; MODULEINFO mi{};
-    if (EnumProcessModules(h, &mod, sizeof(mod), &need) && mod && GetModuleInformation(h, mod, &mi, sizeof(mi))) {
+    const ModuleRange mi = main_module_range(h, L"rs2client.exe");
+    if (mi.base && mi.size) {
         CodePat pats[2];
         // cmp [rbx+plane],r8d ; jne ; cmp word [rbx+order],-1 ; je ; mov rcx,[rbx+node] ; call ; cvttss2si ecx,[rax] ; and ecx,0x1ff ; test byte [rbx+size],1
         pats[0].b = { 0x44, 0x39, 0x43, -1, 0x0F, 0x85, -1, -1, -1, -1, 0x66, 0x83, 0xBB, -1, -1, 0x00, 0x00, 0xFF, 0x0F, 0x84, -1, -1, -1, -1,
@@ -1147,8 +1161,9 @@ void actor_layout_from_code(HANDLE h) {
         pats[1].takeAt[1] = 22; pats[1].takeSize[1] = 4;
         pats[1].takeAt[2] = 28; pats[1].takeSize[2] = 4;
         pats[1].takeAt[3] = 35; pats[1].takeSize[3] = 1;
-        scan_code_pats(h, (std::uint64_t)mi.lpBaseOfDll, mi.SizeOfImage, pats, 2);
+        const int unreadPages = scan_code_pats(h, mi.base, mi.size, pats, 2);
         for (const CodePat& p : pats) if (p.hits != 1) ++L.missing;
+        L.unread = L.missing && unreadPages > 0;
         if (!L.missing) {
             L.plane = pats[0].v[0]; L.node = pats[0].v[1]; L.size = pats[0].v[2];
             L.root = pats[1].v[0]; L.account = pats[1].v[1]; L.uid = pats[1].v[2]; L.localIdx = pats[1].v[3];
@@ -1156,7 +1171,7 @@ void actor_layout_from_code(HANDLE h) {
             L.ok = in(L.plane, 8, 0x80) && in(L.node, 8, 0x80) && in(L.size, 0x40, 0x2000) && in(L.root, 0x100, 0x10000) &&
                    in(L.account, 0x1000, 0x100000) && in(L.uid, 0x20, 0x2000) && in(L.localIdx, 8, 0x80);
         }
-    } else L.missing = 2;
+    } else { L.missing = 2; L.unread = true; }
     // the client's own where it showed them, the compiled ones where it did not
     kScnPlane      = L.ok ? L.plane    : rtx::scn::kPlane;
     kScnUid        = L.ok ? L.uid      : rtx::scn::kUid;
@@ -12851,8 +12866,16 @@ void health_scene(HCtx& c, rtx::health::Run& run) {
     {
         ActorLayout al;
         { std::lock_guard<std::mutex> lk(g_actor_layout_mu); al = g_actor_layout; }
-        int ok = kUnchecked; std::string d = "not read yet", got;
+        // the attach reads the routines once; a read that failed then (the client still starting, a page
+        // not readable at that moment) is read again here rather than reported from the attach
         if (al.tried && !al.ok) {
+            actor_layout_from_code(h);
+            std::lock_guard<std::mutex> lk(g_actor_layout_mu); al = g_actor_layout;
+        }
+        int ok = kUnchecked; std::string d = "not read yet", got;
+        if (al.tried && !al.ok && al.unread) {
+            d = "NOT READ: the client's code could not be read, so the routines were not looked for; the compiled positions are in use";
+        } else if (al.tried && !al.ok) {
             ok = kFail;
             d = "GONE: " + (al.missing ? std::to_string(al.missing) + " of the 2 routines not found exactly once" : std::string("the routines were found but their values are out of range")) +
                 "; the compiled positions are in use";
@@ -12870,7 +12893,8 @@ void health_scene(HCtx& c, rtx::health::Run& run) {
             d = moved.empty() ? "level, scene node, tile size, account, index and local index as the game's own routines read them; actor to root +" + hx(al.root)
                               : "MOVED: " + moved;
         }
-        run.Add(G, "scene.actor-layout", "Actor layout", ok, d, "Scene|Overlays|Tile markers|Rendering", "the tile-count pass and the player draw routine, each found once", got).need = ok == kUnchecked ? "a client attached" : "";
+        run.Add(G, "scene.actor-layout", "Actor layout", ok, d, "Scene|Overlays|Tile markers|Rendering", "the tile-count pass and the player draw routine, each found once", got).need =
+            ok != kUnchecked ? "" : al.unread ? "the client's code readable" : "a client attached";
     }
     // terrain layout: the five places the terrain reads go by, taken from the game's height sampler
     {
