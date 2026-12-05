@@ -74,9 +74,9 @@
   }
   // The game's own panel caps virtual levels at 120 (150 for Invention). With the 126 option and the game's
   // virtual levels both on, its cell numbers (comp 4 top-left, comp 5 bottom-right, sub = SKILL_LAYOUT slot)
-  // and the green virtual total (comp 11 sub 2) show the 126 curve. The module keeps the game's text and puts
+  // and the green virtual total (comp 14 sub 2, STATS_CHILD__SKILLTOTAL) show the 126 curve. The module keeps the game's text and puts
   // it back once the list goes empty or stops arriving.
-  const SK_TOP_COMP = 4, SK_BASE_COMP = 5, SK_TOTAL_COMP = 11, SK_TOTAL_SUB = 2;
+  const SK_TOP_COMP = 4, SK_BASE_COMP = 5, SK_TOTAL_COMP = 14, SK_TOTAL_SUB = 2;
   let skVirtSent = '', skVirtPid = 0, skVirtAt = 0, skVirtVarpAt = 0, skVirtGame = false, skVirtBusy = false, skVirtGoodAt = 0;
   async function skVirtualTick() {
     const b = bridge();

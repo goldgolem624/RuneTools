@@ -3,7 +3,7 @@
 // Do not edit by hand; regenerate after a game update. Each translated script becomes S[id](args);
 // the runtime (core/rtx-gametext-rt.js) supplies vars, inventories, cache lookups and formatting, and
 // throws its Pending when it needs data it does not hold yet.
-// Coverage, buff: 95 of 95 arms have text
+// Coverage, buff: 88 of 88 arms have text
 // Coverage, item: translated; 2 reachable gap(s):
 (function () {
   let R = null;   // the runtime, handed in through GAME_TEXT.bind
@@ -25,7 +25,7 @@
     var int0 = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((R.vb(26638)) + (R.vb(26640)) | 0)) + (R.vb(26642)) | 0)) + (R.vb(26644)) | 0)) + (R.vb(26646)) | 0)) + (R.vb(26648)) | 0)) + (R.vb(26650)) | 0)) + (R.vb(26652)) | 0)) + (R.vb(26654)) | 0)) + (R.vb(26656)) | 0)) + (R.vb(26658)) | 0)) + (R.vb(26660)) | 0)) + (R.vb(26662)) | 0)) + (R.vb(26664)) | 0)) + (R.vb(26666)) | 0)) + (R.vb(26668)) | 0)) + (R.vb(26670)) | 0)) + (R.vb(26672)) | 0)) + (R.vb(26674)) | 0)) + (R.vb(26676)) | 0)) + (R.vb(26678)) | 0)) + (R.vb(26680)) | 0)) + (R.vb(26682)) | 0)) + (R.vb(26684)) | 0)) + (R.vb(26686)) | 0)) + (R.vb(26688)) | 0)) + (R.vb(33701)) | 0)) + (R.vb(26492)) | 0)) + (R.vb(34122)) | 0)) + (R.vb(34123)) | 0)) + (R.vb(34124)) | 0)) + (R.vb(34125)) | 0)) + (R.vb(34126)) | 0)) + (R.vb(34127)) | 0)) + (R.vb(35117)) | 0)) + (R.vb(30991)) | 0)) + (R.vb(30992)) | 0)) + (R.vb(30993)) | 0)) + (R.vb(30994)) | 0)) + (R.vb(30995)) | 0)) + (R.vb(30996)) | 0)) + (R.vb(32673)) | 0)) + (R.vb(34900)) | 0)) + (R.call(10881, [35426])) | 0)) + (R.call(10881, [35428])) | 0)) + (R.vb(36799)) | 0)) + (R.vb(40660)) | 0)) + (R.vb(41066)) | 0)) + (R.vb(43433)) | 0)) + (R.vb(43434)) | 0)) + (R.vb(48716)) | 0)) + (R.vb(49308)) | 0)) + (R.vb(49306)) | 0)) + (R.vb(49307)) | 0)) + (R.vb(55490)) | 0)) + (R.vb(49798)) | 0)) + (R.vb(50209)) | 0)) + (R.vb(21603)) | 0)) + (R.vb(50370)) | 0)) + (R.vb(51548)) | 0)) + (R.vb(53457)) | 0)) + (R.vb(53458)) | 0)) + (R.vb(54706)) | 0)) + (R.vb(55816)) | 0)) + (R.vb(55999)) | 0)) + (R.vb(58243)) | 0)) + (R.vb(60360)) | 0)) + (R.vb(60808)) | 0)) + (R.vb(60809)) | 0)) + (R.vb(62196)) | 0);
     return int0;
   };
-  V[247] = { vb: [4407, 4422, 18179, 30607], vp: [], vc: [], calls: [13040] };
+  V[247] = { vb: [4407, 4422, 18179], vp: [], vc: [], calls: [13040] };
   S[247] = function (int0, int1, int2, int3, string0, string1) {
     var int4 = 0;
     switch (R.key(int1)) {
@@ -51,13 +51,6 @@
       case 32569:
       {
         if (((R.eq(int0, 3) && R.eq(R.vb(4422), 0)) && R.eq(R.invObj(94, 9), 776))) {
-          int4 = 1;
-        }
-        break;
-      }
-      case 33146:
-      {
-        if (((R.eq(int0, 5) && R.eq(R.vb(30607), 0)) && R.eq(R.itemCategory(R.invObj(94, 10)), 3168))) {
           int4 = 1;
         }
         break;
@@ -854,15 +847,15 @@
     }
     return 0;
   };
-  V[1347] = { vb: [685, 2968, 2969, 2970, 2971, 2972, 2973, 2974, 2975, 2976, 2977, 2978, 2979, 2980, 2981, 2982, 2983, 2984, 2985, 2986, 2988, 2989, 2990, 2991, 2992, 2993, 2994, 2995, 2996, 2997, 2998, 2999, 3000, 3001, 3002, 3003, 3004, 3005, 3006, 3007, 16445, 27430, 27431, 28219, 28220, 28221, 28222, 28223, 28224, 28225, 28226, 28227, 28228, 28229, 28230, 28410, 30998, 38660, 40075, 40234, 40235, 42126, 43690, 45999, 46000, 46001, 46002, 46003, 46004, 46463, 47423, 47424, 52348, 55525], vp: [], vc: [], calls: [] };
+  V[1347] = { vb: [685, 2968, 2969, 2970, 2971, 2972, 2973, 2974, 2975, 2976, 2977, 2978, 2979, 2980, 2981, 2982, 2983, 2984, 2985, 2986, 2988, 2989, 2990, 2991, 2992, 2993, 2994, 2995, 2996, 2997, 2998, 2999, 3000, 3001, 3002, 3003, 3004, 3005, 3006, 3007, 16445, 27430, 27431, 28219, 28220, 28221, 28222, 28223, 28224, 28225, 28226, 28227, 28228, 28229, 28230, 28410, 30998, 38660, 40074, 40075, 40234, 40235, 42126, 43690, 45999, 46000, 46001, 46002, 46003, 46004, 46463, 47423, 47424, 52348, 55525], vp: [], vc: [], calls: [] };
   S[1347] = function () {
     var int0 = 0;
-    int0 = ((((((((((((((((((((((((((((((R.vb(2983)) + (R.vb(2985)) | 0)) + (R.vb(2968)) | 0)) + (R.vb(2969)) | 0)) + (R.vb(2971)) | 0)) + (R.vb(2984)) | 0)) + (R.vb(2986)) | 0)) + (R.vb(2988)) | 0)) + (R.vb(2999)) | 0)) + (R.vb(3002)) | 0)) + (R.vb(28410)) | 0)) + (R.vb(40075)) | 0)) + (R.vb(40234)) | 0)) + (R.vb(40235)) | 0)) + (R.vb(42126)) | 0)) + (R.vb(52348)) | 0);
+    int0 = ((((((((((((((((((((((((((((((((((R.vb(2983)) + (R.vb(2985)) | 0)) + (R.vb(2968)) | 0)) + (R.vb(2969)) | 0)) + (R.vb(2971)) | 0)) + (R.vb(2984)) | 0)) + (R.vb(2986)) | 0)) + (R.vb(2988)) | 0)) + (R.vb(2999)) | 0)) + (R.vb(3002)) | 0)) + (R.vb(28410)) | 0)) + (R.vb(40075)) | 0)) + (R.vb(40234)) | 0)) + (R.vb(40235)) | 0)) + (R.vb(40074)) | 0)) + (R.vb(42126)) | 0)) + (R.vb(43690)) | 0)) + (R.vb(52348)) | 0);
     int0 = ((((((((((((((((((((((((int0) + (R.vb(3004)) | 0)) + (R.vb(3005)) | 0)) + (R.vb(3007)) | 0)) + (R.vb(685)) | 0)) + (R.vb(2978)) | 0)) + (R.vb(2979)) | 0)) + (R.vb(2977)) | 0)) + (R.vb(2980)) | 0)) + (R.vb(2981)) | 0)) + (R.vb(2982)) | 0)) + (R.vb(3001)) | 0)) + (R.vb(3003)) | 0);
     int0 = ((((((((((((((((((((((((((((((int0) + (R.vb(2970)) | 0)) + (R.vb(2972)) | 0)) + (R.vb(2973)) | 0)) + (R.vb(2974)) | 0)) + (R.vb(2975)) | 0)) + (R.vb(2976)) | 0)) + (R.vb(2989)) | 0)) + (R.vb(16445)) | 0)) + (R.vb(2990)) | 0)) + (R.vb(2991)) | 0)) + (R.vb(2993)) | 0)) + (R.vb(2994)) | 0)) + (R.vb(3006)) | 0)) + (R.vb(30998)) | 0)) + (R.vb(2992)) | 0);
     int0 = ((((((((((int0) + (R.vb(3000)) | 0)) + (R.vb(2995)) | 0)) + (R.vb(2996)) | 0)) + (R.vb(2997)) | 0)) + (R.vb(27431)) | 0);
     int0 = ((((((((((((((((((((((((int0) + (R.vb(28219)) | 0)) + (R.vb(28220)) | 0)) + (R.vb(28221)) | 0)) + (R.vb(28222)) | 0)) + (R.vb(28223)) | 0)) + (R.vb(28224)) | 0)) + (R.vb(28226)) | 0)) + (R.vb(28227)) | 0)) + (R.vb(28228)) | 0)) + (R.vb(28229)) | 0)) + (R.vb(28230)) | 0)) + (R.vb(38660)) | 0);
-    if ((R.vb(46463) > 0)) {
+    if ((R.vb(46463) > 1)) {
       int0 = ((int0) + (1) | 0);
     }
     int0 = ((((((((((((((((((int0) + (R.min(R.vb(45999), 1)) | 0)) + (R.vb(47423)) | 0)) + (R.vb(47424)) | 0)) + (R.vb(46000)) | 0)) + (R.vb(46001)) | 0)) + (R.vb(46002)) | 0)) + (R.vb(46003)) | 0)) + (R.min(R.vb(46004), 1)) | 0)) + (R.vb(55525)) | 0);
@@ -872,10 +865,7 @@
     if ((R.vb(28225) > 0)) {
       int0 = ((int0) + (1) | 0);
     }
-    if ((R.vb(43690) >= 0)) {
-      int0 = ((int0) + (1) | 0);
-    }
-    if (R.eq(int0, ((76) - (3) | 0))) {
+    if (R.eq(int0, ((77) - (3) | 0))) {
       return 1;
     }
     return 0;
@@ -933,6 +923,196 @@
       return 7;
     }
     return 9;
+  };
+  V[1918] = { vb: [], vp: [], vc: [], calls: [13258] };
+  S[1918] = function (int0, int1, int2, int3, int4) {
+    var int5 = R.ifNoop(int1);
+    if ((int4 > int3)) {
+      var int4 = R.call(13258, [1, R.structParam(int0, 4205), int1, int2, int4]);
+    }
+    return [int4, int5];
+  };
+  V[1919] = { vb: [], vp: [], vc: [], calls: [] };
+  S[1919] = function (int0, int1, int2, int3, int4, int5) {
+    if (((int0 > int3) && R.eq(int1, ((int0) + (1) | 0)))) {
+      if (R.eq(R.ifNone(int5, int0), 1)) {
+        R.ifNoop();
+      }
+      R.ifNoop(R.ifNoop(int4), int2, 0, 0, int4);
+      return int0;
+    }
+    return int1;
+  };
+  V[1922] = { vb: [], vp: [], vc: [], calls: [1924, 7239, 13378] };
+  S[1922] = function (int0, int1) {
+    var int2 = 0;
+    var int3 = 0;
+    var int4 = 0;
+    var int5 = 0;
+    var int6 = R.itemParam(int0, 5716);
+    var int7 = R.max(4, R.itemParam(int0, 14));
+    var int8 = 0;
+    if (((R.itemWearpos(int0) > 0) && (R.itemWearpos2(int0) > 0))) {
+      int8 = 1;
+    }
+    switch (R.key(int1)) {
+      case 3:
+      {
+        int2 = R.itemParam(int0, 965);
+        int4 = R.itemParam(int0, 3);
+        break;
+      }
+      case 10:
+      {
+        int2 = R.itemParam(int0, 965);
+        break;
+      }
+      case 2:
+      {
+        int2 = R.itemParam(int0, 643);
+        int4 = R.itemParam(int0, 4);
+        if (R.eq(R.itemParam(int0, 2832), 1)) {
+          int8 = 0;
+        }
+        break;
+      }
+      case 4:
+      {
+        int2 = R.itemParam(int0, 643);
+        if (((int2 > 0) && R.eq(R.enumHas(0, 7443, int2), 1))) {
+          int5 = R.max(5, R.enumReverse(0, 0, 7443, int2, 0));
+        }
+        if ((R.eq(R.itemCategory(int0), 62) || R.eq(R.itemCategory(int0), 63))) {
+          int2 = R.scale(int2, 100, 150);
+        }
+        break;
+      }
+      case 1:
+      {
+        int2 = R.itemParam(int0, 641);
+        int4 = R.itemParam(int0, 3267);
+        break;
+      }
+      case 11:
+      {
+        int2 = R.itemParam(int0, 8881);
+        int4 = R.itemParam(int0, 8879);
+        break;
+      }
+      default:
+      {
+        return [0, 0];
+      }
+    }
+    if (R.eq(R.call(7239, [int1]), 1)) {
+      if ((int4 > 0)) {
+        int5 = R.enumValue(0, 0, 7338, int4);
+      }
+      if ((int6 > 0)) {
+        int5 = int6;
+      }
+      if (R.eq(int1, 3)) {
+        if ((int5 <= 0)) {
+          return [0, 0];
+        }
+        int2 = ((int2) + (R.enumValue(0, 0, 7443, int5)) | 0);
+        if (R.eq(int8, 1)) {
+          int2 = R.scale(int2, 100, 150);
+        }
+      } else {
+        [int2, int5] = R.call(1924, [int0, int1, int2, int5, int7, int8]);
+      }
+      if ((int5 > 0)) {
+        int3 = R.call(13378, [int0, int5]);
+        if (((R.eq(R.itemWearpos(int0), 5) && R.eq(R.itemParam(int0, 5416), 1)) && (R.eq(int1, 3) || R.eq(int1, 2)))) {
+          int2 = ((int2) - (R.enumValue(0, 0, 7443, int5)) | 0);
+          int5 = R.idiv(int5, 2);
+          int2 = ((int2) + (R.enumValue(0, 0, 7443, int5)) | 0);
+        }
+        if ((!R.eq(int3, 0))) {
+          int5 = R.idiv(((R.enumValue(0, 0, 7443, int5)) + (int3) | 0), 96);
+          if (R.eq(int8, 1)) {
+            int3 = R.scale(int3, 100, 150);
+          }
+          int2 = ((int2) + (int3) | 0);
+        }
+      }
+    }
+    if (R.eq(R.itemWearpos(int0), 5)) {
+      int2 = R.idiv(int2, 2);
+    }
+    return [int2, int5];
+  };
+  V[1924] = { vb: [], vp: [], vc: [], calls: [] };
+  S[1924] = function (int0, int1, int2, int3, int4, int5) {
+    if (((int2 <= 0) && (!R.eq(int1, 2)))) {
+      return [0, 0];
+    }
+    var int6 = 2650;
+    var int7 = Math.imul(96, 100);
+    var int8 = ((int4) - (4) | 0);
+    var int9 = int3;
+    var int10 = 0;
+    var int11 = 0;
+    var int12 = R.itemParam(int0, 5716);
+    var int13 = 0;
+    var int14 = 0;
+    if (R.eq(int5, 1)) {
+      int6 = 3975;
+      int7 = Math.imul(144, 100);
+      if (((R.eq(int1, 2) && (!R.eq(R.itemParam(int0, 5665), 1))) && (!R.eq(R.itemParam(int0, 686), 14940)))) {
+        int7 = Math.imul(48, 100);
+      }
+    }
+    int7 = ((int7) + (Math.imul(int8, int6)) | 0);
+    int10 = R.idiv(((Math.imul(int2, 100)) + (R.idiv(int7, 2)) | 0), int7);
+    int11 = R.scale(int7, 100, int10);
+    if ((int12 > 0)) {
+      int9 = int12;
+    } else {
+      if ((((int10 > 0) && (int2 >= int11)) && (int2 <= ((int11) + (1) | 0)))) {
+        int9 = int10;
+      }
+    }
+    if (R.eq(int1, 2)) {
+      if ((int9 <= 0)) {
+        return [0, 0];
+      }
+      int14 = R.enumValue(0, 0, 7443, int9);
+      if (R.eq(int5, 1)) {
+        int14 = R.scale(int14, 100, 150);
+      }
+      return [int14, int9];
+    }
+    int13 = R.scale(Math.imul(int8, Math.imul(int6, int9)), 100, 1);
+    int14 = R.max(0, ((int2) - (int13) | 0));
+    if (R.eq(int5, 1)) {
+      int14 = R.scale(int14, 15, 10);
+      int14 = R.idiv(int14, 10);
+      int14 = Math.imul(R.scale(int14, 100, 150), 10);
+    }
+    return [int14, int9];
+  };
+  V[1925] = { vb: [], vp: [], vc: [], calls: [1926] };
+  S[1925] = function (int0) {
+    var string0 = "";
+    string0 = R.call(1926, [R.itemParam(int0, 749), R.itemParam(int0, 750), string0]);
+    string0 = R.call(1926, [R.itemParam(int0, 751), R.itemParam(int0, 752), string0]);
+    string0 = R.call(1926, [R.itemParam(int0, 753), R.itemParam(int0, 754), string0]);
+    string0 = R.call(1926, [R.itemParam(int0, 755), R.itemParam(int0, 756), string0]);
+    string0 = R.call(1926, [R.itemParam(int0, 757), R.itemParam(int0, 758), string0]);
+    string0 = R.call(1926, [R.itemParam(int0, 759), R.itemParam(int0, 760), string0]);
+    return string0;
+  };
+  V[1926] = { vb: [], vp: [], vc: [], calls: [] };
+  S[1926] = function (int0, int1, string0) {
+    if ((R.eq(int0, (-1 | 0)) || (int1 <= 0))) {
+      return string0;
+    }
+    if ((!R.eq(R.strcmp(string0, ""), 0))) {
+      var string0 = `${R.s(string0)}, `;
+    }
+    return `${R.s(string0)}${R.s(R.str(int1, 10))}<nbsp>${R.s(R.enumValue(17, 36, 680, int0))}`;
   };
   V[2109] = { vb: [], vp: [], vc: [], calls: [] };
   S[2109] = function (int0, int1) {
@@ -1375,104 +1555,87 @@
   };
   V[2579] = { vb: [], vp: [], vc: [], calls: [7235, 7960, 14090] };
   S[2579] = function (int0, int1, int2, int3, int4, int5) {
-    var int6 = 0;
-    int6 = R.call(7960, [int0, 14]);
-    var int7 = R.itemParam(int0, 7796);
+    var int6 = R.itemParam(int0, 7796);
+    var int7 = 0;
     var int8 = 0;
     var int9 = 0;
     var int10 = 0;
-    var int11 = 0;
-    if ((!R.eq(int7, (-1 | 0)))) {
-      int8 = R.dbField(int7, 147472, 0);
-      int9 = ((int8) + (R.dbField(int7, 147488, 0)) | 0);
-      int10 = R.dbField(int7, 147456, 0);
-      int11 = R.itemParam(int0, 7804);
-      if ((int11 > 0)) {
-        int8 = ((int8) + (int11) | 0);
-        int9 = ((int9) + (int11) | 0);
+    if ((!R.eq(int6, (-1 | 0)))) {
+      int7 = R.dbField(int6, 147472, 0);
+      int8 = ((int7) + (R.dbField(int6, 147488, 0)) | 0);
+      int9 = R.dbField(int6, 147456, 0);
+      int10 = R.itemParam(int0, 7804);
+      if ((int10 > 0)) {
+        int7 = ((int7) + (int10) | 0);
+        int8 = ((int8) + (int10) | 0);
       }
     }
-    var int12 = R.call(14090, [1265]);
-    var int13 = R.invObj(94, 3);
-    if ((((!R.eq(int13, (-1 | 0))) && (!R.eq(int12, (-1 | 0)))) && (R.call(7960, [int13, 14]) > R.call(7960, [int12, 14])))) {
-      int12 = int13;
+    var int11 = R.call(14090, [1265]);
+    var int12 = R.invObj(94, 3);
+    if ((((!R.eq(int12, (-1 | 0))) && (!R.eq(int11, (-1 | 0)))) && (R.call(7960, [int12, 14]) > R.call(7960, [int11, 14])))) {
+      int11 = int12;
     }
-    var int14 = R.call(7960, [int12, 14]);
+    var int13 = 0;
+    var int14 = 0;
     var int15 = 0;
     var int16 = 0;
-    var int17 = 0;
-    var int18 = 0;
-    if (((!R.eq(int12, (-1 | 0))) && (!R.eq(R.itemParam(int12, 7796), (-1 | 0))))) {
-      int15 = R.dbField(R.itemParam(int12, 7796), 147472, 0);
-      int16 = ((int15) + (R.dbField(R.itemParam(int12, 7796), 147488, 0)) | 0);
-      int17 = R.dbField(R.itemParam(int12, 7796), 147456, 0);
-      int18 = R.itemParam(int12, 7804);
-      if ((int18 > 0)) {
-        int15 = ((int15) + (int18) | 0);
-        int16 = ((int16) + (int18) | 0);
+    if (((!R.eq(int11, (-1 | 0))) && (!R.eq(R.itemParam(int11, 7796), (-1 | 0))))) {
+      int13 = R.dbField(R.itemParam(int11, 7796), 147472, 0);
+      int14 = ((int13) + (R.dbField(R.itemParam(int11, 7796), 147488, 0)) | 0);
+      int15 = R.dbField(R.itemParam(int11, 7796), 147456, 0);
+      int16 = R.itemParam(int11, 7804);
+      if ((int16 > 0)) {
+        int13 = ((int13) + (int16) | 0);
+        int14 = ((int14) + (int16) | 0);
       }
     }
     var string0 = "";
-    if (R.eq(int12, (-1 | 0))) {
-      string0 = "<col=00ff00>";
-    } else {
-      if ((int6 > int14)) {
-        string0 = "<col=00ff00>";
-      } else {
-        if ((int6 < int14)) {
-          string0 = "<col=ff0000>";
-        } else {
-          string0 = R.colTag(int1);
-        }
-      }
-    }
-    var int5 = R.call(7235, [int2, int3, int4, int5, `Level : ${R.s(string0)}${R.s(R.str(int6, 10))}</col>`, ""]);
     var string1 = "";
-    if ((!R.eq(int7, (-1 | 0)))) {
-      string1 = "Mining damage : ";
-      if (R.eq(int12, (-1 | 0))) {
+    if ((!R.eq(int6, (-1 | 0)))) {
+      string1 = "Mining damage: ";
+      if (R.eq(int11, (-1 | 0))) {
         string0 = "<col=00ff00>";
       } else {
-        if ((int8 > int15)) {
+        if ((int7 > int13)) {
           string0 = "<col=00ff00>";
         } else {
-          if ((int8 < int15)) {
+          if ((int7 < int13)) {
             string0 = "<col=ff0000>";
           } else {
             string0 = R.colTag(int1);
           }
         }
       }
-      string1 = R.cat(string1, `${R.s(string0)}${R.s(R.str(int8, 10))}</col> - `);
-      if (R.eq(int12, (-1 | 0))) {
+      string1 = R.cat(string1, `${R.s(string0)}${R.s(R.str(int7, 10))}</col> - `);
+      if (R.eq(int11, (-1 | 0))) {
         string0 = "<col=00ff00>";
       } else {
-        if ((int9 > int16)) {
+        if ((int8 > int14)) {
           string0 = "<col=00ff00>";
         } else {
-          if ((int9 < int16)) {
+          if ((int8 < int14)) {
             string0 = "<col=ff0000>";
           } else {
             string0 = R.colTag(int1);
           }
         }
       }
-      string1 = R.cat(string1, `${R.s(string0)}${R.s(R.str(int9, 10))}</col>`);
-      int5 = R.call(7235, [int2, int3, int4, int5, string1, ""]);
-      if (R.eq(int12, (-1 | 0))) {
+      string1 = R.cat(string1, `${R.s(string0)}${R.s(R.str(int8, 10))}</col>`);
+      var int5 = R.call(7235, [int2, int3, int4, int5, string1, ""]);
+      if (R.eq(int11, (-1 | 0))) {
         string0 = "<col=00ff00>";
       } else {
-        if ((int10 > int17)) {
+        if ((int9 > int15)) {
           string0 = "<col=00ff00>";
         } else {
-          if ((int10 < int17)) {
+          if ((int9 < int15)) {
             string0 = "<col=ff0000>";
           } else {
             string0 = R.colTag(int1);
           }
         }
       }
-      int5 = R.call(7235, [int2, int3, int4, int5, `Rock penetration : ${R.s(string0)}${R.s(R.str(int10, 10))}</col>`, ""]);
+      int5 = R.call(7235, [int2, int3, int4, int5, `Rock penetration: ${R.s(string0)}${R.s(R.str(int9, 10))}</col>`, ""]);
     }
     return int5;
   };
@@ -1704,7 +1867,7 @@
     var int2 = R.scale(((int0) + (int1) | 0), 1000, R.call(21120, []));
     return R.call(16860, [R.max(1, int2)]);
   };
-  V[3111] = { vb: [21682, 30332, 30338, 30340, 30341, 30354, 30359, 30360, 30361, 30362, 30980, 30982, 30983, 33705, 39926, 44244, 44245, 55115, 58286, 58288], vp: [12289], vc: [], calls: [891, 3726, 6592, 7653, 9681, 9715, 10238, 11772, 12202, 12544, 12602, 13065, 13107, 13240, 13789, 14945, 14975, 15077, 15732, 15738, 15973, 16255, 16279, 16841, 17141, 17444, 17452, 17697, 17700, 17708, 17710, 17723, 17728, 17729, 17730, 17731, 18295, 18552, 18553, 18555, 18557, 18566, 18569, 18585, 18586, 18587, 18588, 18589, 18590, 18591, 18592, 18593, 18594, 18595, 18596, 18597, 18598, 18599, 18600, 18601, 18602, 18603, 18604, 18605, 18606, 18607, 18608, 18609, 18610, 18611, 18612, 18613, 18614, 18615, 18616, 18617, 18618, 18619, 18620, 18621, 18622, 18623, 18625, 18626, 18627, 18628, 18629, 18630, 18631, 18632, 18633, 18634, 18635, 18636, 18637, 18638, 18639, 18640, 18641, 18642, 18643, 18644, 18645, 18647, 18648, 18649, 18650, 18651, 18652, 18653, 18654, 18655, 18656, 18657, 18658, 18659, 18660, 18661, 18662, 18663, 18664, 18665, 18666, 18667, 18668, 18669, 18670, 18671, 18672, 18673, 18674, 18675, 18676, 18677, 18678, 18680, 18681, 18682, 18683, 18684, 18685, 18686, 18687, 18688, 18689, 18690, 18691, 18692, 18693, 18694, 18697, 19866, 19868, 19869, 20066, 20085, 20096, 20674, 20675, 20676, 20977, 21113, 21114, 21115, 21116, 21117, 21128] };
+  V[3111] = { vb: [21682, 30332, 30338, 30340, 30341, 30354, 30359, 30360, 30361, 30362, 30980, 30982, 30983, 33705, 39926, 44244, 44245, 55115, 58286, 58288], vp: [12289], vc: [], calls: [891, 3726, 6592, 7653, 9681, 9715, 10238, 11772, 12202, 12544, 12602, 13065, 13107, 13240, 13789, 14945, 14975, 15077, 15732, 15738, 15973, 16255, 16279, 16841, 17141, 17444, 17452, 17697, 17700, 17708, 17710, 17723, 17728, 17729, 17730, 17731, 18295, 18552, 18553, 18555, 18557, 18566, 18569, 18585, 18586, 18588, 18589, 18590, 18592, 18593, 18594, 18595, 18596, 18597, 18598, 18599, 18600, 18601, 18602, 18603, 18604, 18605, 18606, 18607, 18608, 18609, 18610, 18611, 18612, 18613, 18614, 18615, 18616, 18617, 18618, 18619, 18620, 18621, 18622, 18623, 18625, 18626, 18627, 18628, 18629, 18630, 18631, 18632, 18633, 18634, 18635, 18636, 18637, 18638, 18639, 18640, 18641, 18642, 18643, 18644, 18645, 18647, 18648, 18649, 18650, 18651, 18652, 18653, 18654, 18655, 18656, 18657, 18658, 18659, 18660, 18661, 18662, 18663, 18664, 18665, 18666, 18667, 18668, 18669, 18670, 18671, 18672, 18673, 18674, 18675, 18676, 18677, 18678, 18680, 18681, 18682, 18683, 18684, 18685, 18686, 18687, 18688, 18689, 18690, 18691, 18692, 18693, 18694, 18697, 19866, 19868, 19869, 20066, 20085, 20096, 20674, 20675, 20676, 20977, 21113, 21114, 21115, 21116, 21117, 21128] };
   S[3111] = function (int0, int1, int2, string0) {
     switch (R.key(int0)) {
       case 14719:
@@ -2346,11 +2509,6 @@
         string0 = R.call(17729, [int0]);
         break;
       }
-      case 14690:
-      {
-        string0 = R.call(18587, [int0, int1, string0]);
-        break;
-      }
       case 14691:
       {
         string0 = R.call(18588, [int0, int1, string0]);
@@ -2364,11 +2522,6 @@
       case 24188:
       {
         string0 = R.call(18590, [int0, int1, string0]);
-        break;
-      }
-      case 24189:
-      {
-        string0 = R.call(18591, [int0, int1, string0]);
         break;
       }
       case 28179:
@@ -4362,7 +4515,7 @@
     }
     return int1;
   };
-  V[5828] = { vb: [1899, 13266, 15705, 15960, 17234, 18238, 18242, 18246, 18250, 18254, 18611, 18615, 18619, 18623, 18627, 21930, 21934, 21938, 21942, 21946, 21950, 21951, 22901, 22902, 26736, 26740, 26744, 27168, 27394, 28861, 28865, 28869, 28873, 28874, 28875, 28876, 28877, 28878, 28879, 30604, 35985, 37578, 37579, 37583, 37584, 39465, 39466, 39467, 39468, 39469, 39470, 42023, 42160, 42534, 45288, 45291, 49361, 49710, 49720, 49721, 49722, 51808, 51871, 54795, 54893, 54894, 54895, 54896, 54897, 54898, 54899, 54900, 54901, 54902, 54903, 54904, 55172, 55320, 56949, 57039, 58116, 58117, 60144, 61611, 62039, 62056], vp: [183, 185, 2236, 3079, 3216, 3217, 3218, 3219, 7253, 11842, 13505], vc: [1533, 2239, 4645, 5121, 5122, 6492], calls: [519, 670, 734, 999, 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1569, 1764, 2109, 2258, 2475, 2547, 2579, 3354, 3381, 3862, 3956, 4000, 4034, 4148, 4229, 4583, 4705, 4744, 5521, 5729, 6345, 6554, 7235, 7236, 7237, 7239, 7241, 7244, 7245, 7246, 7653, 8002, 8240, 8755, 9716, 10005, 10081, 10184, 10290, 10495, 10761, 11942, 12070, 12071, 12074, 12080, 12197, 12422, 12477, 12676, 13258, 13424, 13776, 13825, 14608, 14793, 15086, 15097, 15935, 16823, 17012, 17172, 17461, 17467, 17493, 17662, 17663, 18556, 18986, 19653, 19680, 20005, 20006, 20152, 20487, 20988, 21028, 21105] };
+  V[5828] = { vb: [1899, 13266, 15705, 15960, 17234, 18238, 18242, 18246, 18250, 18254, 18611, 18615, 18619, 18623, 18627, 21930, 21934, 21938, 21942, 21946, 21950, 21951, 22901, 22902, 26736, 26740, 26744, 27168, 28861, 28865, 28869, 28873, 28874, 28875, 28876, 28877, 28878, 28879, 30604, 35985, 37578, 37579, 37583, 37584, 39465, 39466, 39467, 39468, 39469, 39470, 42023, 42160, 42534, 49361, 49710, 49720, 49721, 49722, 51808, 51871, 54795, 54893, 54894, 54895, 54896, 54897, 54898, 54899, 54900, 54901, 54902, 54903, 54904, 55172, 55320, 56949, 57039, 58116, 58117, 60144, 61611, 62039, 62056], vp: [183, 185, 2236, 3079, 3216, 3217, 3218, 3219, 7253, 11842, 13505], vc: [1533, 2239, 4645, 5121, 5122, 6492], calls: [519, 670, 734, 999, 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1569, 1764, 1918, 1919, 1922, 1925, 2109, 2258, 2475, 2547, 2579, 3354, 3381, 3862, 3956, 4000, 4034, 4148, 4229, 4583, 4705, 4744, 5521, 5729, 6345, 6554, 7235, 7236, 7237, 7239, 7241, 7244, 7245, 7246, 7653, 8002, 8240, 8755, 9716, 10005, 10081, 10184, 10290, 10495, 10761, 11942, 12070, 12071, 12074, 12080, 12197, 12422, 12477, 12676, 13424, 13776, 13825, 14608, 14793, 15086, 15097, 15935, 16823, 17012, 17172, 17461, 17467, 17493, 17662, 17663, 18556, 19653, 19680, 20005, 20006, 20152, 20487, 20988, 21028, 21105] };
   S[5828] = function (int0, int1, int2, int3, int4, int5, int6, string0) {
     var int7 = 16777215;
     var string1 = "";
@@ -4394,6 +4547,7 @@
     var int10 = 0;
     var int11 = 0;
     var int12 = 0;
+    var string8 = "";
     var int13 = 0;
     var int14 = 0;
     var int15 = 0;
@@ -4418,37 +4572,43 @@
     var int34 = 0;
     var int35 = 0;
     var int36 = 0;
-    var int37 = (-1 | 0);
+    var int37 = 0;
     var int38 = (-1 | 0);
-    var int39 = 0;
-    var string8 = "0";
-    var int40 = (-1 | 0);
-    var string9 = "";
+    var int39 = (-1 | 0);
+    var int40 = 0;
+    var string9 = "0";
+    var int41 = (-1 | 0);
     var string10 = "";
     var string11 = "";
     var string12 = "";
-    var int41 = (-1 | 0);
-    var int42 = 0;
+    var string13 = "";
+    var int42 = (-1 | 0);
     var int43 = 0;
-    if (R.eq(R.itemParam(int0, 3793), 1)) {
-      string11 = "When repaired: ";
-    }
-    int34 = R.itemParam(int0, 963);
-    R.ifClear(int4);
     var int44 = 0;
-    var int45 = (-1 | 0);
+    if (R.eq(R.itemParam(int0, 3793), 1)) {
+      string12 = "When repaired: ";
+    }
+    int35 = R.itemParam(int0, 963);
+    R.ifClear(int4);
+    var int45 = 0;
+    var int46 = (-1 | 0);
+    var int47 = 0;
+    var int48 = 0;
     if ((((!R.eq(int0, (-1 | 0))) && (!R.eq(int1, (-1 | 0)))) && (R.len(string0) > 0))) {
-      int44 = R.call(7235, [int1, int3, int4, int44, string0, string7]);
-      if ((R.eq(int3, 96797571) && R.eq(int4, 96797574))) {
-        int44 = R.call(20487, [int3, int4, int44]);
-        int45 = int44;
+      int45 = R.call(7235, [int1, int3, int4, int45, string0, string7]);
+      if ((R.eq(int3, 96797604) && R.eq(int4, 96797607))) {
+        int45 = R.call(20487, [int3, int4, int45]);
+        int46 = int45;
       }
+    }
+    if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+      int46 = int45;
     }
     if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
       varclient_2239 = R.invObj(94, R.itemWearpos(int0));
       int8 = R.call(7241, [int0]);
       int9 = R.call(17172, [int0, int8]);
-      int18 = R.call(7245, [int0, int8]);
+      int19 = R.call(7245, [int0, int8]);
       if ((R.itemParam(int0, 2853) > 0)) {
         int10 = R.itemParam(int0, 2853);
       } else {
@@ -4456,111 +4616,63 @@
           int10 = R.structParam(R.itemParam(int0, 686), 2853);
         }
       }
-      int11 = R.call(13825, [int0, int8]);
-      int12 = R.call(7244, [int0]);
-      int14 = R.itemParam(int0, 2870);
-      int15 = R.call(17467, [int0]);
-      int17 = R.itemParam(int0, 2946);
-      int16 = R.call(19653, [int0]);
-      int35 = R.itemParam(int0, 13);
+      [int11, int12] = R.call(1922, [int0, int8]);
+      int13 = R.call(7244, [int0]);
+      int15 = R.itemParam(int0, 2870);
+      int16 = R.call(17467, [int0]);
+      int18 = R.itemParam(int0, 2946);
+      int17 = R.call(19653, [int0]);
+      int36 = R.itemParam(int0, 13);
       if (R.eq(int11, 0)) {
-        int19 = R.call(10005, [int0, 1]);
-        int20 = R.call(10005, [int0, 2]);
-        int21 = R.call(10005, [int0, 3]);
-        int22 = R.call(10005, [int0, 7]);
+        int20 = R.call(10005, [int0, 1]);
+        int21 = R.call(10005, [int0, 2]);
+        int22 = R.call(10005, [int0, 3]);
+        int23 = R.call(10005, [int0, 7]);
       }
-      int23 = R.call(7241, [R.vc(2239)]);
+      int24 = R.call(7241, [R.vc(2239)]);
       if ((R.itemParam(R.vc(2239), 2853) > 0)) {
-        int24 = R.itemParam(R.vc(2239), 2853);
+        int25 = R.itemParam(R.vc(2239), 2853);
       } else {
         if ((!R.eq(R.itemParam(R.vc(2239), 686), (-1 | 0)))) {
-          int24 = R.structParam(R.itemParam(R.vc(2239), 686), 2853);
+          int25 = R.structParam(R.itemParam(R.vc(2239), 686), 2853);
         }
       }
-      int25 = R.call(13825, [R.vc(2239), int23]);
-      int26 = R.itemParam(R.vc(2239), 2870);
-      int27 = R.call(17467, [R.vc(2239)]);
-      int29 = R.itemParam(R.vc(2239), 2946);
-      int28 = R.call(19653, [R.vc(2239)]);
-      int36 = R.itemParam(R.vc(2239), 13);
-      if (R.eq(int25, 0)) {
-        int30 = R.call(10005, [R.vc(2239), 1]);
-        int31 = R.call(10005, [R.vc(2239), 2]);
-        int32 = R.call(10005, [R.vc(2239), 3]);
-        int33 = R.call(10005, [R.vc(2239), 7]);
+      int26 = R.call(13825, [R.vc(2239), int24]);
+      int27 = R.itemParam(R.vc(2239), 2870);
+      int28 = R.call(17467, [R.vc(2239)]);
+      int30 = R.itemParam(R.vc(2239), 2946);
+      int29 = R.call(19653, [R.vc(2239)]);
+      int37 = R.itemParam(R.vc(2239), 13);
+      if (R.eq(int26, 0)) {
+        int31 = R.call(10005, [R.vc(2239), 1]);
+        int32 = R.call(10005, [R.vc(2239), 2]);
+        int33 = R.call(10005, [R.vc(2239), 3]);
+        int34 = R.call(10005, [R.vc(2239), 7]);
       }
-      if (((int11 > 0) || (((int25 > 0) && (!R.eq(R.itemWearpos(R.vc(2239)), 5))) && (!R.eq(R.itemWearpos(R.vc(2239)), 3))))) {
+      if ((int8 > 0)) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
-            if ((int11 > int25)) {
-              string7 = "<col=00ff00>";
-            } else {
-              if ((int11 < int25)) {
-                string7 = "<col=ff0000>";
-              } else {
-                string7 = string4;
-              }
-            }
+            string7 = string4;
           }
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string3)}Damage:</col> ${R.s(string7)}${R.s(R.call(7653, [int11, 1, 0, 0, 1]))}</col>`, string7]);
-      }
-      if (((!R.eq(R.itemWearpos(int0), 5)) && (int12 > 0))) {
-        if (R.eq(R.vc(2239), (-1 | 0))) {
-          string7 = "<col=00ff00>";
+        if ((!R.eq(int9, 0))) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Type: ${R.s(string7)}${R.s(R.enumValue(0, 36, 6742, int8))} (${R.s(R.enumValue(0, 36, 16975, int9))})</col>`, string3]);
         } else {
-          if ((!R.eq(int8, int23))) {
-            string7 = "<col=00ffff>";
-          } else {
-            if ((int12 > R.call(7244, [R.vc(2239)]))) {
-              string7 = "<col=00ff00>";
-            } else {
-              if ((int12 < R.call(7244, [R.vc(2239)]))) {
-                string7 = "<col=ff0000>";
-              } else {
-                string7 = string4;
-              }
-            }
-          }
+          int45 = R.call(7237, [int8, 6742, int7, int2, int3, int4, int45, "Type", string7]);
         }
-        if ((!R.eq(R.enumValue(0, 0, 7338, int12), int18))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Accuracy: ${R.s(string7)}${R.s(R.strLoc(int12, 1))} (Tier ${R.s(R.str(R.enumValue(0, 0, 7338, int12), 10))})</col> `, string3]);
-        } else {
-          int44 = R.call(7236, [int12, int7, int2, int3, int4, int44, "Accuracy", string7]);
-        }
-      }
-      if ((int13 > 0)) {
-        if (R.eq(R.vc(2239), (-1 | 0))) {
-          string7 = "<col=00ff00>";
-        } else {
-          if ((!R.eq(int8, int23))) {
-            string7 = "<col=00ffff>";
-          } else {
-            if ((int13 > 0)) {
-              string7 = "<col=00ff00>";
-            } else {
-              if ((int13 < 0)) {
-                string7 = "<col=ff0000>";
-              } else {
-                string7 = string4;
-              }
-            }
-          }
-        }
-        int44 = R.call(7236, [int13, int7, int2, int3, int4, int44, "Skill Bonus", string7]);
       }
       if ((int10 > 0)) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
-            if ((!R.eq(int10, int24))) {
+            if ((!R.eq(int10, int25))) {
               string7 = "<col=00ffff>";
             } else {
               string7 = string4;
@@ -4569,25 +4681,38 @@
         }
         if (R.eq(int8, 2)) {
           if ((!R.eq(R.itemParam(R.vc(2239), 21), 106))) {
-            int44 = R.call(7237, [int10, 6744, int7, int2, int3, int4, int44, "Ammo", string7]);
+            int45 = R.call(7237, [int10, 6744, int7, int2, int3, int4, int45, "Ammo", string7]);
           }
         } else {
           if (R.eq(int8, 1)) {
-            int44 = R.call(7237, [int10, 6744, int7, int2, int3, int4, int44, "Style", string7]);
+            int45 = R.call(7237, [int10, 6744, int7, int2, int3, int4, int45, "Style", string7]);
           }
         }
       }
-      if ((int14 > 0)) {
+      if (R.eq(R.itemParam(int0, 2832), 1)) {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Shield", string3]);
+      }
+      if (R.eq(R.itemParam(int0, 5416), 1)) {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Acts as a shield", string3]);
+      }
+      if (R.eq(R.itemParam(int0, 8899), 1)) {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Underworld Conduit", string3]);
+      } else {
+        if (R.eq(R.itemParam(int0, 8571), 1)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, "Underworld Connection", string3]);
+        }
+      }
+      if (((int11 > 0) || (((int26 > 0) && (!R.eq(R.itemWearpos(R.vc(2239)), 5))) && (!R.eq(R.itemWearpos(R.vc(2239)), 3))))) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
-            if ((int14 > int26)) {
+            if ((int11 > int26)) {
               string7 = "<col=00ff00>";
             } else {
-              if ((int14 < int26)) {
+              if ((int11 < int26)) {
                 string7 = "<col=ff0000>";
               } else {
                 string7 = string4;
@@ -4595,18 +4720,51 @@
             }
           }
         }
-        int41 = R.enumValue(0, 26, 8289, R.itemWearpos(int0));
-        if (((((int18 > 1) && (!R.eq(int41, (-1 | 0)))) && (!R.eq(R.enumValue(0, 0, int41, int18), int14))) && R.eq(R.enumHas(0, int41, int14), 1))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Armour: ${R.s(string7)}${R.s(R.strLoc(R.max(1, R.idiv(int14, 10)), 1))} (Tier ${R.s(R.str(R.enumReverse(0, 0, int41, int14, 0), 10))})</col>`, string3]);
+        if ((R.eq(int8, 4) && (int12 > 0))) {
+          string8 = ` (Tier ${R.s(R.str(int12, 10))})`;
         } else {
-          int44 = R.call(7236, [R.max(1, R.idiv(int14, 10)), int7, int2, int3, int4, int44, "Armour", string7]);
+          if ((R.eq(R.call(7239, [int8]), 1) && (int12 > 0))) {
+            string8 = ` (Tier ${R.s(R.str(int12, 10))})`;
+          }
+        }
+        int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string3)}Damage:</col> ${R.s(string7)}${R.s(R.call(7653, [int11, 1, 0, 0, 1]))}${R.s(string8)}</col>`, string7]);
+      }
+      if ((R.eq(int8, 4) && (int11 > 0))) {
+        if ((int12 > 0)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Scales with weapon level, up to Tier ${R.s(R.str(int12, 10))}.`, string3]);
+        } else {
+          int45 = R.call(7235, [int2, int3, int4, int45, "Damage is capped by weapon level.", string3]);
         }
       }
-      if ((!R.eq(int15, 0))) {
+      if (((!R.eq(R.itemWearpos(int0), 5)) && (int13 > 0))) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
+            string7 = "<col=00ffff>";
+          } else {
+            if ((int13 > R.call(7244, [R.vc(2239)]))) {
+              string7 = "<col=00ff00>";
+            } else {
+              if ((int13 < R.call(7244, [R.vc(2239)]))) {
+                string7 = "<col=ff0000>";
+              } else {
+                string7 = string4;
+              }
+            }
+          }
+        }
+        if (R.eq(R.enumHas(0, 7339, int13), 1)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Accuracy: ${R.s(string7)}${R.s(R.strLoc(int13, 1))}</col> `, string3]);
+        } else {
+          int45 = R.call(7236, [int13, int7, int2, int3, int4, int45, "Accuracy", string7]);
+        }
+      }
+      if ((int15 > 0)) {
+        if (R.eq(R.vc(2239), (-1 | 0))) {
+          string7 = "<col=00ff00>";
+        } else {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
             if ((int15 > int27)) {
@@ -4620,19 +4778,77 @@
             }
           }
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `Damage Reduction: ${R.s(string7)}${R.s(R.call(7653, [int15, 1, 1, 1, 1]))}%</col>`, string3]);
+        int42 = R.enumValue(0, 26, 8289, R.itemWearpos(int0));
+        if (((!R.eq(int42, (-1 | 0))) && R.eq(R.enumHas(0, int42, int15), 1))) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Armour: ${R.s(string7)}${R.s(R.strLoc(R.max(1, R.idiv(int15, 10)), 1))}</col>`, string3]);
+        } else {
+          int45 = R.call(7236, [R.max(1, R.idiv(int15, 10)), int7, int2, int3, int4, int45, "Armour", string7]);
+        }
       }
-      if ((int19 > 0)) {
+      if (R.eq(R.call(7239, [int8]), 1)) {
+        int36 = R.max(int36, 1);
+        int37 = R.max(int37, 1);
+        if ((int36 > int37)) {
+          string7 = "<col=00ff00>";
+        } else {
+          if ((int36 < int37)) {
+            string7 = "<col=ff0000>";
+          } else {
+            string7 = string4;
+          }
+        }
+        int45 = R.call(7235, [int2, int3, int4, int45, `Distance: ${R.s(string7)}${R.s(R.str(int36, 10))} ${R.s(R.call(4583, [int36, "Tile", "Tiles"]))}</col>`, string3]);
+      }
+      if ((int17 > 0)) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((int17 > int29)) {
+            string7 = "<col=00ff00>";
+          } else {
+            if ((int17 < int29)) {
+              string7 = "<col=ff0000>";
+            } else {
+              string7 = string4;
+            }
+          }
+        }
+        if (R.eq(R.vb(27168), 1)) {
+          int17 = R.idiv(int17, 10);
+        }
+        int45 = R.call(7236, [int17, int7, int2, int3, int4, int45, "Life Points Bonus", string7]);
+      }
+      if ((!R.eq(int18, 0))) {
+        if (R.eq(R.vc(2239), (-1 | 0))) {
+          if ((int18 > 0)) {
+            string7 = "<col=00ff00>";
+          } else {
+            string7 = "<col=ff0000>";
+          }
+        } else {
+          if ((int18 > int30)) {
+            string7 = "<col=00ff00>";
+          } else {
+            if ((int18 < int30)) {
+              string7 = "<col=ff0000>";
+            } else {
+              string7 = string4;
+            }
+          }
+        }
+        int45 = R.call(7236, [int18, int7, int2, int3, int4, int45, "Prayer Bonus", string7]);
+      }
+      if ((int14 > 0)) {
+        if (R.eq(R.vc(2239), (-1 | 0))) {
+          string7 = "<col=00ff00>";
+        } else {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
-            if ((int19 > int30)) {
+            if ((int14 > 0)) {
               string7 = "<col=00ff00>";
             } else {
-              if ((int19 < int30)) {
+              if ((int14 < 0)) {
                 string7 = "<col=ff0000>";
               } else {
                 string7 = string4;
@@ -4640,13 +4856,33 @@
             }
           }
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `Melee Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int19, 1, 1, 0, 1]))}</col>`, string3]);
+        int45 = R.call(7236, [int14, int7, int2, int3, int4, int45, "Skill Bonus", string7]);
+      }
+      if ((!R.eq(int16, 0))) {
+        if (R.eq(R.vc(2239), (-1 | 0))) {
+          string7 = "<col=00ff00>";
+        } else {
+          if ((!R.eq(int8, int24))) {
+            string7 = "<col=00ffff>";
+          } else {
+            if ((int16 > int28)) {
+              string7 = "<col=00ff00>";
+            } else {
+              if ((int16 < int28)) {
+                string7 = "<col=ff0000>";
+              } else {
+                string7 = string4;
+              }
+            }
+          }
+        }
+        int45 = R.call(7235, [int2, int3, int4, int45, `Damage Reduction: ${R.s(string7)}${R.s(R.call(7653, [int16, 1, 1, 1, 1]))}%</col>`, string3]);
       }
       if ((int20 > 0)) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
             if ((int20 > int31)) {
@@ -4660,13 +4896,13 @@
             }
           }
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `Ranged Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int20, 1, 1, 0, 1]))}</col>`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Melee Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int20, 1, 1, 0, 1]))}</col>`, string3]);
       }
       if ((int21 > 0)) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
             if ((int21 > int32)) {
@@ -4680,13 +4916,13 @@
             }
           }
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `Magic Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int21, 1, 1, 0, 1]))}</col>`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Ranged Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int21, 1, 1, 0, 1]))}</col>`, string3]);
       }
       if ((int22 > 0)) {
         if (R.eq(R.vc(2239), (-1 | 0))) {
           string7 = "<col=00ff00>";
         } else {
-          if ((!R.eq(int8, int23))) {
+          if ((!R.eq(int8, int24))) {
             string7 = "<col=00ffff>";
           } else {
             if ((int22 > int33)) {
@@ -4700,46 +4936,42 @@
             }
           }
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `Necromancy Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int22, 1, 1, 0, 1]))}</col>`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Magic Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int22, 1, 1, 0, 1]))}</col>`, string3]);
       }
-      if (((!R.eq(R.itemWearpos(int0), 5)) && (!R.eq(R.itemWearpos(int0), 3)))) {
-        int19 = R.call(2109, [int0, 1]);
-        int20 = R.call(2109, [int0, 2]);
-        int21 = R.call(2109, [int0, 3]);
-        int22 = R.call(2109, [int0, 7]);
-        int30 = R.call(2109, [R.vc(2239), 1]);
-        int31 = R.call(2109, [R.vc(2239), 2]);
-        int32 = R.call(2109, [R.vc(2239), 3]);
-        int33 = R.call(2109, [R.vc(2239), 7]);
-        if ((int19 > 0)) {
-          if (R.eq(R.vc(2239), (-1 | 0))) {
-            string7 = "<col=00ff00>";
+      if ((int23 > 0)) {
+        if (R.eq(R.vc(2239), (-1 | 0))) {
+          string7 = "<col=00ff00>";
+        } else {
+          if ((!R.eq(int8, int24))) {
+            string7 = "<col=00ffff>";
           } else {
-            if ((!R.eq(int8, int23))) {
-              string7 = "<col=00ffff>";
+            if ((int23 > int34)) {
+              string7 = "<col=00ff00>";
             } else {
-              if ((int19 > int30)) {
-                string7 = "<col=00ff00>";
+              if ((int23 < int34)) {
+                string7 = "<col=ff0000>";
               } else {
-                if ((int19 < int30)) {
-                  string7 = "<col=ff0000>";
-                } else {
-                  string7 = string4;
-                }
+                string7 = string4;
               }
             }
           }
-          if (R.eq(R.vb(27168), 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Melee Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int19, 10))}</col>`, string3]);
-          } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Melee Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int19, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int19, 10), 10))}</col>`, string3]);
-          }
         }
+        int45 = R.call(7235, [int2, int3, int4, int45, `Necromancy Damage Bonus: ${R.s(string7)}${R.s(R.call(7653, [int23, 1, 1, 0, 1]))}</col>`, string3]);
+      }
+      if (((!R.eq(R.itemWearpos(int0), 5)) && (!R.eq(R.itemWearpos(int0), 3)))) {
+        int20 = R.call(2109, [int0, 1]);
+        int21 = R.call(2109, [int0, 2]);
+        int22 = R.call(2109, [int0, 3]);
+        int23 = R.call(2109, [int0, 7]);
+        int31 = R.call(2109, [R.vc(2239), 1]);
+        int32 = R.call(2109, [R.vc(2239), 2]);
+        int33 = R.call(2109, [R.vc(2239), 3]);
+        int34 = R.call(2109, [R.vc(2239), 7]);
         if ((int20 > 0)) {
           if (R.eq(R.vc(2239), (-1 | 0))) {
             string7 = "<col=00ff00>";
           } else {
-            if ((!R.eq(int8, int23))) {
+            if ((!R.eq(int8, int24))) {
               string7 = "<col=00ffff>";
             } else {
               if ((int20 > int31)) {
@@ -4754,16 +4986,16 @@
             }
           }
           if (R.eq(R.vb(27168), 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Ranged Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int20, 10))}</col>`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Melee Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int20, 10))}</col>`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Ranged Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int20, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int20, 10), 10))}</col>`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Melee Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int20, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int20, 10), 10))}</col>`, string3]);
           }
         }
         if ((int21 > 0)) {
           if (R.eq(R.vc(2239), (-1 | 0))) {
             string7 = "<col=00ff00>";
           } else {
-            if ((!R.eq(int8, int23))) {
+            if ((!R.eq(int8, int24))) {
               string7 = "<col=00ffff>";
             } else {
               if ((int21 > int32)) {
@@ -4778,16 +5010,16 @@
             }
           }
           if (R.eq(R.vb(27168), 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Magic Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int21, 10))}</col>`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Ranged Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int21, 10))}</col>`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Magic Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int21, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int21, 10), 10))}</col>`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Ranged Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int21, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int21, 10), 10))}</col>`, string3]);
           }
         }
         if ((int22 > 0)) {
           if (R.eq(R.vc(2239), (-1 | 0))) {
             string7 = "<col=00ff00>";
           } else {
-            if ((!R.eq(int8, int23))) {
+            if ((!R.eq(int8, int24))) {
               string7 = "<col=00ffff>";
             } else {
               if ((int22 > int33)) {
@@ -4802,526 +5034,503 @@
             }
           }
           if (R.eq(R.vb(27168), 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Necromancy Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int22, 10))}</col>`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Magic Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int22, 10))}</col>`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Necromancy Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int22, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int22, 10), 10))}</col>`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Magic Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int22, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int22, 10), 10))}</col>`, string3]);
           }
         }
-      }
-      if ((int16 > 0)) {
-        if (R.eq(R.vc(2239), (-1 | 0))) {
-          string7 = "<col=00ff00>";
-        } else {
-          if ((int16 > int28)) {
+        if ((int23 > 0)) {
+          if (R.eq(R.vc(2239), (-1 | 0))) {
             string7 = "<col=00ff00>";
           } else {
-            if ((int16 < int28)) {
-              string7 = "<col=ff0000>";
+            if ((!R.eq(int8, int24))) {
+              string7 = "<col=00ffff>";
             } else {
-              string7 = string4;
+              if ((int23 > int34)) {
+                string7 = "<col=00ff00>";
+              } else {
+                if ((int23 < int34)) {
+                  string7 = "<col=ff0000>";
+                } else {
+                  string7 = string4;
+                }
+              }
             }
           }
-        }
-        if (R.eq(R.vb(27168), 1)) {
-          int16 = R.idiv(int16, 10);
-        }
-        int44 = R.call(7236, [int16, int7, int2, int3, int4, int44, "Life Points Bonus", string7]);
-      }
-      if ((!R.eq(int17, 0))) {
-        if (R.eq(R.vc(2239), (-1 | 0))) {
-          if ((int17 > 0)) {
-            string7 = "<col=00ff00>";
+          if (R.eq(R.vb(27168), 0)) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `Necromancy Accuracy Bonus: ${R.s(string7)}${R.s(R.str(int23, 10))}</col>`, string3]);
           } else {
-            string7 = "<col=ff0000>";
-          }
-        } else {
-          if ((int17 > int29)) {
-            string7 = "<col=00ff00>";
-          } else {
-            if ((int17 < int29)) {
-              string7 = "<col=ff0000>";
-            } else {
-              string7 = string4;
-            }
+            int45 = R.call(7235, [int2, int3, int4, int45, `Necromancy Accuracy Bonus: ${R.s(string7)}${R.s(R.str(R.idiv(int23, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int23, 10), 10))}</col>`, string3]);
           }
         }
-        int44 = R.call(7236, [int17, int7, int2, int3, int4, int44, "Prayer Bonus", string7]);
-      }
-      if ((int8 > 0)) {
-        if (R.eq(R.vc(2239), (-1 | 0))) {
-          string7 = "<col=00ff00>";
-        } else {
-          if ((!R.eq(int8, int23))) {
-            string7 = "<col=00ffff>";
-          } else {
-            string7 = string4;
-          }
-        }
-        if ((!R.eq(int9, 0))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Type: ${R.s(string7)}${R.s(R.enumValue(0, 36, 6742, int8))} (${R.s(R.enumValue(0, 36, 16975, int9))})</col>`, string3]);
-        } else {
-          int44 = R.call(7237, [int8, 6742, int7, int2, int3, int4, int44, "Type", string7]);
-        }
-      }
-      if (R.eq(R.call(7239, [int8]), 1)) {
-        int35 = R.max(int35, 1);
-        int36 = R.max(int36, 1);
-        if ((int35 > int36)) {
-          string7 = "<col=00ff00>";
-        } else {
-          if ((int35 < int36)) {
-            string7 = "<col=ff0000>";
-          } else {
-            string7 = string4;
-          }
-        }
-        int44 = R.call(7236, [int35, int7, int2, int3, int4, int44, "Range", string7]);
-      }
-      if ((int18 > 0)) {
-        string7 = string4;
-        if (R.eq(R.itemParam(int0, 8563), 1)) {
-          int18 = R.itemParam(int0, 750);
-        }
-        switch (R.key(R.itemCategory(int0))) {
-          case 35:
-          {
-            string12 = "Level";
-            break;
-          }
-          default:
-          {
-            string12 = "Tier";
-            break;
-          }
-        }
-        int44 = R.call(7236, [int18, int7, int2, int3, int4, int44, string12, string7]);
       }
       if (((!R.eq(R.vc(5121), (-1 | 0))) && (!R.eq(R.vc(5122), (-1 | 0))))) {
         if ((R.eq(R.call(20988, []), 1) && R.eq(R.call(7239, [int8]), 1))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `<sprite=20806> Genesis Essence: Tier ${R.s(R.str(120, 10))} damage and accuracy.`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `<sprite=20806> Genesis Essence: Tier ${R.s(R.str(120, 10))} damage and accuracy.`, string3]);
         } else {
-          int42 = R.call(11942, [int0]);
-          if ((int42 > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<sprite=30343> Innate Mastery: +${R.s(R.str(Math.imul(5, int42), 10))} damage and accuracy tiers`, string3]);
+          int43 = R.call(11942, [int0]);
+          if ((int43 > 0)) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `<sprite=30343> Innate Mastery: Tier ${R.s(R.str(int12, 10))}`, string3]);
           }
         }
       }
-      if (R.eq(R.itemParam(int0, 2832), 1)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, "Shield", string3]);
-      }
-      if (R.eq(R.itemParam(int0, 5416), 1)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, "Acts as a shield", string3]);
-      }
-      if (R.eq(R.itemParam(int0, 8899), 1)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, "Underworld Conduit", string3]);
-      } else {
-        if (R.eq(R.itemParam(int0, 8571), 1)) {
-          int44 = R.call(7235, [int2, int3, int4, int44, "Underworld Connection", string3]);
+      if (((!R.eq(R.vc(5121), (-1 | 0))) && (R.vc(5122) >= 0))) {
+        if (((!R.eq(R.itemParam(int0, 7796), (-1 | 0))) || (R.eq(R.itemCategory(int0), 67) && R.eq(R.itemParam(int0, 1047), 1)))) {
+          int45 = R.call(2579, [int0, int7, int2, int3, int4, int45]);
+        }
+        if ((!R.eq(R.itemParam(int0, 6663), (-1 | 0)))) {
+          int45 = R.call(14793, [int0, int7, int2, int3, int4, int45]);
+        }
+        if (R.eq(R.itemCategory(int0), 35)) {
+          string13 = R.str(R.enumValue(33, 0, 6560, int0), 10);
+          if ((R.eq(R.itemParam(int0, 485), 1265) || R.eq(R.itemParam(int0, 485), 1300))) {
+          } else {
+            if (((R.eq(R.itemHasVarobj(int0), 1) && R.eq(R.itemParam(int0, 485), 1300)) && (R.statBase(8) >= R.structParam(28972, 2212)))) {
+              string13 = R.str(((R.enumValue(33, 0, 6560, int0)) + (2) | 0), 10);
+            }
+          }
+          int45 = R.call(7235, [int2, int3, int4, int45, `Cutting power: Tier ${R.s(string13)}`, string3]);
         }
       }
+      string13 = R.call(1925, [int0]);
+      if ((!R.eq(R.strcmp(string13, ""), 0))) {
+        int45 = R.call(7235, [int2, int3, int4, int45, `Requires: ${R.s(string4)}${R.s(string13)}</col>`, string3]);
+      }
+      int47 = int45;
+      [int45, int48] = R.call(1918, [int2, int3, int4, int46, int45]);
       if ((!R.eq(R.itemParam(int0, 8928), (-1 | 0)))) {
-        int44 = R.call(7235, [int2, int3, int4, int44, `Passive: ${R.s(R.structParam(R.itemParam(int0, 8928), 2794))}<br>${R.s(R.call(17663, [int0]))}`, string3]);
-      }
-      if ((!R.eq(R.itemParam(int0, 4338), (-1 | 0)))) {
-        if (R.eq(R.itemParam(R.itemParam(int0, 4338), 4329), 1)) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Special Attack: ${R.s(R.call(17461, [R.itemParam(int0, 4338)]))}`, string3]);
-        }
-      } else {
-        if (R.eq(R.itemParam(int0, 4329), 1)) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Special Attack: ${R.s(R.call(17461, [int0]))}`, string3]);
-        } else {
-          if (((R.eq(R.itemCategory(int0), 4700) && (!R.eq(R.vc(5121), (-1 | 0)))) && (!R.eq(R.vc(5122), (-1 | 0))))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Special Attack: ${R.s(R.call(15097, [R.vc(5121), R.vc(5122)]))}`, string3]);
-          }
-        }
-      }
-      if ((((!R.eq(R.vc(5121), (-1 | 0))) && (R.vc(5122) >= 0)) && R.eq(R.call(12070, [int0]), 1))) {
-        int16 = R.invVar(R.vc(5121), R.vc(5122), 30212);
-        int17 = R.call(12071, [int16]);
-        int44 = R.call(7236, [int17, int7, int2, int3, int4, int44, "Item Level", ""]);
-        if ((int17 < 20)) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Item XP: ${R.s(R.strLoc(int16, 1))}/${R.s(R.strLoc(R.call(12074, [((int17) + (1) | 0)]), 1))}`, string3]);
-        } else {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Item XP: ${R.s(R.strLoc(int16, 1))}`, string3]);
-        }
-        if (R.eq(R.call(12080, [R.itemParam(int0, 5524)]), 1)) {
-          if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 1))) {
-            int44 = R.call(12197, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44]);
-          }
-          if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 2))) {
-            int44 = R.call(15935, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44, string3]);
-          }
-        }
+        int45 = R.call(7235, [int2, int3, int4, int45, `Passive: ${R.s(R.structParam(R.itemParam(int0, 8928), 2794))}<br>${R.s(R.call(17663, [int0]))}`, string3]);
       }
       if (R.eq(R.itemParam(int0, 5387), 1)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, "Has a chance to double a drop.", string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, "Has a chance to double a drop.", string3]);
       }
-      int38 = R.itemParam(int0, 6186);
-      if ((!R.eq(int38, (-1 | 0)))) {
+      int39 = R.itemParam(int0, 6186);
+      if ((!R.eq(int39, (-1 | 0)))) {
         if ((R.eq(R.itemParam(int0, 3793), 1) && (!R.eq(R.itemParam(int0, 3203), (-1 | 0))))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, "When repaired:", string4]);
-          string11 = "";
+          int45 = R.call(7235, [int2, int3, int4, int45, "When repaired:", string4]);
+          string12 = "";
         }
-        string9 = R.call(8240, [int38, (-1 | 0)]);
-        string10 = R.call(17662, [int38, (-1 | 0)]);
-        if ((R.len(string10) > 0)) {
-          string10 = R.cat("<br>", string10);
+        string10 = R.call(8240, [int39, (-1 | 0)]);
+        string11 = R.call(17662, [int39, (-1 | 0)]);
+        if ((R.len(string11) > 0)) {
+          string11 = R.cat("<br>", string11);
         }
-        if ((!R.eq(R.strcmp(R.structParam(int38, 2794), ""), 0))) {
-          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int38, 7998), ""), 0)))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(R.structParam(int38, 2794))}: ${R.s(string9)}${R.s(R.structParam(int38, 7998))}${R.s(string10)}`, string3]);
+        if ((!R.eq(R.strcmp(R.structParam(int39, 2794), ""), 0))) {
+          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int39, 7998), ""), 0)))) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(R.structParam(int39, 2794))}: ${R.s(string10)}${R.s(R.structParam(int39, 7998))}${R.s(string11)}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(R.structParam(int38, 2794))}: ${R.s(string9)}${R.s(R.structParam(int38, 2795))}${R.s(string10)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(R.structParam(int39, 2794))}: ${R.s(string10)}${R.s(R.structParam(int39, 2795))}${R.s(string11)}`, string3]);
           }
         } else {
-          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int38, 7998), ""), 0)))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(string9)}${R.s(R.structParam(int38, 7998))}${R.s(string10)}`, string3]);
+          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int39, 7998), ""), 0)))) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(string10)}${R.s(R.structParam(int39, 7998))}${R.s(string11)}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(string9)}${R.s(R.structParam(int38, 2795))}${R.s(string10)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(string10)}${R.s(R.structParam(int39, 2795))}${R.s(string11)}`, string3]);
           }
         }
       }
-      int38 = R.itemParam(int0, 3203);
-      if ((!R.eq(int38, (-1 | 0)))) {
-        if ((int44 > int45)) {
-          int44 = R.call(13258, [1, R.structParam(int2, 4205), int3, int4, int44]);
+      if ((!R.eq(R.strcmp(R.itemParam(int0, 3200), ""), 0))) {
+        string10 = R.call(8240, [(-1 | 0), int0]);
+        if ((R.eq(R.call(4148, []), 1) && (!R.eq(R.strcmp(R.itemParam(int0, 8572), ""), 0)))) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string10)}${R.s(R.itemParam(int0, 8572))}`, string3]);
+        } else {
+          int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string10)}${R.s(R.itemParam(int0, 3200))}`, string3]);
         }
-        int44 = R.call(7235, [int2, int3, int4, int44, `Item Set: ${R.s(R.structParam(int38, 2794))}`, string3]);
-        int44 = R.call(6554, [int44, int2, int3, int4, int38, int18, int0, string8, string4, string5]);
+      }
+      if (R.eq(int6, 819)) {
+        if ((R.len(R.itemParam(int0, 4085)) > 0)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, R.itemParam(int0, 4085), string3]);
+        }
+        if ((R.len(R.itemParam(int0, 2231)) > 0)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, R.itemParam(int0, 2231), string3]);
+        }
+      }
+      if ((R.eq(R.itemParam(int0, 3824), 1) && (R.len(R.itemDesc(int0)) > 0))) {
+        int45 = R.call(7235, [int2, int3, int4, int45, R.itemDesc(int0), string3]);
       }
       if (R.eq(R.itemParam(int0, 6845), 1)) {
         if (R.eq(R.call(12676, [int0]), 1)) {
-          int44 = R.call(7235, [int2, int3, int4, int44, "Enchantment Effect:", string3]);
-          int44 = R.call(7235, [int2, int3, int4, int44, R.structParam(R.itemParam(int0, 6846), 2795), string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, "Enchantment Effect:", string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, R.structParam(R.itemParam(int0, 6846), 2795), string3]);
         } else {
-          int44 = R.call(7235, [int2, int3, int4, int44, "Enchantment Effect:", string5]);
-          int44 = R.call(7235, [int2, int3, int4, int44, `Requires: ${R.s(R.itemName(R.itemParam(int0, 6848)))}.`, string5]);
-          int44 = R.call(7235, [int2, int3, int4, int44, R.structParam(R.itemParam(int0, 6847), 2795), string5]);
+          int45 = R.call(7235, [int2, int3, int4, int45, "Enchantment Effect:", string5]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Requires: ${R.s(R.itemName(R.itemParam(int0, 6848)))}.`, string5]);
+          int45 = R.call(7235, [int2, int3, int4, int45, R.structParam(R.itemParam(int0, 6847), 2795), string5]);
         }
       }
-    } else {
-      int38 = R.itemParam(int0, 6186);
-      if ((!R.eq(int38, (-1 | 0)))) {
-        string9 = R.call(8240, [int38, (-1 | 0)]);
-        string10 = R.call(17662, [int38, (-1 | 0)]);
-        if ((R.len(string10) > 0)) {
-          string10 = R.cat("<br>", string10);
+      int39 = R.itemParam(int0, 3203);
+      if ((!R.eq(int39, (-1 | 0)))) {
+        int45 = R.call(7235, [int2, int3, int4, int45, `Item Set: ${R.s(R.structParam(int39, 2794))}`, string3]);
+        int45 = R.call(6554, [int45, int2, int3, int4, int39, int19, int0, string9, string4, string5]);
+      }
+      if ((!R.eq(R.itemParam(int0, 4338), (-1 | 0)))) {
+        if (R.eq(R.itemParam(R.itemParam(int0, 4338), 4329), 1)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Special Attack: ${R.s(R.call(17461, [R.itemParam(int0, 4338)]))}`, string3]);
         }
-        if ((!R.eq(R.strcmp(R.structParam(int38, 2794), ""), 0))) {
-          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int38, 7998), ""), 0)))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(R.structParam(int38, 2794))}: ${R.s(string9)}${R.s(R.structParam(int38, 7998))}${R.s(string10)}`, string3]);
+      } else {
+        if (R.eq(R.itemParam(int0, 4329), 1)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Special Attack: ${R.s(R.call(17461, [int0]))}`, string3]);
+        } else {
+          if (((R.eq(R.itemCategory(int0), 4700) && (!R.eq(R.vc(5121), (-1 | 0)))) && (!R.eq(R.vc(5122), (-1 | 0))))) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `Special Attack: ${R.s(R.call(15097, [R.vc(5121), R.vc(5122)]))}`, string3]);
+          }
+        }
+      }
+      int45 = R.call(1919, [int47, int45, int48, int46, int3, int4]);
+      int47 = int45;
+      [int45, int48] = R.call(1918, [int2, int3, int4, int46, int45]);
+      if ((((!R.eq(R.vc(5121), (-1 | 0))) && (R.vc(5122) >= 0)) && R.eq(R.call(12070, [int0]), 1))) {
+        int17 = R.invVar(R.vc(5121), R.vc(5122), 30212);
+        int18 = R.call(12071, [int17]);
+        int45 = R.call(7236, [int18, int7, int2, int3, int4, int45, "Item Level", ""]);
+        if ((int18 < 20)) {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Item XP: ${R.s(R.strLoc(int17, 1))}/${R.s(R.strLoc(R.call(12074, [((int18) + (1) | 0)]), 1))}`, string3]);
+        } else {
+          int45 = R.call(7235, [int2, int3, int4, int45, `Item XP: ${R.s(R.strLoc(int17, 1))}`, string3]);
+        }
+        if (R.eq(R.call(12080, [R.itemParam(int0, 5524)]), 1)) {
+          if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 1))) {
+            int45 = R.call(12197, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45]);
+          }
+          if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 2))) {
+            int45 = R.call(15935, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45, string3]);
+          }
+        }
+      }
+      int45 = R.call(1919, [int47, int45, int48, int46, int3, int4]);
+    } else {
+      int39 = R.itemParam(int0, 6186);
+      if ((!R.eq(int39, (-1 | 0)))) {
+        string10 = R.call(8240, [int39, (-1 | 0)]);
+        string11 = R.call(17662, [int39, (-1 | 0)]);
+        if ((R.len(string11) > 0)) {
+          string11 = R.cat("<br>", string11);
+        }
+        if ((!R.eq(R.strcmp(R.structParam(int39, 2794), ""), 0))) {
+          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int39, 7998), ""), 0)))) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(R.structParam(int39, 2794))}: ${R.s(string10)}${R.s(R.structParam(int39, 7998))}${R.s(string11)}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(R.structParam(int38, 2794))}: ${R.s(string9)}${R.s(R.structParam(int38, 2795))}${R.s(string10)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(R.structParam(int39, 2794))}: ${R.s(string10)}${R.s(R.structParam(int39, 2795))}${R.s(string11)}`, string3]);
           }
         } else {
-          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int38, 7998), ""), 0)))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(string9)}${R.s(R.structParam(int38, 7998))}${R.s(string10)}`, string3]);
+          if ((R.eq(R.vb(27168), 1) && (!R.eq(R.strcmp(R.structParam(int39, 7998), ""), 0)))) {
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(string10)}${R.s(R.structParam(int39, 7998))}${R.s(string11)}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string11)}${R.s(string9)}${R.s(R.structParam(int38, 2795))}${R.s(string10)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string12)}${R.s(string10)}${R.s(R.structParam(int39, 2795))}${R.s(string11)}`, string3]);
           }
         }
       }
     }
-    if (((int34 > 0) && (R.eq(R.itemParam(int0, 2281), (-1 | 0)) || (R.itemParam(int0, 2970) > 1)))) {
+    int47 = int45;
+    if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+      [int45, int48] = R.call(1918, [int2, int3, int4, int46, int45]);
+    }
+    if (((int35 > 0) && (R.eq(R.itemParam(int0, 2281), (-1 | 0)) || (R.itemParam(int0, 2970) > 1)))) {
       string7 = "<col=00ff00>";
-      int34 = R.call(7246, [int0]);
+      int35 = R.call(7246, [int0]);
       if ((R.eq(int0, 20429) && R.eq(R.vb(1899), 0))) {
-        int34 = R.scale(int34, 2475, 2800);
+        int35 = R.scale(int35, 2475, 2800);
       }
       if ((R.eq(R.vb(27168), 1) && (!R.eq(R.vc(1533), 1)))) {
-        int34 = R.idiv(int34, 10);
+        int35 = R.idiv(int35, 10);
       }
       if ((R.itemParam(int0, 2972) > 0)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, "Heals: <col=00ff00>???</col>", string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, "Heals: <col=00ff00>???</col>", string3]);
       } else {
-        int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Heals", string7]);
+        int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Heals", string7]);
       }
       if ((R.itemParam(int0, 6924) > 0)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, `Allows overhealing up to <col=00ff00>${R.s(R.str(R.itemParam(int0, 6924), 10))}%</col> of your maximum <sprite=18851><nbsp><col=ED705A>Life<nbsp>Points</col>.`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Allows overhealing up to <col=00ff00>${R.s(R.str(R.itemParam(int0, 6924), 10))}%</col> of your maximum <sprite=18851><nbsp><col=ED705A>Life<nbsp>Points</col>.`, string3]);
       }
       if (((R.itemParam(int0, 4653) > 0) && (R.len(R.itemParam(int0, 4797)) > 0))) {
-        int44 = R.call(7235, [int2, int3, int4, int44, `Regenerates <col=00ff00>${R.s(R.str(R.itemParam(int0, 4653), 10))} health</col> every <col=00ffff>1.2 seconds</col> over <col=00ffff>${R.s(R.itemParam(int0, 4797))} seconds</col>.`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Regenerates <col=00ff00>${R.s(R.str(R.itemParam(int0, 4653), 10))} health</col> every <col=00ffff>1.2 seconds</col> over <col=00ffff>${R.s(R.itemParam(int0, 4797))} seconds</col>.`, string3]);
       }
-      int34 = R.call(4000, [int0]);
-      if ((int34 > 0)) {
-        int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Prayer points", string7]);
+      int35 = R.call(4000, [int0]);
+      if ((int35 > 0)) {
+        int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Prayer points", string7]);
       }
       if (R.eq(R.itemParam(int0, 4342), 0)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(R.call(18556, [R.call(21028, [])]))} while in combat.`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(R.call(18556, [R.call(21028, [])]))} while in combat.`, string3]);
       }
     }
     if ((!R.eq(R.itemParam(int0, 3698), 0))) {
       string7 = "<col=00ff00>";
-      int34 = R.itemParam(int0, 3698);
+      int35 = R.itemParam(int0, 3698);
       if ((R.eq(R.vb(27168), 1) && (!R.eq(R.vc(1533), 1)))) {
-        int34 = R.idiv(int34, 10);
+        int35 = R.idiv(int35, 10);
       }
-      int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Heals", string7]);
+      int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Heals", string7]);
     }
     if ((!R.eq(R.itemParam(int0, 3702), 0))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, `Constitution requirement: ${R.s(R.str(R.itemParam(int0, 3702), 10))}`, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `Constitution requirement: ${R.s(R.str(R.itemParam(int0, 3702), 10))}`, string3]);
     }
     if ((!R.eq(R.itemParam(int0, 4245), 0))) {
       int11 = R.itemParam(int0, 4245);
       if ((R.eq(R.vb(27168), 1) && (!R.eq(R.vc(1533), 1)))) {
         int11 = R.idiv(int11, 10);
       }
-      int44 = R.call(7235, [int2, int3, int4, int44, `Deals ${R.s(R.str(int11, 10))} damage to the last opponent that attacked you.`, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `Deals ${R.s(R.str(int11, 10))} damage to the last opponent that attacked you.`, string3]);
     }
     if ((!R.eq(R.itemParam(int0, 3674), 0))) {
       string7 = "<col=00ff00>";
-      int34 = R.itemParam(int0, 3674);
+      int35 = R.itemParam(int0, 3674);
       if ((R.eq(R.vb(27168), 1) && (!R.eq(R.vc(1533), 1)))) {
-        int34 = R.idiv(int34, 10);
+        int35 = R.idiv(int35, 10);
       }
-      int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Heals", string7]);
+      int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Heals", string7]);
     }
     if ((!R.eq(R.itemParam(int0, 3683), 0))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, `Constitution level requirement: ${R.s(R.str(R.itemParam(int0, 3683), 10))}`, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `Constitution level requirement: ${R.s(R.str(R.itemParam(int0, 3683), 10))}`, string3]);
     }
     if ((!R.eq(R.itemParam(int0, 3675), 0))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, `Will offer to open a Daemonheim skill door which has requirements you don't meet, within ${R.s(R.str(R.itemParam(int0, 3675), 10))} skill levels.`, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `Will offer to open a Daemonheim skill door which has requirements you don't meet, within ${R.s(R.str(R.itemParam(int0, 3675), 10))} skill levels.`, string3]);
     }
-    var int46 = (-1 | 0);
+    var int49 = (-1 | 0);
     if ((!R.eq(R.itemParam(int0, 3697), 0))) {
       int10 = R.scale(R.itemParam(int0, 3697), 100, 60);
-      int44 = R.call(7235, [int2, int3, int4, int44, `Extends the duration of your gravestone by ${R.s(R.str(int10, 10))} seconds, up to a maximum of 5 minutes.`, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `Extends the duration of your gravestone by ${R.s(R.str(int10, 10))} seconds, up to a maximum of 5 minutes.`, string3]);
     }
     if ((!R.eq(R.itemParam(int0, 3699), 0))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, `When equipped, will transport up to ${R.s(R.str(R.itemParam(int0, 3699), 10))} received items to the bank before depleting.`, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `When equipped, will transport up to ${R.s(R.str(R.itemParam(int0, 3699), 10))} received items to the bank before depleting.`, string3]);
     }
     R.dbFind(348240, int0, 0);
-    int46 = R.dbNext();
-    if ((!R.eq(int46, (-1 | 0)))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, R.call(3956, [int46]), string3]);
-      int46 = (-1 | 0);
+    int49 = R.dbNext();
+    if ((!R.eq(int49, (-1 | 0)))) {
+      int45 = R.call(7235, [int2, int3, int4, int45, R.call(3956, [int49]), string3]);
+      int49 = (-1 | 0);
     }
     R.dbFind(348256, int0, 0);
-    int46 = R.dbNext();
-    if ((!R.eq(int46, (-1 | 0)))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, R.call(5521, [int46]), string3]);
-      int46 = (-1 | 0);
+    int49 = R.dbNext();
+    if ((!R.eq(int49, (-1 | 0)))) {
+      int45 = R.call(7235, [int2, int3, int4, int45, R.call(5521, [int49]), string3]);
+      int49 = (-1 | 0);
     }
     R.dbFind(1515584, int0, 0);
-    int46 = R.dbNext();
-    if ((!R.eq(int46, (-1 | 0)))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, R.call(15086, [int46]), string3]);
-      int46 = (-1 | 0);
+    int49 = R.dbNext();
+    if ((!R.eq(int49, (-1 | 0)))) {
+      int45 = R.call(7235, [int2, int3, int4, int45, R.call(15086, [int49]), string3]);
+      int49 = (-1 | 0);
+    }
+    if (R.eq(R.vb(42534), 0)) {
+      int39 = R.itemParam(int0, 2281);
+      if ((!R.eq(int39, (-1 | 0)))) {
+        int39 = R.structParam(int39, 7601);
+        if ((!R.eq(int39, (-1 | 0)))) {
+          int45 = R.call(7235, [int2, int3, int4, int45, R.call(4744, [int39, 1]), string3]);
+          int39 = (-1 | 0);
+        }
+      } else {
+        int39 = R.itemParam(int0, 7601);
+        if ((!R.eq(int39, (-1 | 0)))) {
+          int45 = R.call(7235, [int2, int3, int4, int45, R.call(4744, [int39, 1]), string3]);
+          int39 = (-1 | 0);
+        }
+      }
+    }
+    switch (R.key(R.itemCategory(int0))) {
+      case 4480:
+      {
+        int45 = R.call(7235, [int2, int3, int4, int45, R.call(6345, [int0]), string3]);
+        break;
+      }
+      case 3017:
+      case 3018:
+      case 3015:
+      {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Automatically consumed when you are damaged to under half your life points.", string3]);
+        break;
+      }
+      case 3025:
+      case 3023:
+      {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Automatically consumed on death.", string3]);
+        break;
+      }
+      case 3024:
+      case 3022:
+      {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Automatically consumed on death if equipped.", string3]);
+        break;
+      }
+      case 3019:
+      {
+        int45 = R.call(7235, [int2, int3, int4, int45, "Automatically consumed on death if equipped, or if you equip it while you have an active gravestone.", string3]);
+        break;
+      }
     }
     if (((!R.eq(R.vc(5121), (-1 | 0))) && (R.vc(5122) >= 0))) {
       if ((!R.eq(R.itemParam(int0, 5553), 0))) {
         if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 1))) {
-          int44 = R.call(12197, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44]);
+          int45 = R.call(12197, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45]);
         }
         if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 2))) {
-          int44 = R.call(15935, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44, string3]);
+          int45 = R.call(15935, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45, string3]);
         }
       }
       if (((R.eq(R.itemParam(int0, 6810), 1) && (!R.eq(R.vc(5121), (-1 | 0)))) && (R.vc(5122) >= 0))) {
         if (R.eq(R.itemCategory(int0), 4430)) {
           if ((R.invVar(R.vc(5121), R.vc(5122), 42932) > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42932)))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42932)))}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>Empty slot", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>Empty slot", string3]);
           }
           if ((R.invVar(R.vc(5121), R.vc(5122), 42933) > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42933)))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42933)))}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>Empty slot", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>Empty slot", string3]);
           }
           if ((R.invVar(R.vc(5121), R.vc(5122), 42934) > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42934)))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42934)))}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>Empty slot", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>Empty slot", string3]);
           }
           if ((R.invVar(R.vc(5121), R.vc(5122), 42935) > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42935)))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42935)))}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>Empty slot", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>Empty slot", string3]);
           }
           if ((R.invVar(R.vc(5121), R.vc(5122), 42936) > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42936)))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42936)))}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>Empty slot", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>Empty slot", string3]);
           }
           if ((R.invVar(R.vc(5121), R.vc(5122), 42937) > 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42937)))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ff00>${R.s(R.enumValue(0, 36, 15018, R.invVar(R.vc(5121), R.vc(5122), 42937)))}`, string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>Empty slot", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>Empty slot", string3]);
           }
         }
         if (((((!R.eq(int0, 44540)) && (!R.eq(R.itemCategory(int0), 4058))) && (!R.eq(R.itemCategory(int0), 4431))) && ((!R.eq(R.itemCategory(int0), 4430)) || R.eq(R.call(12676, [44542]), 0)))) {
-          int34 = R.invVar(R.vc(5121), R.vc(5122), 30214);
-          int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Charges remaining", ""]);
+          int35 = R.invVar(R.vc(5121), R.vc(5122), 30214);
+          int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Charges remaining", ""]);
         }
       }
       if (R.eq(int0, 41081)) {
         if ((!R.eq(R.vp(7253), (-1 | 0)))) {
-          int38 = R.itemParam(R.vp(7253), 2281);
-          string1 = R.structParam(int38, 2524);
-          int44 = R.call(7235, [int2, int3, int4, int44, `Potion stored: ${R.s(string1)} (${R.s(R.strLoc(R.vb(37584), 1))})`, string3]);
+          int39 = R.itemParam(R.vp(7253), 2281);
+          string1 = R.structParam(int39, 2524);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Potion stored: ${R.s(string1)} (${R.s(R.strLoc(R.vb(37584), 1))})`, string3]);
           if (R.eq(R.vb(37583), 0)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, "Device status: Off", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "Device status: Off", string3]);
           } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "Device status: On", string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "Device status: On", string3]);
           }
         } else {
-          int44 = R.call(7235, [int2, int3, int4, int44, "Potion stored: Nothing!", string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, "Potion stored: Nothing!", string3]);
         }
       }
-      if (R.eq(R.vb(42534), 0)) {
-        int38 = R.itemParam(int0, 2281);
-        if ((R.eq(int0, 41081) && (!R.eq(R.vp(7253), (-1 | 0))))) {
-          int38 = R.itemParam(R.vp(7253), 2281);
+      if (R.eq(R.itemWearpos(int0), (-1 | 0))) {
+        if (((!R.eq(R.itemParam(int0, 7796), (-1 | 0))) || (R.eq(R.itemCategory(int0), 67) && R.eq(R.itemParam(int0, 1047), 1)))) {
+          int45 = R.call(2579, [int0, int7, int2, int3, int4, int45]);
         }
-        if ((!R.eq(int38, (-1 | 0)))) {
-          int38 = R.structParam(int38, 7601);
-          if ((!R.eq(int38, (-1 | 0)))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, R.call(4744, [int38, 1]), string3]);
-          }
-          int38 = (-1 | 0);
-        } else {
-          int38 = R.itemParam(int0, 7601);
-          if ((R.eq(int0, 41081) && (!R.eq(R.vp(7253), (-1 | 0))))) {
-            int38 = R.itemParam(R.vp(7253), 7601);
-          }
-          if ((!R.eq(int38, (-1 | 0)))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, R.call(4744, [int38, 1]), string3]);
-            int38 = (-1 | 0);
-          }
-        }
-      }
-      if (((!R.eq(R.itemParam(int0, 7796), (-1 | 0))) || (R.eq(R.itemCategory(int0), 67) && R.eq(R.itemParam(int0, 1047), 1)))) {
-        int44 = R.call(2579, [int0, int7, int2, int3, int4, int44]);
-      }
-      if ((!R.eq(R.itemParam(int0, 6663), (-1 | 0)))) {
-        int44 = R.call(14793, [int0, int7, int2, int3, int4, int44]);
-      }
-      if (R.eq(R.itemParam(int0, 8229), 1)) {
-        if (R.eq(R.invVar(R.vc(5121), R.vc(5122), 27398), 1)) {
-          if (R.eq(int0, 50682)) {
-            int44 = R.call(7235, [int2, int3, int4, int44, "Discovery mode", string3]);
-          } else {
-            int44 = R.call(7235, [int2, int3, int4, int44, "XP mode", string3]);
-          }
-        } else {
-          if (R.eq(R.invVar(R.vc(5121), R.vc(5122), 27398), 2)) {
-            if (R.eq(int0, 50682)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, "Material mode", string3]);
-            } else {
-              if (R.eq(int0, 34519)) {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Damage mode", string3]);
-              } else {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Resource mode", string3]);
-              }
-            }
-          }
+        if ((!R.eq(R.itemParam(int0, 6663), (-1 | 0)))) {
+          int45 = R.call(14793, [int0, int7, int2, int3, int4, int45]);
         }
       }
       if (R.eq(R.itemCategory(int0), 5694)) {
-        [int11, int12, int14] = R.call(4705, [R.itemParam(int0, 9432)]);
-        int44 = R.call(7235, [int2, int3, int4, int44, `Seeds required: <col=FF00>${R.s(R.str(R.itemParam(int0, 9433), 10))}`, string3]);
-        int44 = R.call(7235, [int2, int3, int4, int44, `Time to trap: <col=FF00>${R.s(R.call(5729, [(-1 | 0), int12, int14, 0, 0]))} seconds`, string3]);
+        [int11, int13, int15] = R.call(4705, [R.itemParam(int0, 9432)]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Seeds required: <col=FF00>${R.s(R.str(R.itemParam(int0, 9433), 10))}`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `Time to trap: <col=FF00>${R.s(R.call(5729, [(-1 | 0), int13, int15, 0, 0]))} seconds`, string3]);
       }
       if ((R.eq(R.itemParam(int0, 6833), 1) || R.eq(R.call(4034, [int0]), 1))) {
-        int44 = R.call(13776, [int0, int3, int4, int44]);
+        int45 = R.call(13776, [int0, int3, int4, int45]);
       }
       if ((!R.eq(R.itemParam(int0, 667), 0))) {
         if ((R.eq(int0, 27616) || R.eq(int0, 27617))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18238), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18238), 1))}`, string3]);
         }
         if ((R.eq(int0, 27618) || R.eq(int0, 27619))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18242), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18242), 1))}`, string3]);
         }
         if ((R.eq(int0, 27622) || R.eq(int0, 27623))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18250), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18250), 1))}`, string3]);
         }
         if ((R.eq(int0, 27620) || R.eq(int0, 27621))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18246), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18246), 1))}`, string3]);
         }
         if ((R.eq(int0, 27624) || R.eq(int0, 27625))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18254), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18254), 1))}`, string3]);
         }
         if ((R.eq(int0, 31089) || R.eq(int0, 31090))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(21930), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(21930), 1))}`, string3]);
         }
         if ((R.eq(int0, 31091) || R.eq(int0, 31092))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(21934), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(21934), 1))}`, string3]);
         }
         if ((R.eq(int0, 31093) || R.eq(int0, 31094))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(21938), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(21938), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(21951))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(21951)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(21951)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 31095) || R.eq(int0, 31096))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(21942), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(21942), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(21951))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(21951)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(21951)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 31097) || R.eq(int0, 31098))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(21946), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(21946), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(21951))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(21951)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(21951)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 31099) || R.eq(int0, 31100))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(21950), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(21950), 1))}`, string3]);
         }
         if ((R.eq(int0, 35277) || R.eq(int0, 35278))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(26736), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(26736), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(28874))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28874)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28874)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 35279) || R.eq(int0, 35280))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(26740), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(26740), 1))}`, string3]);
         }
         if ((R.eq(int0, 35281) || R.eq(int0, 35282))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(26744), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(26744), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(28875))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28875)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28875)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 35285) || R.eq(int0, 35286))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(28865), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(28865), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(28877))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28877)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28877)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 35287) || R.eq(int0, 35288))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(28869), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(28869), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(28878))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28878)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28878)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 35289) || R.eq(int0, 35290))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(28873), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(28873), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(28879))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28879)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28879)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 35283) || R.eq(int0, 35284))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(28861), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(28861), 1))}`, string3]);
           if ((R.dateRuneday() < R.vb(28876))) {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28876)) - (R.dateRuneday()) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Days until task can be forced: ${R.s(R.strLoc(((R.vb(28876)) - (R.dateRuneday()) | 0), 1))}`, string3]);
           }
         }
         if ((R.eq(int0, 28686) || R.eq(int0, 28687))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18611), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18611), 1))}`, string3]);
         }
         if ((R.eq(int0, 28688) || R.eq(int0, 28689))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18615), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18615), 1))}`, string3]);
         }
         if ((R.eq(int0, 28690) || R.eq(int0, 28691))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18619), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18619), 1))}`, string3]);
         }
         if ((R.eq(int0, 28692) || R.eq(int0, 28693))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18623), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18623), 1))}`, string3]);
         }
         if ((R.eq(int0, 28694) || R.eq(int0, 28695))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.strLoc(R.vb(18627), 1))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.strLoc(R.vb(18627), 1))}`, string3]);
         }
       }
       if (R.eq(R.itemHasVarobj(int0), 1)) {
@@ -5329,239 +5538,228 @@
           case 20120:
           {
             if (R.eq(int0, 20120)) {
-              int17 = R.invVar(R.vc(5121), R.vc(5122), 15191);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+              int18 = R.invVar(R.vc(5121), R.vc(5122), 15191);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
             }
             break;
           }
           case 40408:
           case 42892:
           {
-            int40 = R.enumValue(0, 32, 12737, R.invVar(R.vc(5121), R.vc(5122), 36325));
-            string1 = R.structParam(R.enumValue(32, 73, 12740, int40), 6600);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Soul contained: ${R.s(string1)}`, string3]);
+            int41 = R.enumValue(0, 32, 12737, R.invVar(R.vc(5121), R.vc(5122), 36325));
+            string1 = R.structParam(R.enumValue(32, 73, 12740, int41), 6600);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Soul contained: ${R.s(string1)}`, string3]);
             break;
           }
           case 41076:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 37518);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(((10) - (int17) | 0), 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 37518);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(((10) - (int18) | 0), 10))}`, string3]);
             break;
           }
           case 41078:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 37519);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(((10) - (int17) | 0), 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 37519);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(((10) - (int18) | 0), 10))}`, string3]);
             break;
           }
           case 41083:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 37521);
-            int34 = R.invVar(R.vc(5121), R.vc(5122), 37522);
-            int16 = R.invVar(R.vc(5121), R.vc(5122), 37523);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Empty divine charges stored: ${R.s(R.str(int17, 10))}`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Divine charges stored: ${R.s(R.str(int34, 10))}`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charge container filled: ${R.s(R.str(R.call(12422, [int16, 30000, 100]), 10))}%`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 37521);
+            int35 = R.invVar(R.vc(5121), R.vc(5122), 37522);
+            int17 = R.invVar(R.vc(5121), R.vc(5122), 37523);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Empty divine charges stored: ${R.s(R.str(int18, 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Divine charges stored: ${R.s(R.str(int35, 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charge container filled: ${R.s(R.str(R.call(12422, [int17, 30000, 100]), 10))}%`, string3]);
             break;
           }
           case 41085:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 37520);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(((60) - (int17) | 0), 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 37520);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(((60) - (int18) | 0), 10))}`, string3]);
             break;
           }
           case 27360:
           {
-            int38 = R.enumValue(0, 73, 7319, R.invVar(R.vc(5121), R.vc(5122), 17956));
-            string1 = R.enumValue(0, 36, 1563, R.structParam(int38, 3248));
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 17957);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Target to kill: ${R.s(string1)}`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Kills: ${R.s(R.str(int17, 10))}`, string3]);
+            int39 = R.enumValue(0, 73, 7319, R.invVar(R.vc(5121), R.vc(5122), 17956));
+            string1 = R.enumValue(0, 36, 1563, R.structParam(int39, 3248));
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 17957);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Target to kill: ${R.s(string1)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Kills: ${R.s(R.str(int18, 10))}`, string3]);
             break;
           }
           case 24205:
           {
-            int34 = R.invVar(R.vc(5121), R.vc(5122), 16523);
-            int44 = R.call(7235, [int2, int3, int4, int44, "Capacity: 18", string3]);
+            int35 = R.invVar(R.vc(5121), R.vc(5122), 16523);
+            int45 = R.call(7235, [int2, int3, int4, int45, "Capacity: 18", string3]);
             if (R.eq(R.call(14608, [2896]), 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, "Charges remaining: <col=00ff00>Infinite - Relic active</col>", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "Charges remaining: <col=00ff00>Infinite - Relic active</col>", string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int34, 10))}/756`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int35, 10))}/756`, string3]);
             }
             break;
           }
           case 21536:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 5129);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 5129);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
             break;
           }
           case 42519:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 40136);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Doses remaining: ${R.s(R.strLoc(int17, 1))}/${R.s(R.strLoc(2000, 1))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 40136);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Doses remaining: ${R.s(R.strLoc(int18, 1))}/${R.s(R.strLoc(2000, 1))}`, string3]);
             break;
           }
           case 21576:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 11080);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 11080);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
             break;
           }
           case 21575:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 11080);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 11080);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
             break;
           }
           case 42379:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 11080);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 11080);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
             break;
           }
           case 47068:
           {
-            int37 = R.enumValue(0, 33, 15095, R.invVar(R.vc(5121), R.vc(5122), 43222));
-            if ((!R.eq(int37, (-1 | 0)))) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Item being created: ${R.s(R.itemName(int37))}`, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Current heat: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 43225), 1))}/${R.s(R.strLoc(R.call(2547, [int37]), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 43225), R.call(2547, [int37]), 100), 1))}%)`, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Current progress: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 43223), 1))}/${R.s(R.strLoc(R.itemParam(int37, 7801), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 43223), R.itemParam(int37, 7801), 100), 1))}%) `, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Experience left in item: ${R.s(R.strLoc(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 43224), 10), 1))}`, string3]);
+            int38 = R.enumValue(0, 33, 15095, R.invVar(R.vc(5121), R.vc(5122), 43222));
+            if ((!R.eq(int38, (-1 | 0)))) {
+              int45 = R.call(7235, [int2, int3, int4, int45, `Item being created: ${R.s(R.itemName(int38))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Current heat: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 43225), 1))}/${R.s(R.strLoc(R.call(2547, [int38]), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 43225), R.call(2547, [int38]), 100), 1))}%)`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Current progress: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 43223), 1))}/${R.s(R.strLoc(R.itemParam(int38, 7801), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 43223), R.itemParam(int38, 7801), 100), 1))}%) `, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Experience left in item: ${R.s(R.strLoc(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 43224), 10), 1))}`, string3]);
             }
             break;
           }
           case 58111:
           {
-            int37 = R.enumValue(0, 33, 6535, R.invVar(R.vc(5121), R.vc(5122), 56966));
-            if ((!R.eq(int37, (-1 | 0)))) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Item being created: ${R.s(R.itemName(int37))}`, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Current progress: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 56967), 1))}/${R.s(R.strLoc(R.itemParam(int37, 9218), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 56967), R.itemParam(int37, 9218), 100), 1))}%) `, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Experience left in item: ${R.s(R.strLoc(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 56968), 10), 1))}`, string3]);
+            int38 = R.enumValue(0, 33, 6535, R.invVar(R.vc(5121), R.vc(5122), 56966));
+            if ((!R.eq(int38, (-1 | 0)))) {
+              int45 = R.call(7235, [int2, int3, int4, int45, `Item being created: ${R.s(R.itemName(int38))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Current progress: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 56967), 1))}/${R.s(R.strLoc(R.itemParam(int38, 9218), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 56967), R.itemParam(int38, 9218), 100), 1))}%) `, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Experience left in item: ${R.s(R.strLoc(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 56968), 10), 1))}`, string3]);
             }
             break;
           }
           case 45990:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Folding progress: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 43229), 10))}/1001`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Folding progress: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 43229), 10))}/1001`, string3]);
             break;
           }
           case 47719:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 43749);
-            int34 = ((10) + (R.invVar(R.vc(5121), R.vc(5122), 47701)) | 0);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 43749);
+            int35 = ((10) + (R.invVar(R.vc(5121), R.vc(5122), 47701)) | 0);
             if ((R.invVar(R.vc(5121), R.vc(5122), 43756) > 0)) {
-              int34 = ((int34) + (3) | 0);
+              int35 = ((int35) + (3) | 0);
             }
-            int16 = R.invVar(R.vc(5121), R.vc(5122), 43757);
-            int19 = R.invVar(R.vc(5121), R.vc(5122), 48186);
-            if (R.eq(int19, 1)) {
-              if (R.eq(int16, 1)) {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Divine Phoenix", string3]);
+            int17 = R.invVar(R.vc(5121), R.vc(5122), 43757);
+            int20 = R.invVar(R.vc(5121), R.vc(5122), 48186);
+            if (R.eq(int20, 1)) {
+              if (R.eq(int17, 1)) {
+                int45 = R.call(7235, [int2, int3, int4, int45, "Divine Phoenix", string3]);
               } else {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Phoenix", string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, "Phoenix", string3]);
               }
             } else {
-              if (R.eq(int16, 1)) {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Divine", string3]);
+              if (R.eq(int17, 1)) {
+                int45 = R.call(7235, [int2, int3, int4, int45, "Divine", string3]);
               }
             }
-            if ((R.eq(int16, 0) && R.eq(int19, 0))) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Host item: ${R.s(R.enumValue(0, 36, 12899, int17))}`, string3]);
+            if ((R.eq(int17, 0) && R.eq(int20, 0))) {
+              int45 = R.call(7235, [int2, int3, int4, int45, `Host item: ${R.s(R.enumValue(0, 36, 12899, int18))}`, string3]);
             }
-            int44 = R.call(7235, [int2, int3, int4, int44, `Reward rate: ${R.s(R.str(R.idiv(int34, 10), 10))}.${R.s(R.str(R.mod(int34, 10), 10))}x`, string3]);
-            break;
-          }
-          case 28014:
-          {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.strLoc(((100) - (R.invVar(R.vc(5121), R.vc(5122), 18289)) | 0), 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Reward rate: ${R.s(R.str(R.idiv(int35, 10), 10))}.${R.s(R.str(R.mod(int35, 10), 10))}x`, string3]);
             break;
           }
           case 48680:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Doses remaining: ${R.s(R.str(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 18550), 500), 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Doses remaining: ${R.s(R.str(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 18550), 500), 10))}`, string3]);
             break;
           }
           case 49978:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 47034);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges: ${R.s(R.strLoc(int17, 1))}/${R.s(R.strLoc(100000, 1))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 47034);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges: ${R.s(R.strLoc(int18, 1))}/${R.s(R.strLoc(100000, 1))}`, string3]);
             break;
           }
           case 49981:
           {
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 47034);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges left: ${R.s(R.strLoc(int17, 1))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 47034);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges left: ${R.s(R.strLoc(int18, 1))}`, string3]);
             break;
           }
           case 37407:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charge: ${R.s(R.str(R.scale(R.invVar(R.vc(5121), R.vc(5122), 31400), 30, 100), 10))}%`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charge: ${R.s(R.str(R.scale(R.invVar(R.vc(5121), R.vc(5122), 31400), 30, 100), 10))}%`, string3]);
             break;
           }
           case 51275:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 48985), 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 48985), 10))}`, string3]);
             break;
           }
           case 36619:
           case 36620:
           {
             if (R.eq(R.vb(15960), 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, "On activation: heals 4% of your maximum life points 10 times over 40 seconds. 5 minute cooldown.", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "On activation: heals 4% of your maximum life points 10 times over 40 seconds. 5 minute cooldown.", string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, "On activation: heals 4% of your maximum life points 5 times over 20 seconds. 5 minute cooldown.", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "On activation: heals 4% of your maximum life points 5 times over 20 seconds. 5 minute cooldown.", string3]);
             }
-            break;
-          }
-          case 57066:
-          {
-            int44 = R.call(7235, [int2, int3, int4, int44, `You have performed ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 55665), 10))}/${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 55664), 10))} rituals.`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Preferred ritual type: ${R.s(R.enumValue(0, 36, 17518, R.invVar(R.vc(5121), R.vc(5122), 55663)))} rituals.`, string3]);
             break;
           }
           case 58325:
           case 58326:
           {
             if ((R.vb(57039) < 200)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Elite profane scabarites killed: ${R.s(R.str(R.vb(57039), 10))} / ${R.s(R.str(200, 10))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Elite profane scabarites killed: ${R.s(R.str(R.vb(57039), 10))} / ${R.s(R.str(200, 10))}`, string3]);
             }
             break;
           }
           case 58493:
           {
-            int37 = R.enumValue(0, 33, 7927, R.invVar(R.vc(5121), R.vc(5122), 57697));
-            if ((!R.eq(int37, (-1 | 0)))) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Item being created: ${R.s(R.itemName(int37))}`, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Current progress: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 57698), 10))}/${R.s(R.str(R.itemParam(int37, 9241), 10))} (${R.s(R.str(R.scale(R.invVar(R.vc(5121), R.vc(5122), 57698), R.itemParam(int37, 9241), 100), 10))}%) `, string3]);
-              int44 = R.call(7235, [int2, int3, int4, int44, `Experience left in item: ${R.s(R.str(R.idiv(Math.imul(((R.itemParam(int37, 9241)) - (R.invVar(R.vc(5121), R.vc(5122), 57698)) | 0), R.itemParam(int37, 9242)), 10), 10))}`, string3]);
+            int38 = R.enumValue(0, 33, 7927, R.invVar(R.vc(5121), R.vc(5122), 57697));
+            if ((!R.eq(int38, (-1 | 0)))) {
+              int45 = R.call(7235, [int2, int3, int4, int45, `Item being created: ${R.s(R.itemName(int38))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Current progress: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 57698), 10))}/${R.s(R.str(R.itemParam(int38, 9241), 10))} (${R.s(R.str(R.scale(R.invVar(R.vc(5121), R.vc(5122), 57698), R.itemParam(int38, 9241), 100), 10))}%) `, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Experience left in item: ${R.s(R.str(R.idiv(Math.imul(((R.itemParam(int38, 9241)) - (R.invVar(R.vc(5121), R.vc(5122), 57698)) | 0), R.itemParam(int38, 9242)), 10), 10))}`, string3]);
             }
             break;
           }
           case 63595:
           {
             if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 1))) {
-              int44 = R.call(12197, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44]);
+              int45 = R.call(12197, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45]);
             }
             if ((R.eq(R.vb(49710), 0) || R.eq(R.vb(49710), 2))) {
-              int44 = R.call(15935, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44, string3]);
+              int45 = R.call(15935, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45, string3]);
             }
-            int17 = R.invVar(R.vc(5121), R.vc(5122), 47034);
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges: ${R.s(R.strLoc(int17, 1))}/${R.s(R.strLoc(1000000, 1))}`, string3]);
+            int18 = R.invVar(R.vc(5121), R.vc(5122), 47034);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges: ${R.s(R.strLoc(int18, 1))}/${R.s(R.strLoc(1000000, 1))}`, string3]);
             switch (R.key(R.vb(61611))) {
               case 0:
               {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Capacitor mode: Disabled", string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, "Capacitor mode: Disabled", string3]);
                 break;
               }
               case 1:
               {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Capacitor mode: Charging", string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, "Capacitor mode: Charging", string3]);
                 break;
               }
               case 2:
               {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Capacitor mode: Discharging", string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, "Capacitor mode: Discharging", string3]);
                 break;
               }
             }
@@ -5574,23 +5772,23 @@
               case 5569:
               case 5570:
               {
-                int37 = R.enumValue(0, 33, 8465, R.invVar(R.vc(5121), R.vc(5122), 58104));
-                if ((!R.eq(int37, (-1 | 0)))) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Item being created: ${R.s(R.itemName(int37))}`, string3]);
-                  if ((R.invVar(R.vc(5121), R.vc(5122), 58107) >= R.call(20006, [int37]))) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>You have damaged this item. Until you repair it, your progress when working on this item is halved.", string3]);
+                int38 = R.enumValue(0, 33, 8465, R.invVar(R.vc(5121), R.vc(5122), 58104));
+                if ((!R.eq(int38, (-1 | 0)))) {
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Item being created: ${R.s(R.itemName(int38))}`, string3]);
+                  if ((R.invVar(R.vc(5121), R.vc(5122), 58107) >= R.call(20006, [int38]))) {
+                    int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>You have damaged this item. Until you repair it, your progress when working on this item is halved.", string3]);
                   } else {
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Current miscuts: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 58107), 1))}/${R.s(R.strLoc(R.call(20006, [int37]), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 58107), R.call(20006, [int37]), 100), 1))}%)`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Current miscuts: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 58107), 1))}/${R.s(R.strLoc(R.call(20006, [int38]), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 58107), R.call(20006, [int38]), 100), 1))}%)`, string3]);
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Current progress: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 58105), 1))}/${R.s(R.strLoc(R.call(20005, [R.itemParam(int37, 9300), int37]), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 58105), R.call(20005, [R.itemParam(int37, 9300), int37]), 100), 1))}%) `, string3]);
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Experience left in item: ${R.s(R.strLoc(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 58106), 10), 1))}`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Current progress: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 58105), 1))}/${R.s(R.strLoc(R.call(20005, [R.itemParam(int38, 9300), int38]), 1))} (${R.s(R.strLoc(R.scale(R.invVar(R.vc(5121), R.vc(5122), 58105), R.call(20005, [R.itemParam(int38, 9300), int38]), 100), 1))}%) `, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Experience left in item: ${R.s(R.strLoc(R.idiv(R.invVar(R.vc(5121), R.vc(5122), 58106), 10), 1))}`, string3]);
                 }
                 break;
               }
               case 4452:
               {
                 if (R.eq(R.itemParam(int0, 7804), 2)) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 43230), 10))}/${R.s(R.str(R.itemParam(int0, 2665), 10))} rivets applied.`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 43230), 10))}/${R.s(R.str(R.itemParam(int0, 2665), 10))} rivets applied.`, string3]);
                 }
                 break;
               }
@@ -5600,9 +5798,9 @@
               {
                 if ((R.itemParam(int0, 9122) > 0)) {
                   if ((!R.eq(R.itemParam(int0, 9123), (-1 | 0)))) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Item to craft: ${R.s(R.itemName(R.itemParam(int0, 9123)))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Item to craft: ${R.s(R.itemName(R.itemParam(int0, 9123)))}`, string3]);
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Current progress: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 55926), 10))}/${R.s(R.str(R.itemParam(int0, 9122), 10))} (${R.s(R.str(R.scale(R.invVar(R.vc(5121), R.vc(5122), 55926), R.itemParam(int0, 9122), 100), 10))}%) `, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Current progress: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 55926), 10))}/${R.s(R.str(R.itemParam(int0, 9122), 10))} (${R.s(R.str(R.scale(R.invVar(R.vc(5121), R.vc(5122), 55926), R.itemParam(int0, 9122), 100), 10))}%) `, string3]);
                 }
                 break;
               }
@@ -5611,425 +5809,421 @@
               {
                 if (R.eq(R.itemCategory(int0), 2804)) {
                   if ((R.eq(R.vc(5121), 94) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 17232), 1))) {
-                    int17 = R.vb(17234);
+                    int18 = R.vb(17234);
                   } else {
-                    int17 = R.invVar(R.vc(5121), R.vc(5122), 17233);
+                    int18 = R.invVar(R.vc(5121), R.vc(5122), 17233);
                   }
                 } else {
                   if (R.eq(R.itemCategory(int0), 3794)) {
                     if (R.eq(R.invVar(R.vc(5121), R.vc(5122), 30602), 1)) {
-                      int17 = R.vb(30604);
+                      int18 = R.vb(30604);
                     } else {
-                      int17 = R.invVar(R.vc(5121), R.vc(5122), 30603);
+                      int18 = R.invVar(R.vc(5121), R.vc(5122), 30603);
                     }
                   }
                 }
-                [int11, int12, int14] = R.call(4705, [int17]);
-                if ((R.eq(int11, 0) && (int12 <= 59))) {
+                [int11, int13, int15] = R.call(4705, [int18]);
+                if ((R.eq(int11, 0) && (int13 <= 59))) {
                   string6 = "<col=ff0000>";
                 }
                 if ((!R.eq(R.itemParam(int0, 8727), 0))) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `<col=00ffff>${R.s(R.str(R.call(2475, [R.itemParam(int0, 8727)]), 10))} second cooldown</col>.`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `<col=00ffff>${R.s(R.str(R.call(2475, [R.itemParam(int0, 8727)]), 10))} second cooldown</col>.`, string3]);
                 }
                 if ((!R.eq(R.itemParam(int0, 9345), 1))) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string6)}${R.s(R.call(5729, [int11, int12, int14, 0, 0]))} remaining`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string6)}${R.s(R.call(5729, [int11, int13, int15, 0, 0]))} remaining`, string3]);
                 }
                 break;
               }
               case 5087:
               {
-                int44 = R.call(9716, [int0, R.vc(5121), R.vc(5122), int3, int4, int44, int7]);
-                int44 = R.call(10290, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44, string3]);
+                int45 = R.call(9716, [int0, R.vc(5121), R.vc(5122), int3, int4, int45, int7]);
+                int45 = R.call(10290, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45, string3]);
                 break;
               }
               case 2771:
               case 2769:
               case 2770:
               {
-                int17 = R.invVar(R.vc(5121), R.vc(5122), 3652);
-                int17 = R.scale(int17, 15000, 1000);
-                if (R.eq(int17, 0)) {
-                  int17 = 1;
+                int18 = R.invVar(R.vc(5121), R.vc(5122), 3652);
+                int18 = R.scale(int18, 15000, 1000);
+                if (R.eq(int18, 0)) {
+                  int18 = 1;
                 }
-                string1 = R.str(R.idiv(int17, 10), 10);
-                string1 = R.cat(string1, `.${R.s(R.str(R.mod(int17, 10), 10))}`);
+                string1 = R.str(R.idiv(int18, 10), 10);
+                string1 = R.cat(string1, `.${R.s(R.str(R.mod(int18, 10), 10))}`);
                 string2 = "<col=ffffff>";
-                if ((int17 <= 250)) {
+                if ((int18 <= 250)) {
                   string2 = "<col=ff0000>";
                 } else {
-                  if ((int17 <= 650)) {
+                  if ((int18 <= 650)) {
                     string2 = "<col=FFA500>";
                   } else {
                     string2 = "<col=00ff00>";
                   }
                 }
-                int44 = R.call(7235, [int2, int3, int4, int44, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
                 break;
               }
               case 3021:
               {
                 if (R.eq(int0, 44550)) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, R.call(13424, [R.call(734, [R.vb(35985)]), `Stored sign of the porter (disabled) charges: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 30214), 10))}/${R.s(R.str(R.call(17012, []), 10))}`, `Stored sign of the porter charges: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 30214), 10))}/${R.s(R.str(R.call(17012, []), 10))}`]), string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, R.call(13424, [R.call(734, [R.vb(35985)]), `Stored sign of the porter (disabled) charges: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 30214), 10))}/${R.s(R.str(R.call(17012, []), 10))}`, `Stored sign of the porter charges: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 30214), 10))}/${R.s(R.str(R.call(17012, []), 10))}`]), string3]);
                 } else {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 20171), 10))}`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 20171), 10))}`, string3]);
                 }
                 break;
               }
               case 3411:
               {
-                int17 = R.invVar(R.vc(5121), R.vc(5122), 6114);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+                int18 = R.invVar(R.vc(5121), R.vc(5122), 6114);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
                 break;
               }
               case 3140:
               {
-                int17 = R.invVar(R.vc(5121), R.vc(5122), 20976);
-                int34 = R.invVar(R.vc(5121), R.vc(5122), 20977);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges used: ${R.s(R.str(int17, 10))}/${R.s(R.str(int34, 10))}`, string3]);
+                int18 = R.invVar(R.vc(5121), R.vc(5122), 20976);
+                int35 = R.invVar(R.vc(5121), R.vc(5122), 20977);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Charges used: ${R.s(R.str(int18, 10))}/${R.s(R.str(int35, 10))}`, string3]);
                 break;
               }
               case 3279:
               {
-                int17 = R.invVar(R.vc(5121), R.vc(5122), 25008);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(((100) - (int17) | 0), 10))}`, string3]);
+                int18 = R.invVar(R.vc(5121), R.vc(5122), 25008);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(((100) - (int18) | 0), 10))}`, string3]);
                 break;
               }
               case 4058:
               {
-                int17 = R.invVar(R.vc(5121), R.vc(5122), 34484);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.strLoc(int17, 1))}/${R.s(R.strLoc(R.enumValue(33, 0, 11952, int0), 1))}`, string3]);
+                int18 = R.invVar(R.vc(5121), R.vc(5122), 34484);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.strLoc(int18, 1))}/${R.s(R.strLoc(R.enumValue(33, 0, 11952, int0), 1))}`, string3]);
                 break;
               }
               case 4299:
               {
-                int17 = R.scale(((((R.invVar(R.vc(5121), R.vc(5122), 40237)) + (R.invVar(R.vc(5121), R.vc(5122), 40238)) | 0)) + (R.invVar(R.vc(5121), R.vc(5122), 40239)) | 0), R.itemParam(int0, 4535), 100);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Bag filled: ${R.s(R.str(int17, 10))}%`, string3]);
+                int18 = R.scale(((((R.invVar(R.vc(5121), R.vc(5122), 40237)) + (R.invVar(R.vc(5121), R.vc(5122), 40238)) | 0)) + (R.invVar(R.vc(5121), R.vc(5122), 40239)) | 0), R.itemParam(int0, 4535), 100);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Bag filled: ${R.s(R.str(int18, 10))}%`, string3]);
                 break;
               }
               case 4320:
               {
-                int17 = R.min(R.max(R.scale(R.invVar(R.vc(5121), R.vc(5122), 40679), R.itemParam(int0, 7176), 100), 0), 99);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Jar filled: ${R.s(R.str(int17, 10))}%`, string3]);
+                int18 = R.min(R.max(R.scale(R.invVar(R.vc(5121), R.vc(5122), 40679), R.itemParam(int0, 7176), 100), 0), 99);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Jar filled: ${R.s(R.str(int18, 10))}%`, string3]);
                 break;
               }
               case 4322:
               {
-                int34 = R.itemParam(int0, 7176);
+                int35 = R.itemParam(int0, 7176);
                 if (R.eq(int0, 42907)) {
-                  if (((((R.eq(R.invVar(R.vc(5121), R.vc(5122), 40680), int34) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40681), int34)) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40682), int34)) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40683), int34)) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40684), int34))) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Memories successfully recovered", string3]);
+                  if (((((R.eq(R.invVar(R.vc(5121), R.vc(5122), 40680), int35) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40681), int35)) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40682), int35)) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40683), int35)) && R.eq(R.invVar(R.vc(5121), R.vc(5122), 40684), int35))) {
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Memories successfully recovered", string3]);
                   } else {
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Lustrous data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40680), 10))}/${R.s(R.str(int34, 10))}`, string3]);
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Brilliant data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40681), 10))}/${R.s(R.str(int34, 10))}`, string3]);
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Radiant data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40682), 10))}/${R.s(R.str(int34, 10))}`, string3]);
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Luminous data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40683), 10))}/${R.s(R.str(int34, 10))}`, string3]);
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Incandescent data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40684), 10))}/${R.s(R.str(int34, 10))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Lustrous data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40680), 10))}/${R.s(R.str(int35, 10))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Brilliant data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40681), 10))}/${R.s(R.str(int35, 10))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Radiant data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40682), 10))}/${R.s(R.str(int35, 10))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Luminous data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40683), 10))}/${R.s(R.str(int35, 10))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Incandescent data recovered: ${R.s(R.str(R.invVar(R.vc(5121), R.vc(5122), 40684), 10))}/${R.s(R.str(int35, 10))}`, string3]);
                   }
                 } else {
-                  int17 = R.invVar(R.vc(5121), R.vc(5122), 40679);
-                  if (R.eq(int17, int34)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Memory successfully recovered", string3]);
+                  int18 = R.invVar(R.vc(5121), R.vc(5122), 40679);
+                  if (R.eq(int18, int35)) {
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Memory successfully recovered", string3]);
                   } else {
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Data recovered: ${R.s(R.str(int17, 10))}/${R.s(R.str(int34, 10))}`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Data recovered: ${R.s(R.str(int18, 10))}/${R.s(R.str(int35, 10))}`, string3]);
                   }
                 }
                 break;
               }
               case 5813:
               {
-                int17 = R.min(R.max(R.scale(R.vb(62039), 1000, 100), 0), 100);
+                int18 = R.min(R.max(R.scale(R.vb(62039), 1000, 100), 0), 100);
                 string2 = "<col=ffffff>";
-                string12 = R.str(int17, 10);
-                if ((int17 <= 50)) {
+                string13 = R.str(int18, 10);
+                if ((int18 <= 50)) {
                   string2 = "<col=ff0000>";
-                  string12 = `${R.s(string2)}${R.s(string12)}${R.s(string1)}%`;
+                  string13 = `${R.s(string2)}${R.s(string13)}${R.s(string1)}%`;
                 } else {
-                  if ((int17 < 100)) {
+                  if ((int18 < 100)) {
                     string2 = "<col=FFA500>";
-                    string12 = `${R.s(string2)}${R.s(string12)}${R.s(string1)}%`;
+                    string13 = `${R.s(string2)}${R.s(string13)}${R.s(string1)}%`;
                   } else {
                     string2 = "<col=00ff00>";
-                    string12 = "Full";
-                    string12 = `${R.s(string2)}${R.s(string12)}${R.s(string1)}`;
+                    string13 = "Full";
+                    string13 = `${R.s(string2)}${R.s(string13)}${R.s(string1)}`;
                   }
                 }
-                int44 = R.call(7235, [int2, int3, int4, int44, `Imaging status: ${R.s(string12)}`, string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Imaging status: ${R.s(string13)}`, string3]);
                 if ((R.vb(62056) > 0)) {
-                  int46 = (-1 | 0);
+                  int49 = (-1 | 0);
                   R.dbFind(1589248, R.vb(62056), 0);
-                  int46 = R.dbNext();
-                  if ((!R.eq(int46, (-1 | 0)))) {
-                    string12 = R.dbField(int46, 1589312, 0);
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Attuned mural: ${R.s(string12)}`, string3]);
+                  int49 = R.dbNext();
+                  if ((!R.eq(int49, (-1 | 0)))) {
+                    string13 = R.dbField(int49, 1589312, 0);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Attuned mural: ${R.s(string13)}`, string3]);
                   }
                 }
                 break;
               }
               case 5814:
               {
-                int34 = R.invVar(R.vc(5121), R.vc(5122), 62023);
-                int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Charges remaining", ""]);
+                int35 = R.invVar(R.vc(5121), R.vc(5122), 62023);
+                int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Charges remaining", ""]);
                 break;
               }
               case 4359:
               {
                 if ((R.eq(R.vc(5121), 90) && R.eq(R.vc(6492), 1))) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Name: ${R.s(R.call(1004, [int0]))}`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Name: ${R.s(R.call(1004, [int0]))}`, string3]);
                   if (R.eq(R.invOtherVar(R.vc(5121), R.vc(5122), 41803), 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Gender: Male", string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Gender: Male", string3]);
                   } else {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Gender: Female", string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Gender: Female", string3]);
                   }
                   if (R.eq(R.invOtherVar(R.vc(5121), R.vc(5122), 41805), 1)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Shiny!", string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Shiny!", string3]);
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Growth stage: ${R.s(R.call(1005, [int0]))}`, string3]);
-                  int44 = R.call(7235, [int2, int3, int4, int44, "", string3]);
-                  int44 = R.call(7235, [int2, int3, int4, int44, R.call(1006, [int0]), string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Growth stage: ${R.s(R.call(1005, [int0]))}`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, "", string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, R.call(1006, [int0]), string3]);
                   if ((R.invOtherVar(R.vc(5121), R.vc(5122), 41808) > 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, R.call(1007, [int0]), string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, R.call(1007, [int0]), string3]);
                   }
                   if ((R.invOtherVar(R.vc(5121), R.vc(5122), 41809) > 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, R.call(1008, [int0]), string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, R.call(1008, [int0]), string3]);
                   }
                 } else {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Name: ${R.s(R.call(999, [int0]))}`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Name: ${R.s(R.call(999, [int0]))}`, string3]);
                   if (R.eq(R.invVar(R.vc(5121), R.vc(5122), 41803), 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Gender: Male", string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Gender: Male", string3]);
                   } else {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Gender: Female", string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Gender: Female", string3]);
                   }
                   if (R.eq(R.invVar(R.vc(5121), R.vc(5122), 41805), 1)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, "Shiny!", string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, "Shiny!", string3]);
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Growth stage: ${R.s(R.call(1000, [int0]))}`, string3]);
-                  int44 = R.call(7235, [int2, int3, int4, int44, "", string3]);
-                  int44 = R.call(7235, [int2, int3, int4, int44, R.call(1001, [int0]), string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Growth stage: ${R.s(R.call(1000, [int0]))}`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, "", string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, R.call(1001, [int0]), string3]);
                   if ((R.invVar(R.vc(5121), R.vc(5122), 41808) > 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, R.call(1002, [int0]), string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, R.call(1002, [int0]), string3]);
                   }
                   if ((R.invVar(R.vc(5121), R.vc(5122), 41809) > 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, R.call(1003, [int0]), string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, R.call(1003, [int0]), string3]);
                   }
                 }
                 break;
               }
               case 4431:
               {
-                string12 = R.call(10184, []);
-                int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
-                int34 = R.invVar(R.vc(5121), R.vc(5122), 30214);
-                int44 = R.call(7236, [int34, int7, int2, int3, int4, int44, "Charges remaining:", ""]);
+                string13 = R.call(10184, []);
+                int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
+                int35 = R.invVar(R.vc(5121), R.vc(5122), 30214);
+                int45 = R.call(7236, [int35, int7, int2, int3, int4, int45, "Charges remaining:", ""]);
                 break;
               }
               case 5155:
               {
-                string12 = "Meals eaten:";
-                int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
-                int42 = R.invVar(R.vc(5121), R.vc(5122), 4333);
-                if (R.eq(int42, 0)) {
-                  string12 = "None!";
-                  int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+                string13 = "Meals eaten:";
+                int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
+                int43 = R.invVar(R.vc(5121), R.vc(5122), 4333);
+                if (R.eq(int43, 0)) {
+                  string13 = "None!";
+                  int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
                 } else {
-                  if (R.eq(R.testbit(int42, 0), 1)) {
-                    string12 = "-Berry mush";
-                    int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+                  if (R.eq(R.testbit(int43, 0), 1)) {
+                    string13 = "-Berry mush";
+                    int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
                   }
-                  if (R.eq(R.testbit(int42, 1), 1)) {
-                    string12 = "-Beany mush";
-                    int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+                  if (R.eq(R.testbit(int43, 1), 1)) {
+                    string13 = "-Beany mush";
+                    int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
                   }
-                  if (R.eq(R.testbit(int42, 2), 1)) {
-                    string12 = "-Cerealy mush";
-                    int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+                  if (R.eq(R.testbit(int43, 2), 1)) {
+                    string13 = "-Cerealy mush";
+                    int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
                   }
-                  if (R.eq(R.testbit(int42, 3), 1)) {
-                    string12 = "-Rooty mush";
-                    int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+                  if (R.eq(R.testbit(int43, 3), 1)) {
+                    string13 = "-Rooty mush";
+                    int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
                   }
                 }
                 break;
               }
               case 5235:
               {
-                int17 = R.invVar(R.vc(5121), R.vc(5122), 18411);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Corruption stored: ${R.s(R.str(int17, 10))}`, string3]);
-                break;
-              }
-              case 5292:
-              {
-                int44 = R.call(7235, [int2, int3, int4, int44, `Mode: ${R.s(R.enumValue(0, 36, 16911, R.invVar(R.vc(5121), R.vc(5122), 52915)))}`, string3]);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges: ${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 52916), 1))}`, string3]);
+                int18 = R.invVar(R.vc(5121), R.vc(5122), 18411);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Corruption stored: ${R.s(R.str(int18, 10))}`, string3]);
                 break;
               }
               case 5315:
               {
-                int44 = R.call(7235, [int2, int3, int4, int44, R.call(17493, [R.vc(5121), int0, R.vc(5122), 1]), string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, R.call(17493, [R.vc(5121), int0, R.vc(5122), 1]), string3]);
                 break;
               }
               case 5445:
               {
                 if (R.eq(R.invVar(R.vc(5121), R.vc(5122), 18550), 0)) {
-                  string12 = "<col=FF0000>";
+                  string13 = "<col=FF0000>";
                 } else {
-                  string12 = "<col=FF00>";
+                  string13 = "<col=FF00>";
                 }
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(string12)}${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 18550), 1))}`, string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(string13)}${R.s(R.strLoc(R.invVar(R.vc(5121), R.vc(5122), 18550), 1))}`, string3]);
                 break;
               }
               case 35:
               {
-                string12 = R.str(R.enumValue(33, 0, 6560, int0), 10);
-                if ((((R.eq(R.itemParam(int0, 485), 1265) || R.eq(R.itemParam(int0, 485), 1300)) || R.eq(R.itemParam(int0, 485), 1300)) && (R.statBase(8) >= R.structParam(28972, 2212)))) {
-                  string12 = R.str(((R.enumValue(33, 0, 6560, int0)) + (2) | 0), 10);
+                if (R.eq(R.itemWearpos(int0), (-1 | 0))) {
+                  string13 = R.str(R.enumValue(33, 0, 6560, int0), 10);
+                  if ((((R.eq(R.itemParam(int0, 485), 1265) || R.eq(R.itemParam(int0, 485), 1300)) || R.eq(R.itemParam(int0, 485), 1300)) && (R.statBase(8) >= R.structParam(28972, 2212)))) {
+                    string13 = R.str(((R.enumValue(33, 0, 6560, int0)) + (2) | 0), 10);
+                  }
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Cutting power: Tier ${R.s(string13)}`, string3]);
                 }
-                int44 = R.call(7235, [int2, int3, int4, int44, `Cutting power: Tier ${R.s(string12)}`, string3]);
                 break;
               }
               default:
               {
                 if (R.eq(R.itemParam(int0, 369), 4)) {
-                  int17 = R.min(R.max(R.scale(R.invVar(R.vc(5121), R.vc(5122), 6139), R.itemParam(int0, 368), 100), 1), 99);
-                  int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(R.itemParam(int0, 6170))} filled: ${R.s(R.str(int17, 10))}%`, string3]);
+                  int18 = R.min(R.max(R.scale(R.invVar(R.vc(5121), R.vc(5122), 6139), R.itemParam(int0, 368), 100), 1), 99);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(R.itemParam(int0, 6170))} filled: ${R.s(R.str(int18, 10))}%`, string3]);
                 } else {
                   if (R.eq(R.itemParam(int0, 4563), 1)) {
-                    int17 = R.call(670, [R.vc(5121), R.vc(5122), int0]);
-                    if (R.eq(int17, 0)) {
-                      int17 = 100;
+                    int18 = R.call(670, [R.vc(5121), R.vc(5122), int0]);
+                    if (R.eq(int18, 0)) {
+                      int18 = 100;
                     } else {
-                      int17 = ((100) - (R.idiv(int17, R.idiv(R.itemParam(int0, 3385), 100))) | 0);
-                      if (R.eq(int17, 100)) {
-                        int17 = 99;
+                      int18 = ((100) - (R.idiv(int18, R.idiv(R.itemParam(int0, 3385), 100))) | 0);
+                      if (R.eq(int18, 100)) {
+                        int18 = 99;
                       }
                     }
-                    string1 = R.str(int17, 10);
+                    string1 = R.str(int18, 10);
                     string2 = "<col=ffffff>";
-                    if ((int17 <= 25)) {
+                    if ((int18 <= 25)) {
                       string2 = "<col=ff0000>";
                     } else {
-                      if ((int17 <= 65)) {
+                      if ((int18 <= 65)) {
                         string2 = "<col=FFA500>";
                       } else {
                         string2 = "<col=00ff00>";
                       }
                     }
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
                   } else {
                     if (R.eq(R.itemParam(int0, 1324), 1)) {
                       if (R.eq(R.itemParam(int0, 5527), (-1 | 0))) {
                         if ((R.itemParam(int0, 3385) >= 1)) {
-                          int17 = R.call(670, [R.vc(5121), R.vc(5122), int0]);
+                          int18 = R.call(670, [R.vc(5121), R.vc(5122), int0]);
                           if (R.eq(R.itemParam(int0, 9308), 1)) {
-                            int17 = R.max(0, ((R.itemParam(int0, 3385)) - (int17) | 0));
-                            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(int17, 10))}`, string3]);
+                            int18 = R.max(0, ((R.itemParam(int0, 3385)) - (int18) | 0));
+                            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(int18, 10))}`, string3]);
                           } else {
-                            if (R.eq(int17, 0)) {
-                              int17 = 1000;
+                            if (R.eq(int18, 0)) {
+                              int18 = 1000;
                             } else {
-                              int17 = ((1000) - (R.idiv(int17, R.idiv(R.itemParam(int0, 3385), 1000))) | 0);
-                              if ((R.eq(int17, 0) && R.eq(R.itemParam(int0, 5772), 0))) {
-                                int17 = 1;
+                              int18 = ((1000) - (R.idiv(int18, R.idiv(R.itemParam(int0, 3385), 1000))) | 0);
+                              if ((R.eq(int18, 0) && R.eq(R.itemParam(int0, 5772), 0))) {
+                                int18 = 1;
                               }
-                              if (R.eq(int17, 1000)) {
-                                int17 = 999;
+                              if (R.eq(int18, 1000)) {
+                                int18 = 999;
                               }
                             }
-                            if (R.eq(int17, 0)) {
+                            if (R.eq(int18, 0)) {
                               string1 = "0.0";
                             } else {
-                              string1 = R.str(R.idiv(int17, 10), 10);
-                              string1 = R.cat(string1, `.${R.s(R.str(R.mod(int17, 10), 10))}`);
+                              string1 = R.str(R.idiv(int18, 10), 10);
+                              string1 = R.cat(string1, `.${R.s(R.str(R.mod(int18, 10), 10))}`);
                             }
                             string2 = "<col=ffffff>";
-                            if ((int17 <= 250)) {
+                            if ((int18 <= 250)) {
                               string2 = "<col=ff0000>";
                             } else {
-                              if ((int17 <= 650)) {
+                              if ((int18 <= 650)) {
                                 string2 = "<col=FFA500>";
                               } else {
                                 string2 = "<col=00ff00>";
                               }
                             }
-                            int44 = R.call(7235, [int2, int3, int4, int44, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
+                            int45 = R.call(7235, [int2, int3, int4, int45, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
                           }
                         } else {
                           if (R.eq(R.itemParam(int0, 6880), 0)) {
                             if (((!R.eq(R.itemParam(int0, 5777), (-1 | 0))) && (!R.eq(R.itemParam(int0, 5778), (-1 | 0))))) {
                               if (R.eq(R.itemWearpos(int0), 3)) {
-                                int17 = R.scale(R.invVar(R.vc(5121), R.vc(5122), 507), 3000, 1000);
+                                int18 = R.scale(R.invVar(R.vc(5121), R.vc(5122), 507), 3000, 1000);
                               } else {
-                                int17 = R.scale(R.invVar(R.vc(5121), R.vc(5122), 507), 35000, 1000);
+                                int18 = R.scale(R.invVar(R.vc(5121), R.vc(5122), 507), 35000, 1000);
                               }
                             } else {
                               if (R.eq(R.itemParam(int0, 3112), 1)) {
-                                int17 = R.min(1000, R.scale(R.invVar(R.vc(5121), R.vc(5122), 17233), R.idiv(R.itemParam(int0, 3109), 10), 100));
+                                int18 = R.min(1000, R.scale(R.invVar(R.vc(5121), R.vc(5122), 17233), R.idiv(R.itemParam(int0, 3109), 10), 100));
                               } else {
                                 if (R.eq(int0, 24338)) {
-                                  int17 = ((1000) - (R.scale(R.invVar(R.vc(5121), R.vc(5122), 16238), 6000, 100)) | 0);
+                                  int18 = ((1000) - (R.scale(R.invVar(R.vc(5121), R.vc(5122), 16238), 6000, 100)) | 0);
                                 } else {
                                   if (R.eq(R.itemCategory(int0), 3847)) {
-                                    int17 = R.scale(R.invVar(R.vc(5121), R.vc(5122), 31193), R.itemParam(int0, 5722), 1000);
+                                    int18 = R.scale(R.invVar(R.vc(5121), R.vc(5122), 31193), R.itemParam(int0, 5722), 1000);
                                   } else {
-                                    int17 = ((1000) - (R.scale(R.invVar(R.vc(5121), R.vc(5122), 15190), 6000, 100)) | 0);
+                                    int18 = ((1000) - (R.scale(R.invVar(R.vc(5121), R.vc(5122), 15190), 6000, 100)) | 0);
                                   }
                                 }
                               }
                             }
-                            if (R.eq(int17, 0)) {
+                            if (R.eq(int18, 0)) {
                               string1 = "0";
                             } else {
-                              string1 = R.str(R.idiv(int17, 10), 10);
-                              string1 = R.cat(string1, `.${R.s(R.str(R.mod(int17, 10), 10))}`);
+                              string1 = R.str(R.idiv(int18, 10), 10);
+                              string1 = R.cat(string1, `.${R.s(R.str(R.mod(int18, 10), 10))}`);
                             }
-                            if ((int17 <= 250)) {
+                            if ((int18 <= 250)) {
                               string2 = "<col=ff0000>";
                             } else {
-                              if ((int17 <= 650)) {
+                              if ((int18 <= 650)) {
                                 string2 = "<col=FFA500>";
                               } else {
                                 string2 = "<col=00ff00>";
                               }
                             }
-                            int44 = R.call(7235, [int2, int3, int4, int44, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
+                            int45 = R.call(7235, [int2, int3, int4, int45, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
                           }
                         }
                       } else {
                         if ((R.itemParam(int0, 1079) >= 1)) {
-                          int17 = R.invVar(R.vc(5121), R.vc(5122), 2156);
-                          int17 = ((1000) - (R.scale(int17, 6000, 100)) | 0);
-                          if (R.eq(int17, 0)) {
-                            int17 = 1;
+                          int18 = R.invVar(R.vc(5121), R.vc(5122), 2156);
+                          int18 = ((1000) - (R.scale(int18, 6000, 100)) | 0);
+                          if (R.eq(int18, 0)) {
+                            int18 = 1;
                           }
-                          string1 = R.str(R.idiv(int17, 10), 10);
-                          string1 = R.cat(string1, `.${R.s(R.str(R.mod(int17, 10), 10))}`);
+                          string1 = R.str(R.idiv(int18, 10), 10);
+                          string1 = R.cat(string1, `.${R.s(R.str(R.mod(int18, 10), 10))}`);
                           string2 = "<col=ffffff>";
-                          if ((int17 <= 250)) {
+                          if ((int18 <= 250)) {
                             string2 = "<col=ff0000>";
                           } else {
-                            if ((int17 <= 650)) {
+                            if ((int18 <= 650)) {
                               string2 = "<col=FFA500>";
                             } else {
                               string2 = "<col=00ff00>";
                             }
                           }
-                          int44 = R.call(7235, [int2, int3, int4, int44, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
+                          int45 = R.call(7235, [int2, int3, int4, int45, `Item Charge: ${R.s(string2)}${R.s(string1)}%`, string3]);
                         }
                       }
                     } else {
                       if ((R.itemParam(int0, 6834) >= 1)) {
-                        int17 = R.min(R.max(R.invVar(R.vc(5121), R.vc(5122), 17713), 1), 60000);
-                        int34 = R.scale(((60000) - (int17) | 0), 60000, 1000);
+                        int18 = R.min(R.max(R.invVar(R.vc(5121), R.vc(5122), 17713), 1), 60000);
+                        int35 = R.scale(((60000) - (int18) | 0), 60000, 1000);
                         string2 = "<col=ffffff>";
-                        if ((int34 <= 250)) {
+                        if ((int35 <= 250)) {
                           string2 = "<col=ff0000>";
                         } else {
-                          if ((int34 <= 650)) {
+                          if ((int35 <= 650)) {
                             string2 = "<col=FFA500>";
                           } else {
                             string2 = "<col=00ff00>";
                           }
                         }
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Item Charge: ${R.s(string2)}${R.s(R.str(R.idiv(int34, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int34, 10), 10))}%`, string3]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Item Charge: ${R.s(string2)}${R.s(R.str(R.idiv(int35, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int35, 10), 10))}%`, string3]);
                       }
                     }
                   }
@@ -6045,72 +6239,67 @@
           case 44155:
           {
             if (((R.vp(3079) >= R.structParam(40722, 7487)) && (R.vp(3079) <= R.structParam(40722, 7489)))) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Charges: ${R.s(R.strLoc(R.vb(42023), 1))}/${R.s(R.strLoc(4000, 1))}<br>Provides a 2% XP boost while equipped or in your inventory.`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Charges: ${R.s(R.strLoc(R.vb(42023), 1))}/${R.s(R.strLoc(4000, 1))}<br>Provides a 2% XP boost while equipped or in your inventory.`, string3]);
             }
             break;
           }
           case 44210:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Adrenaline stored: ${R.s(R.strLoc(R.idiv(R.vb(42160), 10), 1))}%`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Adrenaline stored: ${R.s(R.strLoc(R.idiv(R.vb(42160), 10), 1))}%`, string3]);
             break;
           }
           case 31846:
           {
             string1 = R.enumValue(0, 36, 9197, R.vb(22901));
-            int44 = R.call(7235, [int2, int3, int4, int44, `Reaper assignment: ${R.s(string1)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Reaper assignment: ${R.s(string1)}`, string3]);
             if ((R.vb(22902) >= 1)) {
-              int17 = R.call(7235, [int2, int3, int4, int44, `Kills remaining: ${R.s(R.strLoc(R.vb(22902), 1))}`, string3]);
+              int18 = R.call(7235, [int2, int3, int4, int45, `Kills remaining: ${R.s(R.strLoc(R.vb(22902), 1))}`, string3]);
             }
             break;
           }
           case 4155:
           {
             string1 = R.enumString(1563, R.vp(185));
-            int44 = R.call(7235, [int2, int3, int4, int44, `Slayer assignment: ${R.s(string1)}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Slayer assignment: ${R.s(string1)}`, string3]);
             if ((R.vp(183) >= 1)) {
-              int17 = R.call(7235, [int2, int3, int4, int44, `Kills remaining: ${R.s(R.strLoc(R.vp(183), 1))}`, string3]);
+              int18 = R.call(7235, [int2, int3, int4, int45, `Kills remaining: ${R.s(R.strLoc(R.vp(183), 1))}`, string3]);
             }
             break;
           }
           case 41092:
           {
             if ((R.vb(37578) >= 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Siphons stored: ${R.s(R.strLoc(R.vb(37578), 1))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Siphons stored: ${R.s(R.strLoc(R.vb(37578), 1))}`, string3]);
             }
             if ((R.vb(37579) >= 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Crystal Siphons stored: ${R.s(R.strLoc(R.vb(37579), 1))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Crystal Siphons stored: ${R.s(R.strLoc(R.vb(37579), 1))}`, string3]);
             }
             break;
           }
           case 5521:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges available: ${R.s(R.str(R.vp(3216), 10))}`, string1]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges available: ${R.s(R.str(R.vp(3216), 10))}`, string1]);
             break;
           }
           case 43358:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, "Call upon elvish dark magic to restore 37% of your total prayer points over 30 seconds. 5 Minute cooldown between each use.", string3]);
-            break;
-          }
-          case 28015:
-          {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(100, 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, "Call upon elvish dark magic to restore 37% of your total prayer points over 30 seconds. 5 Minute cooldown between each use.", string3]);
             break;
           }
           case 24135:
           case 24136:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(((R.itemParam(int0, 7706)) - (R.vb(15705)) | 0), 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(((R.itemParam(int0, 7706)) - (R.vb(15705)) | 0), 10))}`, string3]);
             break;
           }
           case 51276:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.strLoc(60, 1))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.strLoc(60, 1))}`, string3]);
             break;
           }
           case 51505:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.str(R.vb(49361), 10))}%`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.str(R.vb(49361), 10))}%`, string3]);
             break;
           }
           case 52169:
@@ -6119,36 +6308,36 @@
           case 51791:
           {
             if (R.eq(R.vb(49720), 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Damage: <col=FF00>${R.s(R.str(200, 10))}%</col>`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Damage: <col=FF00>${R.s(R.str(200, 10))}%</col>`, string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, "Damage: <col=FF00>100%</col>", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "Damage: <col=FF00>100%</col>", string3]);
             }
             break;
           }
           case 37400:
           {
             if (R.eq(R.vb(49721), 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Damage: <col=FF00>${R.s(R.str(150, 10))}%</col>`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Damage: <col=FF00>${R.s(R.str(150, 10))}%</col>`, string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, "Damage: <col=FF00>100%</col>", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "Damage: <col=FF00>100%</col>", string3]);
             }
             break;
           }
           case 37408:
           {
             if (R.eq(R.vb(49722), 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Damage: <col=FF00>${R.s(R.str(150, 10))}%</col>`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Damage: <col=FF00>${R.s(R.str(150, 10))}%</col>`, string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, "Damage: <col=FF00>100%</col>", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "Damage: <col=FF00>100%</col>", string3]);
             }
             break;
           }
           case 14632:
           {
             if (R.eq(R.vb(15960), 1)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, "On activation: heals 4% of your maximum life points 10 times over 40 seconds. 5 minute cooldown.", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "On activation: heals 4% of your maximum life points 10 times over 40 seconds. 5 minute cooldown.", string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, "On activation: heals 4% of your maximum life points 5 times over 20 seconds. 5 minute cooldown.", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "On activation: heals 4% of your maximum life points 5 times over 20 seconds. 5 minute cooldown.", string3]);
             }
             break;
           }
@@ -6159,136 +6348,131 @@
           case 20659:
           case 41069:
           {
-            string12 = R.call(10184, []);
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = R.call(10184, []);
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 39808:
           case 44558:
           {
-            string12 = "Provides unlimited teleports to the Varrock Grand Exchange";
+            string13 = "Provides unlimited teleports to the Varrock Grand Exchange";
             if ((R.vp(2236) >= 100)) {
-              string12 = `${R.s(string12)} and Miscellania`;
+              string13 = `${R.s(string13)} and Miscellania`;
             }
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string12)}.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string13)}.`, string3]);
             break;
           }
           case 39812:
           case 44559:
           {
-            string12 = "Provides unlimited teleports to the Varrock Grand Exchange";
+            string13 = "Provides unlimited teleports to the Varrock Grand Exchange";
             if ((R.vp(2236) >= 100)) {
               if ((R.vb(13266) >= 5)) {
-                string12 = `${R.s(string12)}, Miscellania`;
+                string13 = `${R.s(string13)}, Miscellania`;
               } else {
-                string12 = `${R.s(string12)} and Miscellania`;
+                string13 = `${R.s(string13)} and Miscellania`;
               }
             }
             if ((R.vb(13266) >= 5)) {
-              string12 = `${R.s(string12)} and Keldagrim`;
+              string13 = `${R.s(string13)} and Keldagrim`;
             }
-            int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string12)}.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string13)}.`, string3]);
             break;
           }
           case 39814:
           case 44560:
           {
-            string12 = "Provides unlimited teleports to the Varrock Grand Exchange";
+            string13 = "Provides unlimited teleports to the Varrock Grand Exchange";
             if ((R.vp(2236) >= 100)) {
-              string12 = `${R.s(string12)}, Miscellania`;
+              string13 = `${R.s(string13)}, Miscellania`;
             }
             if ((R.vb(13266) >= 5)) {
-              string12 = `${R.s(string12)}, Keldagrim`;
+              string13 = `${R.s(string13)}, Keldagrim`;
             }
-            string12 = `${R.s(string12)} and the Tree Gnome Stronghold.`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `${R.s(string13)} and the Tree Gnome Stronghold.`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 59216:
           {
             if ((R.vb(58116) < 1)) {
-              string12 = `Damage remaining: ${R.s(R.strLoc(10000, 1))}`;
+              string13 = `Damage remaining: ${R.s(R.strLoc(10000, 1))}`;
             } else {
-              string12 = `Damage remaining: ${R.s(R.strLoc(R.vb(58116), 1))}`;
+              string13 = `Damage remaining: ${R.s(R.strLoc(R.vb(58116), 1))}`;
             }
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 59218:
           {
-            string12 = `Damage remaining: ${R.s(R.strLoc(R.vb(58117), 1))}`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `Damage remaining: ${R.s(R.strLoc(R.vb(58117), 1))}`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 59221:
           {
-            string12 = `Charges remaining: ${R.s(R.strLoc(50, 1))}`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `Charges remaining: ${R.s(R.strLoc(50, 1))}`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 59226:
           {
-            string12 = `Charges remaining: ${R.s(R.strLoc(10, 1))}`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `Charges remaining: ${R.s(R.strLoc(10, 1))}`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 59233:
           {
-            string12 = `Charges remaining: ${R.s(R.strLoc(250, 1))}`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `Charges remaining: ${R.s(R.strLoc(250, 1))}`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 59238:
           {
-            string12 = `Charges remaining: ${R.s(R.strLoc(10, 1))}`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `Charges remaining: ${R.s(R.strLoc(10, 1))}`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 53754:
           {
-            string12 = "A box that can be activated once a day, allowing you to deposit items from your backpack to your bank for one hour.";
+            string13 = "A box that can be activated once a day, allowing you to deposit items from your backpack to your bank for one hour.";
             if ((R.vb(51871) > 0)) {
-              string12 = `${R.s(string12)}<br>Time remaining: ${R.s(R.str(R.max(1, R.idiv(R.vb(51871), 4)), 10))} ${R.s(R.call(4583, [R.max(1, R.idiv(R.vb(51871), 4)), "minute", "minutes"]))}`;
+              string13 = `${R.s(string13)}<br>Time remaining: ${R.s(R.str(R.max(1, R.idiv(R.vb(51871), 4)), 10))} ${R.s(R.call(4583, [R.max(1, R.idiv(R.vb(51871), 4)), "minute", "minutes"]))}`;
             } else {
               if (R.eq(R.vb(51808), 1)) {
-                string12 = `${R.s(string12)}<br>You can activate this again tomorrow.`;
+                string13 = `${R.s(string13)}<br>You can activate this again tomorrow.`;
               }
             }
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 56169:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Progress: ${R.s(R.str(R.vb(54795), 10))} / ${R.s(R.str(50, 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Progress: ${R.s(R.str(R.vb(54795), 10))} / ${R.s(R.str(50, 10))}`, string3]);
             break;
           }
           case 56552:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Progress: ${R.s(R.str(R.vb(55172), 10))} / ${R.s(R.str(50, 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Progress: ${R.s(R.str(R.vb(55172), 10))} / ${R.s(R.str(50, 10))}`, string3]);
             break;
           }
           case 56630:
           {
-            int44 = R.call(7235, [int2, int3, int4, int44, `Charges: ${R.s(R.str(R.vb(55320), 10))}`, string3]);
-            break;
-          }
-          case 57064:
-          {
-            int44 = R.call(7235, [int2, int3, int4, int44, R.call(18986, []), string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Charges: ${R.s(R.str(R.vb(55320), 10))}`, string3]);
             break;
           }
           case 57517:
           {
-            int42 = 2500;
+            int43 = 2500;
             if (R.eq(R.vp(11842), 1)) {
-              int42 = 3000;
+              int43 = 3000;
             }
-            int43 = Math.imul(((R.invTotal(93, 57517)) + (R.invTotal(530, 57517)) | 0), int42);
-            int44 = R.call(7235, [int2, int3, int4, int44, `- Striking the Gate of Elidinis cleanses <col=00FFFF>${R.s(R.strLoc(int42, 1))}</col> from her corruption<br>- Striking during <col=ffffff>Icthlarin's aid</col> will use all shards at once, increasing the corruption cleansed by <col=ffffff>5-25%</col>, as well as reducing <col=ffffff>Corruption</col> by <col=ffffff>${R.s(R.str(2, 10))}</col> per piece.<br>- Pieces held cleanses a total of <col=00FFFF>${R.s(R.strLoc(int43, 1))}</col>.`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `- With Icthlarin's Aid speed 4: <col=00FFFF>${R.s(R.strLoc(R.scale(int43, 100, ((100) + (5) | 0)), 1))}</col>.`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `- With Icthlarin's Aid speed 3: <col=00FFFF>${R.s(R.strLoc(R.scale(int43, 100, ((100) + (10) | 0)), 1))}</col>.`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `- With Icthlarin's Aid speed 2: <col=00FFFF>${R.s(R.strLoc(R.scale(int43, 100, ((100) + (15) | 0)), 1))}</col>.`, string3]);
-            int44 = R.call(7235, [int2, int3, int4, int44, `- With Icthlarin's Aid speed 1: <col=00FFFF>${R.s(R.strLoc(R.scale(int43, 100, ((100) + (25) | 0)), 1))}</col>.`, string3]);
+            int44 = Math.imul(((R.invTotal(93, 57517)) + (R.invTotal(530, 57517)) | 0), int43);
+            int45 = R.call(7235, [int2, int3, int4, int45, `- Striking the Gate of Elidinis cleanses <col=00FFFF>${R.s(R.strLoc(int43, 1))}</col> from her corruption<br>- Striking during <col=ffffff>Icthlarin's aid</col> will use all shards at once, increasing the corruption cleansed by <col=ffffff>5-25%</col>, as well as reducing <col=ffffff>Corruption</col> by <col=ffffff>${R.s(R.str(2, 10))}</col> per piece.<br>- Pieces held cleanse a total of <col=00FFFF>${R.s(R.strLoc(int44, 1))}</col>.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `- With Icthlarin's Aid speed 4: <col=00FFFF>${R.s(R.strLoc(R.scale(int44, 100, ((100) + (5) | 0)), 1))}</col>.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `- With Icthlarin's Aid speed 3: <col=00FFFF>${R.s(R.strLoc(R.scale(int44, 100, ((100) + (10) | 0)), 1))}</col>.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `- With Icthlarin's Aid speed 2: <col=00FFFF>${R.s(R.strLoc(R.scale(int44, 100, ((100) + (15) | 0)), 1))}</col>.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `- With Icthlarin's Aid speed 1: <col=00FFFF>${R.s(R.strLoc(R.scale(int44, 100, ((100) + (25) | 0)), 1))}</col>.`, string3]);
             break;
           }
           case 58256:
@@ -6296,52 +6480,52 @@
             switch (R.key(R.vb(56949))) {
               case 0:
               {
-                string12 = "not attuned";
+                string13 = "not attuned";
                 break;
               }
               case 1:
               {
-                string12 = "attuned to attract nests with seeds";
+                string13 = "attuned to attract nests with seeds";
                 break;
               }
               case 2:
               {
-                string12 = "attuned to attract nests with rings";
+                string13 = "attuned to attract nests with rings";
                 break;
               }
               case 3:
               {
-                string12 = "attuned to attract nests with eggs";
+                string13 = "attuned to attract nests with eggs";
                 break;
               }
             }
-            int44 = R.call(7235, [int2, int3, int4, int44, `Your bird whistle is ${R.s(string12)}.`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Your bird whistle is ${R.s(string13)}.`, string3]);
             break;
           }
           case 58324:
           {
             if ((R.vb(57039) < 200)) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Elite profane scabarites killed: ${R.s(R.str(R.vb(57039), 10))} / ${R.s(R.str(200, 10))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Elite profane scabarites killed: ${R.s(R.str(R.vb(57039), 10))} / ${R.s(R.str(200, 10))}`, string3]);
             }
             break;
           }
           case 59952:
           {
-            string12 = `Loot Stored: ${R.s(R.strLoc(R.vb(60144), 1))}`;
-            int44 = R.call(7235, [int2, int3, int4, int44, string12, string3]);
+            string13 = `Loot Stored: ${R.s(R.strLoc(R.vb(60144), 1))}`;
+            int45 = R.call(7235, [int2, int3, int4, int45, string13, string3]);
             break;
           }
           case 63583:
           {
-            int44 = R.call(21105, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int44, string3]);
+            int45 = R.call(21105, [int0, R.vc(5121), R.vc(5122), int2, int3, int4, int45, string3]);
             break;
           }
           case 63589:
           {
             if ((!R.eq(R.vp(13505), (-1 | 0)))) {
-              int44 = R.call(7235, [int2, int3, int4, int44, `Transmuting: ${R.s(R.itemName(R.vp(13505)))}`, string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, `Transmuting: ${R.s(R.itemName(R.vp(13505)))}`, string3]);
             } else {
-              int44 = R.call(7235, [int2, int3, int4, int44, "Transmuting: Nothing", string3]);
+              int45 = R.call(7235, [int2, int3, int4, int45, "Transmuting: Nothing", string3]);
             }
             break;
           }
@@ -6351,86 +6535,86 @@
               case 5383:
               {
                 if (R.eq(R.call(19680, []), 1)) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, "Collect all 6 and combine them to unlock the ability to recolour each colour zone.", string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, "Collect all 6 and combine them to unlock the ability to recolour each colour zone.", string3]);
                   if (R.eq(R.vb(54893), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter scarf 1: ${R.s(string4)}Santa's Lodge`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter scarf 1: ${R.s(string4)}Santa's Lodge`, string3]);
                   if (R.eq(R.vb(54894), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter scarf 2: ${R.s(string4)}Santa's Lodge`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter scarf 2: ${R.s(string4)}Santa's Lodge`, string3]);
                   if (R.eq(R.vb(54895), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter scarf 3: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter scarf 3: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
                   if (R.eq(R.vb(54896), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter scarf 4: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter scarf 4: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
                   if (R.eq(R.vb(54897), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter scarf 5: ${R.s(string4)}A Christmas Reunion quest`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter scarf 5: ${R.s(string4)}A Christmas Reunion quest`, string3]);
                   if (R.eq(R.vb(54898), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter scarf 6: ${R.s(string4)}It's Snow Bother quest`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter scarf 6: ${R.s(string4)}It's Snow Bother quest`, string3]);
                 }
                 break;
               }
               case 5382:
               {
                 if (R.eq(R.call(19680, []), 1)) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, "Collect all 6 and combine them to unlock the ability to recolour each colour zone.", string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, "Collect all 6 and combine them to unlock the ability to recolour each colour zone.", string3]);
                   if (R.eq(R.vb(54899), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter hat 1: ${R.s(string4)}Santa's Lodge`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter hat 1: ${R.s(string4)}Santa's Lodge`, string3]);
                   if (R.eq(R.vb(54900), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter hat 2: ${R.s(string4)}Santa's Lodge`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter hat 2: ${R.s(string4)}Santa's Lodge`, string3]);
                   if (R.eq(R.vb(54901), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter hat 3: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter hat 3: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
                   if (R.eq(R.vb(54902), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter hat 4: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter hat 4: ${R.s(string4)}Holly's Christmas Spirit Shop`, string3]);
                   if (R.eq(R.vb(54903), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter hat 5: ${R.s(string4)}A Christmas Reunion quest`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter hat 5: ${R.s(string4)}A Christmas Reunion quest`, string3]);
                   if (R.eq(R.vb(54904), 1)) {
                     string4 = "<col=FF00>";
                   } else {
                     string4 = "<col=777777>";
                   }
-                  int44 = R.call(7235, [int2, int3, int4, int44, `Winter hat 6: ${R.s(string4)}It's Snow Bother quest`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Winter hat 6: ${R.s(string4)}It's Snow Bother quest`, string3]);
                 }
                 break;
               }
@@ -6439,125 +6623,90 @@
                 switch (R.key(int0)) {
                   case 5509:
                   {
-                    int34 = 3;
+                    int35 = 3;
                     int11 = 0;
-                    int25 = 0;
+                    int26 = 0;
                     break;
                   }
                   case 5510:
                   case 5511:
                   {
-                    int34 = R.call(1569, []);
+                    int35 = R.call(1569, []);
                     int11 = R.vp(3217);
-                    int25 = 800;
+                    int26 = 800;
                     break;
                   }
                   case 5512:
                   case 5513:
                   {
-                    int34 = R.call(1764, []);
+                    int35 = R.call(1764, []);
                     int11 = R.vp(3218);
-                    int25 = 1000;
+                    int26 = 1000;
                     break;
                   }
                   case 5514:
                   case 5515:
                   {
-                    int34 = R.call(2258, []);
+                    int35 = R.call(2258, []);
                     int11 = R.vp(3219);
-                    int25 = 1200;
+                    int26 = 1200;
                     break;
                   }
                   case 58451:
                   {
-                    int34 = R.call(8755, [58451]);
+                    int35 = R.call(8755, [58451]);
                     break;
                   }
                   case 24205:
                   case 24204:
                   {
-                    int34 = (-1 | 0);
+                    int35 = (-1 | 0);
                     break;
                   }
                 }
-                if ((!R.eq(int34, (-1 | 0)))) {
-                  if ((int34 > 0)) {
-                    int44 = R.call(7235, [int2, int3, int4, int44, `Capacity: ${R.s(R.str(int34, 10))}`, string3]);
-                    if ((int25 > 0)) {
-                      int11 = R.scale(((int25) - (int11) | 0), int25, 100);
+                if ((!R.eq(int35, (-1 | 0)))) {
+                  if ((int35 > 0)) {
+                    int45 = R.call(7235, [int2, int3, int4, int45, `Capacity: ${R.s(R.str(int35, 10))}`, string3]);
+                    if ((int26 > 0)) {
+                      int11 = R.scale(((int26) - (int11) | 0), int26, 100);
                       if (R.eq(R.call(14608, [2896]), 1)) {
-                        int44 = R.call(7235, [int2, int3, int4, int44, "Durability: <col=00ff00>100% - Relic active</col>", string3]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, "Durability: <col=00ff00>100% - Relic active</col>", string3]);
                       } else {
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Durability: ${R.s(R.call(4229, [int11, 20, 80, string3]))}${R.s(R.str(int11, 10))}%`, string3]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Durability: ${R.s(R.call(4229, [int11, 20, 80, string3]))}${R.s(R.str(int11, 10))}%`, string3]);
                       }
                     }
                   } else {
-                    if ((int34 > 0)) {
-                      int44 = R.call(7235, [int2, int3, int4, int44, `Capacity: ${R.s(R.str(int34, 10))}`, string3]);
+                    if ((int35 > 0)) {
+                      int45 = R.call(7235, [int2, int3, int4, int45, `Capacity: ${R.s(R.str(int35, 10))}`, string3]);
                     }
                   }
                 }
                 int11 = 0;
                 break;
               }
-              case 3567:
-              {
-                string2 = "<col=ffffff>";
-                if ((R.vb(27394) <= 50000)) {
-                  string2 = "<col=ff0000>";
-                } else {
-                  if ((R.vb(27394) <= 100000)) {
-                    string2 = "<col=FFA500>";
-                  } else {
-                    string2 = "<col=00ff00>";
-                  }
-                }
-                int44 = R.call(7235, [int2, int3, int4, int44, `XP remaining: ${R.s(string2)}${R.s(R.strLoc(R.idiv(R.vb(27394), 10), 1))}`, string3]);
-                break;
-              }
-              case 4564:
-              {
-                string2 = "<col=ffffff>";
-                if ((R.vb(45288) <= R.idiv(R.vb(45291), 4))) {
-                  string2 = "<col=ff0000>";
-                } else {
-                  if ((R.vb(45288) <= R.idiv(R.vb(45291), 2))) {
-                    string2 = "<col=FFA500>";
-                  } else {
-                    string2 = "<col=00ff00>";
-                  }
-                }
-                int44 = R.call(7235, [int2, int3, int4, int44, `Bonus XP burn remaining: ${R.s(string2)}${R.s(R.strLoc(R.idiv(R.vb(45288), 10), 1))}`, string3]);
-                break;
-              }
               case 4058:
               {
-                int17 = R.enumValue(33, 0, 11952, int0);
-                int44 = R.call(7235, [int2, int3, int4, int44, `Charges remaining: ${R.s(R.strLoc(int17, 1))}/${R.s(R.strLoc(int17, 1))}`, string3]);
+                int18 = R.enumValue(33, 0, 11952, int0);
+                int45 = R.call(7235, [int2, int3, int4, int45, `Charges remaining: ${R.s(R.strLoc(int18, 1))}/${R.s(R.strLoc(int18, 1))}`, string3]);
                 break;
               }
               case 2804:
               {
-                int17 = R.itemParam(int0, 3109);
-                [int11, int12, int14] = R.call(4705, [int17]);
-                int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(R.call(5729, [int11, int12, int14, 0, 0]))} remaining`, string3]);
+                int18 = R.itemParam(int0, 3109);
+                [int11, int13, int15] = R.call(4705, [int18]);
+                int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(R.call(5729, [int11, int13, int15, 0, 0]))} remaining`, string3]);
                 break;
               }
               case 4452:
               {
                 if (R.eq(R.itemParam(int0, 7804), 1)) {
-                  int44 = R.call(7235, [int2, int3, int4, int44, `0/${R.s(R.str(R.itemParam(R.itemParam(int0, 7807), 2665), 10))} rivets applied.`, string3]);
+                  int45 = R.call(7235, [int2, int3, int4, int45, `0/${R.s(R.str(R.itemParam(R.itemParam(int0, 7807), 2665), 10))} rivets applied.`, string3]);
                 }
-                break;
-              }
-              case 4480:
-              {
-                int44 = R.call(7235, [int2, int3, int4, int44, R.call(6345, [int0]), string3]);
                 break;
               }
               case 3573:
               {
-                int44 = R.call(7235, [int2, int3, int4, int44, R.call(10081, [int0]), string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, R.call(10081, [int0]), string3]);
                 break;
               }
               case 3787:
@@ -6567,58 +6716,35 @@
               case 3791:
               case 3792:
               {
-                int44 = R.call(7235, [int2, int3, int4, int44, R.call(519, [R.itemCategory(int0)]), string3]);
-                break;
-              }
-              case 3017:
-              case 3018:
-              case 3015:
-              {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Is automatically consumed when you are damaged to under half your life points.", string3]);
-                break;
-              }
-              case 3025:
-              case 3023:
-              {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Is automatically consumed on death.", string3]);
-                break;
-              }
-              case 3024:
-              case 3022:
-              {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Is automatically consumed on death if equipped.", string3]);
-                break;
-              }
-              case 3019:
-              {
-                int44 = R.call(7235, [int2, int3, int4, int44, "Is automatically consumed on death if equipped, or if you equip it while you have an active gravestone.", string3]);
+                int45 = R.call(7235, [int2, int3, int4, int45, R.call(519, [R.itemCategory(int0)]), string3]);
                 break;
               }
               case 35:
               {
-                string12 = R.str(R.enumValue(33, 0, 6560, int0), 10);
-                if (((R.eq(R.itemParam(int0, 485), 1265) || R.eq(R.itemParam(int0, 485), 1300)) && (R.statBase(8) >= R.structParam(28972, 2212)))) {
-                  string12 = R.str(((R.enumValue(33, 0, 6560, int0)) + (2) | 0), 10);
+                if (R.eq(R.itemWearpos(int0), (-1 | 0))) {
+                  string13 = R.str(R.enumValue(33, 0, 6560, int0), 10);
+                  if (((R.eq(R.itemParam(int0, 485), 1265) || R.eq(R.itemParam(int0, 485), 1300)) && (R.statBase(8) >= R.structParam(28972, 2212)))) {
+                    string13 = R.str(((R.enumValue(33, 0, 6560, int0)) + (2) | 0), 10);
+                  }
                 }
-                int44 = R.call(7235, [int2, int3, int4, int44, `Cutting power: Tier ${R.s(string12)}`, string3]);
                 break;
               }
               default:
               {
                 if (R.eq(R.itemParam(int0, 3203), 39402)) {
-                  int17 = ((3) + (R.call(3862, [])) | 0);
+                  int18 = ((3) + (R.call(3862, [])) | 0);
                   switch (R.key(int0)) {
                     case 42111:
                     case 42112:
                     case 42113:
                     case 42114:
                     {
-                      int18 = ((5) - (R.call(3862, [])) | 0);
+                      int19 = ((5) - (R.call(3862, [])) | 0);
                       if (R.eq(R.call(20152, []), 0)) {
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Charges available: ${R.s(R.str(R.vb(39468), 10))}/${R.s(R.str(int17, 10))}`, string1]);
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Next charge progress: ${R.s(R.str(R.vb(39465), 10))}/${R.s(R.str(int18, 10))}`, string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Charges available: ${R.s(R.str(R.vb(39468), 10))}/${R.s(R.str(int18, 10))}`, string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Next charge progress: ${R.s(R.str(R.vb(39465), 10))}/${R.s(R.str(int19, 10))}`, string1]);
                       } else {
-                        int44 = R.call(7235, [int2, int3, int4, int44, "Charges available: Unlimited!", string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, "Charges available: Unlimited!", string1]);
                       }
                       break;
                     }
@@ -6627,12 +6753,12 @@
                     case 42121:
                     case 42122:
                     {
-                      int18 = ((5) - (R.call(3862, [])) | 0);
+                      int19 = ((5) - (R.call(3862, [])) | 0);
                       if (R.eq(R.call(20152, []), 0)) {
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Charges available: ${R.s(R.str(R.vb(39469), 10))}/${R.s(R.str(int17, 10))}`, string1]);
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Next charge progress: ${R.s(R.str(R.vb(39466), 10))}/${R.s(R.str(int18, 10))}`, string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Charges available: ${R.s(R.str(R.vb(39469), 10))}/${R.s(R.str(int18, 10))}`, string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Next charge progress: ${R.s(R.str(R.vb(39466), 10))}/${R.s(R.str(int19, 10))}`, string1]);
                       } else {
-                        int44 = R.call(7235, [int2, int3, int4, int44, "Charges available: Unlimited!", string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, "Charges available: Unlimited!", string1]);
                       }
                       break;
                     }
@@ -6641,12 +6767,12 @@
                     case 42109:
                     case 42110:
                     {
-                      int18 = ((2) - (R.call(3862, [])) | 0);
+                      int19 = ((2) - (R.call(3862, [])) | 0);
                       if (R.eq(R.call(20152, []), 0)) {
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Charges available: ${R.s(R.str(R.vb(39470), 10))}/${R.s(R.str(int17, 10))}`, string1]);
-                        int44 = R.call(7235, [int2, int3, int4, int44, `Next charge progress: ${R.s(R.str(R.vb(39467), 10))}/${R.s(R.str(int18, 10))}`, string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Charges available: ${R.s(R.str(R.vb(39470), 10))}/${R.s(R.str(int18, 10))}`, string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, `Next charge progress: ${R.s(R.str(R.vb(39467), 10))}/${R.s(R.str(int19, 10))}`, string1]);
                       } else {
-                        int44 = R.call(7235, [int2, int3, int4, int44, "Charges available: Unlimited!", string1]);
+                        int45 = R.call(7235, [int2, int3, int4, int45, "Charges available: Unlimited!", string1]);
                       }
                       break;
                     }
@@ -6664,76 +6790,94 @@
       case 59358:
       {
         if ((!R.eq(R.itemParam(int0, 8928), (-1 | 0)))) {
-          int44 = R.call(7235, [int2, int3, int4, int44, `Passive: ${R.s(R.structParam(R.itemParam(int0, 8928), 2794))}<br>${R.s(R.call(17663, [int0]))}`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Passive: ${R.s(R.structParam(R.itemParam(int0, 8928), 2794))}<br>${R.s(R.call(17663, [int0]))}`, string3]);
         }
         break;
       }
     }
+    if (((!R.eq(R.itemWearpos(int0), (-1 | 0))) && (!R.eq(R.strcmp(R.vcs(4645), ""), 0)))) {
+      string7 = "<col=00ff00>";
+      int45 = R.call(7235, [int2, int3, int4, int45, R.vcs(4645), string7]);
+    }
+    if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+      int45 = R.call(1919, [int47, int45, int48, int46, int3, int4]);
+    }
+    int47 = int45;
+    if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+      [int45, int48] = R.call(1918, [int2, int3, int4, int46, int45]);
+    }
     if ((R.eq(R.itemParam(int0, 8695), 1) && R.eq(R.itemHasVarobj(int0), 1))) {
-      int17 = R.invVar(R.vc(5121), R.vc(5122), 51776);
-      int16 = R.invVar(R.vc(5121), R.vc(5122), 51777);
-      if ((R.eq(int17, 1) || (!R.eq(int16, 1)))) {
-        int29 = 1;
-        int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>May no longer be traded.", string3]);
+      int18 = R.invVar(R.vc(5121), R.vc(5122), 51776);
+      int17 = R.invVar(R.vc(5121), R.vc(5122), 51777);
+      if ((R.eq(int18, 1) || (!R.eq(int17, 1)))) {
+        int30 = 1;
+        int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>May no longer be traded.", string3]);
       } else {
         if ((R.call(12477, []) <= R.itemParam(int0, 8697))) {
-          int29 = 0;
-          int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>May only be traded once.", string3]);
+          int30 = 0;
+          int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>May only be traded once.", string3]);
         }
       }
     }
-    if ((R.eq(int29, 0) && (!R.eq(R.itemParam(int0, 8697), (-1 | 0))))) {
-      int17 = R.itemParam(int0, 8697);
-      if ((R.call(12477, []) <= int17)) {
-        string12 = R.call(3381, [int17]);
-        int44 = R.call(7235, [int2, int3, int4, int44, `<col=ff0000>May only be traded until ${R.s(string12)}.`, string3]);
+    if ((R.eq(int30, 0) && (!R.eq(R.itemParam(int0, 8697), (-1 | 0))))) {
+      int18 = R.itemParam(int0, 8697);
+      if ((R.call(12477, []) <= int18)) {
+        string13 = R.call(3381, [int18]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `<col=ff0000>May only be traded until ${R.s(string13)}.`, string3]);
       } else {
-        int29 = 1;
-        int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>May no longer be traded.", string3]);
+        int30 = 1;
+        int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>May no longer be traded.", string3]);
       }
     }
-    if (((R.eq(int29, 0) && R.eq(R.itemParam(int0, 8696), 1)) && R.eq(R.call(16823, []), 1))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, "<col=ff0000>May only be traded outside of Fresh Start Worlds.", string3]);
+    if (((R.eq(int30, 0) && R.eq(R.itemParam(int0, 8696), 1)) && R.eq(R.call(16823, []), 1))) {
+      int45 = R.call(7235, [int2, int3, int4, int45, "<col=ff0000>May only be traded outside of Fresh Start Worlds.", string3]);
     }
-    if ((!R.eq(R.strcmp(R.itemParam(int0, 3200), ""), 0))) {
-      string9 = R.call(8240, [(-1 | 0), int0]);
+    if ((R.eq(R.itemWearpos(int0), (-1 | 0)) && (!R.eq(R.strcmp(R.itemParam(int0, 3200), ""), 0)))) {
+      string10 = R.call(8240, [(-1 | 0), int0]);
       if ((R.eq(R.call(4148, []), 1) && (!R.eq(R.strcmp(R.itemParam(int0, 8572), ""), 0)))) {
-        int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string9)}${R.s(R.itemParam(int0, 8572))}`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string10)}${R.s(R.itemParam(int0, 8572))}`, string3]);
       } else {
-        int44 = R.call(7235, [int2, int3, int4, int44, `${R.s(string9)}${R.s(R.itemParam(int0, 3200))}`, string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, `${R.s(string10)}${R.s(R.itemParam(int0, 3200))}`, string3]);
       }
     }
     if ((!R.eq(R.itemParam(int0, 8839), 0))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, `Time until expiry: <col=00ffff>${R.s(R.call(3354, [R.itemParam(int0, 8839), 1, "Expired!"]))} `, string3]);
+      int45 = R.call(7235, [int2, int3, int4, int45, `Time until expiry: <col=00ffff>${R.s(R.call(3354, [R.itemParam(int0, 8839), 1, "Expired!"]))} `, string3]);
     }
-    if (R.eq(int6, 819)) {
+    if ((R.eq(R.itemWearpos(int0), (-1 | 0)) && R.eq(int6, 819))) {
       if ((R.len(R.itemParam(int0, 4085)) > 0)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, R.itemParam(int0, 4085), string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, R.itemParam(int0, 4085), string3]);
       }
       if ((R.len(R.itemParam(int0, 2231)) > 0)) {
-        int44 = R.call(7235, [int2, int3, int4, int44, R.itemParam(int0, 2231), string3]);
+        int45 = R.call(7235, [int2, int3, int4, int45, R.itemParam(int0, 2231), string3]);
       }
     }
-    if ((!R.eq(R.strcmp(R.vcs(4645), ""), 0))) {
+    if ((R.eq(R.itemWearpos(int0), (-1 | 0)) && (!R.eq(R.strcmp(R.vcs(4645), ""), 0)))) {
       string7 = "<col=00ff00>";
-      int44 = R.call(7235, [int2, int3, int4, int44, R.vcs(4645), string7]);
+      int45 = R.call(7235, [int2, int3, int4, int45, R.vcs(4645), string7]);
     }
     if (((!R.eq(int5, (-1 | 0))) && (!R.eq(int5, int0)))) {
-      if ((!R.eq(int0, (-1 | 0)))) {
-        int44 = R.call(7235, [int2, int3, int4, int44, " ", string1]);
+      if (((!R.eq(int0, (-1 | 0))) && R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+        int45 = R.call(7235, [int2, int3, int4, int45, " ", string1]);
       }
-      int44 = R.call(10761, [int5, int6, int1, int2, int3, int4, int44]);
+      if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+        int45 = R.call(10761, [int5, int6, int1, int2, int3, int4, 0, int45]);
+      } else {
+        int45 = R.call(10761, [int5, int6, int1, int2, int3, int4, 1, int45]);
+      }
     }
-    if ((R.eq(R.itemParam(int0, 3824), 1) && (R.len(R.itemDesc(int0)) > 0))) {
-      int44 = R.call(7235, [int2, int3, int4, int44, R.itemDesc(int0), string3]);
+    if ((!R.eq(R.itemWearpos(int0), (-1 | 0)))) {
+      int45 = R.call(1919, [int47, int45, int48, int46, int3, int4]);
     }
-    if (((!R.eq(int45, (-1 | 0))) && R.eq(int44, int45))) {
-      int44 = ((int44) - (1) | 0);
+    if (((R.eq(R.itemWearpos(int0), (-1 | 0)) && R.eq(R.itemParam(int0, 3824), 1)) && (R.len(R.itemDesc(int0)) > 0))) {
+      int45 = R.call(7235, [int2, int3, int4, int45, R.itemDesc(int0), string3]);
+    }
+    if ((((R.eq(int3, 96797604) && R.eq(int4, 96797607)) && (int46 > 0)) && R.eq(int45, int46))) {
+      int45 = ((int45) - (1) | 0);
       if (R.eq(R.ifNone(R.ifNeg(int4), ((R.ifZero(R.ifNeg(int4))) - (1) | 0)), 1)) {
         R.ifNoop();
       }
     }
-    return int44;
+    return int45;
   };
   V[5839] = { vb: [44135], vp: [], vc: [], calls: [] };
   S[5839] = function () {
@@ -6762,75 +6906,75 @@
     switch (R.key(int0)) {
       case 47699:
       {
-        return "Guam Incense: Each potency level provides a <col=ffffff>10%</col> chance to gain an additional log when cutting normal trees.";
+        return "Each potency level provides a <col=ffffff>10%</col> chance to gain an additional log when cutting normal trees.";
       }
       case 47700:
       {
-        return "Tarromin Incense: Each potency level provides a <col=ffffff>25%</col> chance to automatically bank ashes when burning logs in new fires.";
+        return "Each potency level provides a <col=ffffff>25%</col> chance to automatically bank ashes when burning logs in new fires.";
       }
       case 47701:
       {
-        return "Marrentill Incense: Each potency level provides a <col=ffffff>12.5%</col> reduction to poison damage.";
+        return "Each potency level provides a <col=ffffff>12.5%</col> reduction to poison damage.";
       }
       case 47702:
       {
-        return "Harralander Incense: Each potency level provides a <col=ffffff>25%</col> increase to run energy restore rate while resting.";
+        return "Each potency level provides a <col=ffffff>25%</col> increase to run energy restore rate while resting.";
       }
       case 47703:
       {
-        return "Ranarr Incense: Each potency level provides a <col=ffffff>+1</col> Prayer bonus.";
+        return "Each potency level provides a <col=ffffff>+1</col> Prayer bonus.";
       }
       case 47704:
       {
-        return "Toadflax Incense: Each potency level provides a <col=ffffff>12.5%</col> chance to avoid failing an agility obstacle.";
+        return "Each potency level provides a <col=ffffff>12.5%</col> chance to avoid failing an agility obstacle.";
       }
       case 47705:
       {
-        return "Spirit weed Incense: Each potency level provides a <col=ffffff>10%</col> increase to a familiar's summoning spell points recovery rate.";
+        return "Each potency level provides a <col=ffffff>10%</col> increase to a familiar's summoning spell points recovery rate.";
       }
       case 47706:
       {
-        return "Irit Incense: Each potency level provides a <col=ffffff>25%</col> reduction to poison damage.";
+        return "Each potency level provides a <col=ffffff>25%</col> reduction to poison damage.";
       }
       case 47707:
       {
-        return "Wergali Incense: Each potency level provides a <col=ffffff>0.5%</col> chance while fletching to automatically string a bow or add feathers to arrow shafts.";
+        return "Each potency level provides a <col=ffffff>0.5%</col> chance while fletching to automatically string a bow or add feathers to arrow shafts.";
       }
       case 47708:
       {
-        return "Avantoe Incense: Each potency level provides a <col=ffffff>5%</col> chance to automatically bait Hunter traps when placed.";
+        return "Each potency level provides a <col=ffffff>5%</col> chance to automatically bait Hunter traps when placed.";
       }
       case 47709:
       {
-        return "Kwuarm Incense: Each potency level provides a <col=ffffff>2.5%</col> increase to weapon poison damage.";
+        return "Each potency level provides a <col=ffffff>2.5%</col> increase to weapon poison damage.";
       }
       case 47710:
       {
-        return "Bloodweed Incense: Each potency level provides a <col=ffffff>2.5%</col> chance to gain an additional log when cutting bloodwood trees.";
+        return "Each potency level provides a <col=ffffff>2.5%</col> chance to gain an additional log when cutting bloodwood trees.";
       }
       case 47711:
       {
-        return "Snapdragon Incense: Each potency level provides a <col=ffffff>50%</col> increase to stat restore rate.";
+        return "Each potency level provides a <col=ffffff>50%</col> increase to stat restore rate.";
       }
       case 47712:
       {
-        return "Cadantine Incense: Each potency level provides a <col=ffffff>2.5%</col> chance not to deplete trees when cut or archaeology material caches when excavated.";
+        return "Each potency level provides a <col=ffffff>2.5%</col> chance not to deplete trees when cut or archaeology material caches when excavated.";
       }
       case 47713:
       {
-        return "Lantadyme Incense: Each potency level provides a <col=ffffff>30</col> seconds increase to the duration of potions with timers lasting over 6 minutes.";
+        return "Each potency level provides a <col=ffffff>30</col> seconds increase to the duration of potions with timers lasting over 6 minutes.";
       }
       case 47714:
       {
-        return "Dwarf weed Incense: Each potency level provides a <col=ffffff>2%</col> chance to bank items gathered or dropped by monsters.";
+        return "Each potency level provides a <col=ffffff>2%</col> chance to bank items gathered or dropped by monsters.";
       }
       case 47715:
       {
-        return "Torstol Incense: Each potency level provides a <col=ffffff>0.5%</col> increase to base XP gain.";
+        return "Each potency level provides a <col=ffffff>0.5%</col> increase to base XP gain.";
       }
       case 47716:
       {
-        return "Fellstalk Incense: Each potency level provides a <col=ffffff>1%</col> increase to the chance of spawning an elite version of creatures which have one.";
+        return "Each potency level provides a <col=ffffff>1%</col> increase to the chance of spawning an elite version of creatures which have one.";
       }
     }
     return "";
@@ -6846,7 +6990,7 @@
   S[6438] = function () {
     return 25;
   };
-  V[6506] = { vb: [], vp: [], vc: [2091, 2092, 2093, 2094, 2095, 2096, 2097, 2098, 2099, 2100, 2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110, 2111, 2112, 2113, 2114, 2115, 2116, 2121, 2122, 2123, 2124, 2125, 2126, 2127, 2128, 2129, 2130, 2131, 2132, 2133, 2134, 2135, 2136, 2137, 2138, 2139, 2140, 2141, 2142, 2143, 2144, 2145, 2146, 2147, 2148, 2149, 2150, 2151, 2152, 2153, 2154, 2155, 2156, 2157, 2158, 2159, 2160, 2161, 2162, 2163, 2164, 2165, 2166, 2167, 2168, 2169, 2170, 2171, 2172, 2173, 2174, 2175, 2176, 2177, 2178, 2179, 2180, 2181, 2182, 2183, 2184, 2185, 2186, 2187, 2188, 2189, 2190, 2191, 2192, 2193, 2194, 2195, 2196, 2197, 2198, 2199, 2200, 2201, 2202, 2203, 2204, 2205, 2206, 2207, 2208, 2209, 2210, 2211, 2212, 2213, 2214, 2215, 2216, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2727, 2728, 2729, 2730, 3893, 3894, 3895, 3896, 3897, 3898, 3899, 3900, 4175, 4176, 4177, 4178, 4179, 4180, 4181, 4182, 4235, 4236, 4239, 4240, 4617, 4978, 4979, 4980, 4981, 4992, 4993, 4994, 4995, 6035, 6036, 6037, 6038, 6384, 6385, 6386, 6387, 6388, 6389, 6390, 6391, 6593, 6594, 6595, 6596, 6597, 6598, 6599, 6600, 6601, 6602, 6603, 6604, 6605, 6606, 6607, 6608, 6609, 6610, 6611, 6612, 6866, 6867, 6951, 6952, 6991, 6992, 7059, 7060, 7225, 7226, 7227, 7228, 7229, 7230, 7232, 7233, 7234, 7235, 7237, 7238, 7239, 7240, 7242, 7243, 7244, 7245, 7247, 7248, 7249, 7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259, 7260, 7261, 7262, 7263, 7264, 7266, 7267, 7268, 7269, 7270, 7271, 7272, 7273, 7275, 7276, 7278, 7279, 7281, 7282, 7347, 7348, 7772, 7773, 7774, 7775, 7776, 7777, 7778, 7779, 7780, 7781, 7791, 7792, 7793, 7794, 8292, 8293, 8378, 8379, 8380, 8381, 8382, 8383, 8384, 8385, 8390, 8391, 8392, 8393, 8397, 8398, 8483, 8484, 8485, 8486, 8487, 8488, 8496, 8497], calls: [] };
+  V[6506] = { vb: [], vp: [], vc: [2091, 2092, 2093, 2094, 2095, 2096, 2097, 2098, 2099, 2100, 2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110, 2111, 2112, 2113, 2114, 2115, 2116, 2121, 2122, 2123, 2124, 2125, 2126, 2127, 2128, 2129, 2130, 2131, 2132, 2133, 2134, 2135, 2136, 2137, 2138, 2139, 2140, 2141, 2142, 2143, 2144, 2145, 2146, 2147, 2148, 2149, 2150, 2151, 2152, 2153, 2154, 2155, 2156, 2157, 2158, 2159, 2160, 2161, 2162, 2163, 2164, 2167, 2168, 2169, 2170, 2171, 2172, 2173, 2174, 2175, 2176, 2177, 2178, 2179, 2180, 2181, 2182, 2183, 2184, 2185, 2186, 2187, 2188, 2189, 2190, 2191, 2192, 2193, 2194, 2195, 2196, 2197, 2198, 2199, 2200, 2201, 2202, 2203, 2204, 2205, 2206, 2207, 2208, 2209, 2210, 2211, 2212, 2213, 2214, 2215, 2216, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2727, 2728, 2729, 2730, 3893, 3894, 3895, 3896, 3899, 3900, 4175, 4176, 4177, 4178, 4179, 4180, 4181, 4182, 4235, 4236, 4239, 4240, 4617, 4978, 4979, 4980, 4981, 4992, 4993, 4994, 4995, 6035, 6036, 6037, 6038, 6384, 6385, 6386, 6387, 6388, 6389, 6390, 6391, 6593, 6594, 6595, 6596, 6597, 6598, 6599, 6600, 6601, 6602, 6603, 6604, 6605, 6606, 6607, 6608, 6609, 6610, 6611, 6612, 6866, 6867, 6951, 6952, 6991, 6992, 7059, 7060, 7225, 7226, 7227, 7228, 7229, 7230, 7232, 7233, 7234, 7235, 7237, 7238, 7239, 7240, 7242, 7243, 7244, 7245, 7247, 7248, 7249, 7250, 7251, 7252, 7253, 7254, 7255, 7256, 7257, 7258, 7259, 7260, 7261, 7262, 7263, 7264, 7266, 7267, 7268, 7269, 7270, 7271, 7272, 7273, 7275, 7276, 7278, 7279, 7281, 7282, 7347, 7348, 7772, 7773, 7774, 7775, 7776, 7777, 7778, 7779, 7780, 7781, 7791, 7792, 7793, 7794, 8292, 8293, 8378, 8379, 8380, 8381, 8382, 8383, 8384, 8385, 8390, 8391, 8392, 8393, 8397, 8398, 8483, 8484, 8485, 8486, 8487, 8488, 8496, 8497], calls: [] };
   S[6506] = function (int0) {
     if (R.eq(R.structParam(int0, 2976), 1)) {
       return [R.vc(2215), R.vc(2216)];
@@ -7059,10 +7203,6 @@
       {
         return [R.vc(6951), R.vc(6952)];
       }
-      case 14690:
-      {
-        return [R.vc(2165), R.vc(2166)];
-      }
       case 19253:
       {
         return [R.vc(2717), R.vc(2718)];
@@ -7070,10 +7210,6 @@
       case 24188:
       {
         return [R.vc(3895), R.vc(3896)];
-      }
-      case 24189:
-      {
-        return [R.vc(3897), R.vc(3898)];
       }
       case 24190:
       {
@@ -7478,7 +7614,7 @@
     }
     return [R.vc(8496), R.vc(8497)];
   };
-  V[6553] = { vb: [], vp: [], vc: [], calls: [7235, 8240, 9279, 12478, 13258, 16583] };
+  V[6553] = { vb: [], vp: [], vc: [], calls: [7235, 8240, 9279, 12478, 16583] };
   S[6553] = function (int0, int1, int2, int3, int4, int5, int6, string0, string1) {
     var int7 = 0;
     var int8 = 0;
@@ -7556,9 +7692,6 @@
       if ((int7 < int8)) {
         R.call(12478, [`Set effect ${R.s(R.str(int7, 10))} is lower then set effect ${R.s(R.str(int8, 10))}`]);
       }
-      if (R.eq(int8, 0)) {
-        var int2 = R.call(13258, [1, R.structParam(int4, 4205), int5, int6, int2]);
-      }
       if ((int1 >= int7)) {
         string4 = string0;
       } else {
@@ -7572,7 +7705,7 @@
           string4 = string1;
         }
       }
-      int2 = R.call(7235, [int4, int5, int6, int2, `Set Bonus (${R.s(R.str(int7, 10))}) ${R.s(string3)}: ${R.s(string2)}`, string4]);
+      var int2 = R.call(7235, [int4, int5, int6, int2, `Set Bonus (${R.s(R.str(int7, 10))}) ${R.s(string3)}: ${R.s(string2)}`, string4]);
     }
     return int2;
   };
@@ -7905,7 +8038,7 @@
       if (((!R.eq(R.structParam(int4, 9003), (-1 | 0))) && R.eq(R.varRef(R.structParam(int4, 9003)), 2))) {
         int0 = R.call(7235, [int1, int2, int3, int0, `<col=00ff00>Charged (${R.s(string3)})</col> - Set bonuses active.`, string0]);
       } else {
-        int0 = R.call(7235, [int1, int2, int3, int0, `<col=ffffff>Charging (${R.s(string3)})</col> - Set bonuses will be active after equipped for <col=ffffff>${R.s(string3)}</col>.`, string0]);
+        int0 = R.call(7235, [int1, int2, int3, int0, `<col=ffffff>Charging (${R.s(string3)})</col> - Set bonuses will be active after being equipped for <col=ffffff>${R.s(string3)}</col>.`, string0]);
       }
     }
     if ((R.eq(R.itemParam(int6, 3793), 1) && R.eq(R.itemParam(int6, 6186), (-1 | 0)))) {
@@ -8321,37 +8454,41 @@
     }
     return 0;
   };
-  V[7244] = { vb: [], vp: [], vc: [], calls: [] };
+  V[7244] = { vb: [], vp: [], vc: [], calls: [13379] };
   S[7244] = function (int0) {
     var int1 = 0;
     var int2 = 0;
     var int3 = 0;
-    var int4 = (-1 | 0);
+    var int4 = 0;
+    var int5 = (-1 | 0);
     if (R.eq(R.itemParam(int0, 2827), 1)) {
       int1 = R.itemParam(int0, 3);
-      int4 = 6;
+      int5 = 6;
     } else {
       if (R.eq(R.itemParam(int0, 2825), 1)) {
         int1 = R.itemParam(int0, 3267);
-        int4 = 0;
+        int5 = 0;
       } else {
         if (R.eq(R.itemParam(int0, 2826), 1)) {
           int1 = R.itemParam(int0, 4);
-          int4 = 4;
+          int5 = 4;
         } else {
           if (R.eq(R.itemParam(int0, 8898), 1)) {
             int1 = R.itemParam(int0, 8879);
-            int4 = 28;
+            int5 = 28;
           }
         }
       }
     }
-    if ((!R.eq(int4, (-1 | 0)))) {
-      int2 = R.enumValue(0, 0, 7338, int1);
-      int1 = R.max(0, R.enumValue(0, 0, 7339, int2));
-      int3 = R.max(0, R.min(10, R.scale(((R.stat(int4)) - (int2) | 0), 100, 50)));
-      int3 = R.enumValue(0, 0, 7339, ((int3) + (int2) | 0));
-      int3 = R.max(0, ((int3) - (R.enumValue(0, 0, 7339, R.min(85, int2))) | 0));
+    if ((!R.eq(int5, (-1 | 0)))) {
+      int3 = R.enumValue(0, 0, 7338, int1);
+      if ((int1 > 0)) {
+        int2 = R.call(13379, [int0, int3]);
+      }
+      int1 = ((R.max(0, R.enumValue(0, 0, 7339, int3))) + (int2) | 0);
+      int4 = R.max(0, R.min(10, R.scale(((R.stat(int5)) - (int3) | 0), 100, 50)));
+      int4 = R.enumValue(0, 0, 7339, ((int4) + (int3) | 0));
+      int4 = R.max(0, ((int4) - (R.enumValue(0, 0, 7339, R.min(85, int3))) | 0));
     }
     return int1;
   };
@@ -8547,7 +8684,7 @@
   };
   V[7495] = { vb: [27168], vp: [], vc: [], calls: [] };
   S[7495] = function () {
-    if ((R.statBase(0) < 3)) {
+    if ((R.statBase(0) < 18)) {
       return 0;
     }
     if (R.eq(R.vb(27168), 1)) {
@@ -8716,6 +8853,10 @@
       case 1044:
       case 1048:
       case 1053:
+      {
+        return 1;
+      }
+      case 1056:
       {
       }
       default:
@@ -9536,6 +9677,64 @@
     }
     return int5;
   };
+  V[9928] = { vb: [], vp: [], vc: [], calls: [] };
+  S[9928] = function (int0) {
+    switch (R.key(int0)) {
+      case 42006:
+      {
+        return 0;
+      }
+      case 42007:
+      {
+        return 0;
+      }
+      case 42008:
+      {
+        return 0;
+      }
+      case 42009:
+      {
+        return 0;
+      }
+      case 42010:
+      {
+        return 0;
+      }
+      case 42001:
+      {
+        return 0;
+      }
+      case 42002:
+      {
+        return 0;
+      }
+      case 42003:
+      {
+        return 0;
+      }
+      case 42004:
+      {
+        return 0;
+      }
+      case 42005:
+      {
+        return 0;
+      }
+      case 64149:
+      {
+        return 1;
+      }
+      case 64150:
+      {
+        return 1;
+      }
+      case 64151:
+      {
+        return 1;
+      }
+    }
+    return 0;
+  };
   V[9964] = { vb: [], vp: [], vc: [], calls: [] };
   S[9964] = function (int0) {
     if (R.eq(int0, (-1 | 0))) {
@@ -9642,7 +9841,7 @@
     string0 = `${R.s(string0)}. Can be charged at the Fountain of Heroes in the Heroes' Guild, the Tears of Seren in Prifddinas or a geyser titan familiar.`;
     return string0;
   };
-  V[10238] = { vb: [45345, 45351, 45353], vp: [], vc: [], calls: [] };
+  V[10238] = { vb: [45351, 45353], vp: [], vc: [], calls: [] };
   S[10238] = function (int0, string0) {
     var string1 = "";
     switch (R.key(int0)) {
@@ -9673,22 +9872,6 @@
           case 2:
           {
             string1 = "<br><br>Armoured Hide (tier 2) - increases the duration of Barricade by <col=ffffff>3.6</col> seconds.";
-            break;
-          }
-        }
-        break;
-      }
-      case 14690:
-      {
-        switch (R.key(R.vb(45345))) {
-          case 1:
-          {
-            string1 = `<br><br>Stubborn (tier 1) - increases each heal from Regenerate to <col=ffffff>${R.s(R.str(3, 10))}%</col> of your maximum life points.`;
-            break;
-          }
-          case 2:
-          {
-            string1 = `<br><br>Stubborn (tier 2) - increases each heal from Regenerate to <col=ffffff>${R.s(R.str(4, 10))}%</col> of your maximum life points.`;
             break;
           }
         }
@@ -9786,82 +9969,82 @@
   V[10622] = { vb: [], vp: [], vc: [], calls: [] };
   S[10622] = function () {
     var int0 = 0;
-    if (R.eq(R.statBase(0), 99)) {
+    if ((R.statBase(0) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(2), 99)) {
+    if ((R.statBase(2) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(1), 99)) {
+    if ((R.statBase(1) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(4), 99)) {
+    if ((R.statBase(4) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(5), 99)) {
+    if ((R.statBase(5) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(6), 99)) {
+    if ((R.statBase(6) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(20), 99)) {
+    if ((R.statBase(20) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(21), 99)) {
+    if ((R.statBase(21) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(3), 99)) {
+    if ((R.statBase(3) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(16), 99)) {
+    if ((R.statBase(16) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
     if ((R.statBase(15) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(17), 99)) {
+    if ((R.statBase(17) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(12), 99)) {
+    if ((R.statBase(12) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(9), 99)) {
+    if ((R.statBase(9) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
     if ((R.statBase(18) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(22), 99)) {
+    if ((R.statBase(22) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(14), 99)) {
+    if ((R.statBase(14) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(13), 99)) {
+    if ((R.statBase(13) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(10), 99)) {
+    if ((R.statBase(10) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(7), 99)) {
+    if ((R.statBase(7) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(11), 99)) {
+    if ((R.statBase(11) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(8), 99)) {
+    if ((R.statBase(8) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
     if ((R.statBase(19) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(23), 99)) {
+    if ((R.statBase(23) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
     if ((R.statBase(24) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
-    if (R.eq(R.statBase(25), 99)) {
+    if ((R.statBase(25) >= 99)) {
       int0 = ((int0) + (1) | 0);
     }
     if ((R.statBase(26) >= 99)) {
@@ -10018,7 +10201,7 @@
     }
     return int0;
   };
-  V[10881] = { vb: [], vp: [5050, 5051, 5052, 5053, 5054, 6537, 6538, 6762, 6763, 7105, 7106, 7645, 7646, 7849, 7850, 7851, 7852, 8170, 8228, 8353, 8550, 8692, 9014, 9111, 9112, 9202, 9203, 9461, 9549, 9550, 9718, 9743, 9780, 9846, 9872, 9873, 10162, 10301, 10312, 10379, 10398, 10399, 10622, 10639, 10640, 10641, 10779, 10780, 11327, 11453, 11454, 11455, 11456, 11471, 11580, 11586, 11587, 11696, 11697, 11698, 11699, 11905, 11976, 11988, 12029, 12085, 12177, 12178, 12209, 12228, 12429, 12436, 12527, 12528, 12796, 12872, 13487, 13652, 13752, 13759], vc: [], calls: [42, 2156, 12478] };
+  V[10881] = { vb: [], vp: [5050, 5051, 5052, 5053, 5054, 6537, 6538, 6762, 6763, 7105, 7106, 7645, 7646, 7849, 7850, 7851, 7852, 8170, 8228, 8353, 8550, 8692, 9014, 9111, 9112, 9202, 9203, 9461, 9549, 9550, 9718, 9743, 9780, 9846, 9872, 9873, 10162, 10301, 10312, 10379, 10398, 10399, 10622, 10639, 10640, 10641, 10779, 10780, 11327, 11453, 11454, 11455, 11456, 11471, 11580, 11586, 11587, 11696, 11697, 11698, 11699, 11905, 11976, 11988, 12029, 12085, 12177, 12178, 12209, 12228, 12429, 12436, 12527, 12528, 12796, 12872, 13487, 13652, 13752, 13759, 13878], vc: [], calls: [42, 2156, 12478] };
   S[10881] = function (int0) {
     var int1 = R.structParam(int0, 8684);
     if ((!R.eq(int1, (-1 | 0)))) {
@@ -10357,6 +10540,10 @@
       case 79:
       {
         return R.testbit(R.vp(13759), int4);
+      }
+      case 80:
+      {
+        return R.testbit(R.vp(13878), int4);
       }
     }
     R.call(12478, [`Unable to get unlocked parent struct ${R.s(R.structParam(int0, 2533))} with ID ${R.s(R.str(int3, 10))} | Var no. ${R.s(R.str(int5, 10))}`]);
@@ -11161,7 +11348,7 @@
     }
     return string0;
   };
-  V[11088] = { vb: [3305, 24877, 24878, 24879, 27395, 29061, 30395, 35528, 41298, 43240, 45289, 47357, 47856, 48835, 51034, 51872, 51873, 54950, 55991, 55992, 57161, 57163], vp: [1029, 1030, 1031, 1032, 1033, 1034, 1035, 2008, 9666, 10264, 10534, 10537, 10538, 10539, 10540, 10541, 10543, 10545, 11059, 11306, 11307], vc: [4276, 4277, 4278, 6897, 7112], calls: [2544, 2659, 3111, 3721, 3940, 4583, 7247, 7653, 11479, 12476, 13402, 14791, 15408, 15409, 17727, 18429, 18431, 18710, 18713, 19131, 19675, 19979, 20701] };
+  V[11088] = { vb: [3305, 24877, 24878, 24879, 35528, 41298, 43240, 47357, 47856, 48835, 51872, 51873, 54950, 55991, 55992], vp: [1029, 1030, 1031, 1032, 1033, 1034, 1035, 2008, 9666, 10264, 10534, 10537, 10538, 10539, 10540, 10541, 10543, 10545, 11059, 11306, 11307], vc: [4276, 4277, 4278, 6897, 7112], calls: [2544, 2659, 3111, 3721, 3940, 4583, 7247, 7653, 11479, 12476, 13402, 14791, 15408, 15409, 17727, 18429, 18431, 18710, 18713, 19131, 19675, 19979, 20701] };
   S[11088] = function (int0) {
     var string0 = "";
     var int1 = 0;
@@ -11271,27 +11458,6 @@
         }
         break;
       }
-      case 33047:
-      {
-        if (R.eq(R.vb(30395), 4)) {
-          string0 = "Valentine's Slam - 4% XP Boost";
-        } else {
-          if (R.eq(R.vb(30395), 2)) {
-            string0 = "Valentine's Slam - 2% XP Boost";
-          }
-        }
-        break;
-      }
-      case 39803:
-      {
-        string0 = `Valentine's Flip - ${R.s(R.str(R.vb(51034), 10))}% XP boost`;
-        break;
-      }
-      case 30925:
-      {
-        string0 = `Pulse Core - ${R.s(R.str(Math.imul(R.vb(27395), 2), 10))}% XP Boost`;
-        break;
-      }
       case 6938:
       case 6939:
       case 6940:
@@ -11335,11 +11501,6 @@
       case 31984:
       {
         string0 = "Onslaught Active";
-        break;
-      }
-      case 34338:
-      {
-        string0 = `Cinder Core - ${R.s(R.str(Math.imul(R.vb(45289), 2), 10))}% Bonus XP Burn Boost`;
         break;
       }
       case 35990:
@@ -11404,11 +11565,6 @@
       case 39632:
       {
         string0 = `You are earning ${R.s(R.str(R.vc(6897), 10))}% more XP in this area while the Spring Festival is active.`;
-        break;
-      }
-      case 4574:
-      {
-        string0 = `Rock of Resilience - ${R.s(R.str(R.vb(29061), 10))}% XP boost`;
         break;
       }
       case 45449:
@@ -11623,16 +11779,6 @@
       case 29054:
       {
         string0 = `Lumberjack's Intuition<br>${R.s(R.call(19675, []))}`;
-        break;
-      }
-      case 51129:
-      {
-        string0 = `Love Letter - ${R.s(R.str(R.vb(57161), 10))}% XP Boost`;
-        break;
-      }
-      case 51130:
-      {
-        string0 = `Love Letter - ${R.s(R.str(R.vb(57163), 10))}% Bonus XP Burn Boost`;
         break;
       }
       case 51665:
@@ -12910,6 +13056,66 @@
     R.ifNoop(0, int5, 1, 0);
     return int4;
   };
+  V[13378] = { vb: [], vp: [], vc: [], calls: [11943, 20988, 20989] };
+  S[13378] = function (int0, int1) {
+    if (R.eq(R.call(20988, []), 1)) {
+      return R.call(20989, [int1]);
+    }
+    var int2 = R.itemParam(int0, 9119);
+    if (R.eq(int2, (-1 | 0))) {
+      return 0;
+    }
+    var int3 = R.call(11943, [int2]);
+    var int4 = 0;
+    switch (R.key(int2)) {
+      case 50071:
+      case 50072:
+      case 50073:
+      case 50074:
+      case 50075:
+      case 50076:
+      case 52069:
+      case 52070:
+      case 53539:
+      {
+        if ((int3 >= 1)) {
+          int4 = ((int4) + (((R.enumValue(0, 0, 7443, 100)) - (R.enumValue(0, 0, 7443, 95)) | 0)) | 0);
+        }
+        break;
+      }
+    }
+    return int4;
+  };
+  V[13379] = { vb: [], vp: [], vc: [], calls: [11943, 20988, 20990] };
+  S[13379] = function (int0, int1) {
+    if (R.eq(R.call(20988, []), 1)) {
+      return R.call(20990, [int1]);
+    }
+    var int2 = R.itemParam(int0, 9119);
+    if (R.eq(int2, (-1 | 0))) {
+      return 0;
+    }
+    var int3 = R.call(11943, [int2]);
+    var int4 = 0;
+    switch (R.key(R.itemParam(int0, 9119))) {
+      case 50071:
+      case 50072:
+      case 50073:
+      case 50074:
+      case 50075:
+      case 50076:
+      case 52069:
+      case 52070:
+      case 53539:
+      {
+        if ((int3 >= 1)) {
+          int4 = ((int4) + (((R.enumValue(0, 0, 7339, 100)) - (R.enumValue(0, 0, 7339, 95)) | 0)) | 0);
+        }
+        break;
+      }
+    }
+    return int4;
+  };
   V[13399] = { vb: [], vp: [], vc: [], calls: [17278, 17279, 17280, 17281] };
   S[13399] = function (int0, int1) {
     var string0 = "";
@@ -13310,7 +13516,7 @@
     }
     return 0;
   };
-  V[13776] = { vb: [16497, 16498, 16499, 16500, 16502, 16503, 16504, 16505, 27718, 44598, 44599, 44600, 44601, 44602, 44603, 48172, 48173, 48174, 48175, 48176, 57685, 57686, 61469, 61470, 61471, 61472, 61473, 61474, 61475, 61476, 61477, 61478, 61479], vp: [], vc: [5121, 5122], calls: [470, 2532, 2535, 4034, 4743, 6646, 6666, 7229, 7361, 10021, 13777, 14695, 16377, 18309, 18330, 21002, 21003] };
+  V[13776] = { vb: [16497, 16498, 16499, 16500, 16502, 16503, 16504, 16505, 27718, 44598, 44599, 44600, 44601, 44602, 44603, 48172, 48173, 48174, 48175, 48176, 57685, 57686, 61469, 61470, 61471, 61472, 61473, 61474, 61475, 61476, 61477, 61478, 61479], vp: [], vc: [5121, 5122], calls: [470, 2532, 2535, 4034, 4743, 6646, 6666, 7229, 7361, 9928, 10021, 13777, 14695, 16377, 18309, 18330, 21002, 21003] };
   S[13776] = function (int0, int1, int2, int3) {
     var int4 = 16;
     var int5 = 1;
@@ -13549,10 +13755,14 @@
           while (R.loop() && ((int20 < int21))) {
             int10 = R.enumValue(0, 33, 15320, int20);
             int12 = R.call(7361, [int10]);
-            R.ifNoop(int2, 5, ((int3 = (int3 + (1)) | 0) - (1)));
-            R.ifNoop(36, 32, 0, 0);
-            R.ifNoop(int10, int12);
-            int20 = ((int20) + (1) | 0);
+            if ((R.eq(R.call(9928, [int10]), 1) && R.eq(int12, 0))) {
+              int20 = ((int20) + (1) | 0);
+            } else {
+              R.ifNoop(int2, 5, ((int3 = (int3 + (1)) | 0) - (1)));
+              R.ifNoop(36, 32, 0, 0);
+              R.ifNoop(int10, int12);
+              int20 = ((int20) + (1) | 0);
+            }
           }
           int20 = 0;
           int12 = ((int3) - (int23) | 0);
@@ -13962,14 +14172,6 @@
               }
               break;
             }
-            case 3168:
-            {
-              int12 = R.invVar(R.vc(5121), R.vc(5122), 21711);
-              if ((int12 > 0)) {
-                int3 = R.call(13777, [int2, int3, int4, int6, 30915, int12]);
-              }
-              break;
-            }
             case 4699:
             {
               int21 = R.enumCount(15971);
@@ -14065,7 +14267,7 @@
       }
     }
     var int24 = 0;
-    if (R.eq(int2, 96797574)) {
+    if (R.eq(int2, 96797607)) {
       int24 = ((10) + (R.idiv(16, 4)) | 0);
     }
     if ((int12 > 0)) {
@@ -14096,40 +14298,11 @@
     string0 = `${R.s(string0)}<br>- <col=ffffff>${R.s(R.call(15973, [20, 1]))}</col> cooldown.`;
     return string0;
   };
-  V[13825] = { vb: [], vp: [], vc: [], calls: [] };
+  V[13825] = { vb: [], vp: [], vc: [], calls: [1922] };
   S[13825] = function (int0, int1) {
     var int2 = 0;
-    switch (R.key(int1)) {
-      case 3:
-      case 10:
-      {
-        int2 = R.itemParam(int0, 965);
-        break;
-      }
-      case 2:
-      case 4:
-      {
-        int2 = R.itemParam(int0, 643);
-        break;
-      }
-      case 1:
-      {
-        int2 = R.itemParam(int0, 641);
-        break;
-      }
-      case 11:
-      {
-        int2 = R.itemParam(int0, 8881);
-        break;
-      }
-      default:
-      {
-        return 0;
-      }
-    }
-    if (R.eq(R.itemWearpos(int0), 5)) {
-      return R.idiv(int2, 2);
-    }
+    var int3 = 0;
+    [int2, int3] = R.call(1922, [int0, int1]);
     return int2;
   };
   V[14075] = { vb: [15711, 15712, 15713, 15714, 15715, 15716, 15717, 15718, 15719, 15720], vp: [], vc: [], calls: [] };
@@ -14176,7 +14349,7 @@
     }
     return 0;
   };
-  V[14090] = { vb: [3008, 3009, 4935, 18521, 18522, 27430, 28225, 43690, 45999, 46004], vp: [], vc: [], calls: [] };
+  V[14090] = { vb: [3008, 3009, 4935, 14864, 18521, 18522, 27430, 28225, 43690, 45999, 46004], vp: [], vc: [], calls: [] };
   S[14090] = function (int0) {
     switch (R.key(int0)) {
       case 1265:
@@ -14230,6 +14403,13 @@
           return 34964;
         }
         return 34963;
+      }
+      case 32644:
+      {
+        if (R.eq(R.vb(14864), 1)) {
+          return 11749;
+        }
+        return 32644;
       }
       case 16295:
       {
@@ -14333,11 +14513,8 @@
       }
       case 47718:
       {
-        switch (R.key(R.vb(43690))) {
-          case 0:
-          {
-            return 47718;
-          }
+        if (R.eq(R.vb(43690), 1)) {
+          return 47718;
         }
         break;
       }
@@ -14824,7 +15001,7 @@
   S[15409] = function (int0) {
     return R.scale(int0, 1000, 1000);
   };
-  V[15411] = { vb: [6, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 3901, 4291, 11610, 12772, 15884, 15885, 16374, 18523, 18524, 18525, 18526, 18527, 18528, 18529, 21067, 21068, 21069, 22430, 22464, 24967, 28166, 28742, 28743, 28747, 28754, 32628, 34061, 34065, 34066, 34067, 34068, 34069, 34070, 34071, 34072, 34073, 35826, 36173, 36971, 39926, 44136, 44270, 44469, 45680, 48719, 48720, 48721, 49489, 49490, 49491, 49492, 49568, 49799, 50371, 51565, 51566, 51567, 52518, 52857, 53270, 53546, 53571, 53572, 53573, 53574, 53575, 53576, 53577, 53578, 53579, 53580, 53581, 53582, 53583, 53584, 53585, 53586, 53587, 54631, 54732, 55973, 55974, 60739, 62198], vp: [1397, 2265, 2386, 2397, 2549], vc: [], calls: [42, 2829, 5566, 6667, 12043, 12052, 18522, 20174, 20176, 20987] };
+  V[15411] = { vb: [6, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 3901, 4291, 11610, 12772, 15884, 15885, 16374, 18523, 18524, 18525, 18526, 18527, 18528, 18529, 21067, 21068, 22430, 22464, 24967, 28166, 28742, 28743, 28747, 28754, 32628, 34061, 34065, 34066, 34067, 34068, 34069, 34070, 34071, 34072, 34073, 35826, 36173, 36971, 39926, 44136, 44270, 44469, 45680, 48719, 48720, 48721, 49489, 49490, 49491, 49492, 49568, 49799, 50371, 51565, 51566, 51567, 52518, 52857, 53270, 53546, 53571, 53572, 53573, 53574, 53575, 53576, 53577, 53578, 53579, 53580, 53581, 53582, 53583, 53584, 53585, 53586, 53587, 54631, 54732, 55973, 55974, 60739, 62198], vp: [1397, 2265, 2386, 2397, 2549], vc: [], calls: [42, 2829, 5566, 6667, 12043, 12052, 18522, 20174, 20176, 20987] };
   S[15411] = function (int0) {
     var int1 = (-1 | 0);
     if (((R.eq(R.structParam(int0, 2806), 29) && (!R.eq(R.structParam(int0, 5542), 11))) && (R.vb(53546) < 30))) {
@@ -15074,10 +15251,6 @@
       case 25028:
       {
         return R.vb(21068);
-      }
-      case 24189:
-      {
-        return R.vb(21069);
       }
       case 28178:
       case 28180:
@@ -15512,7 +15685,7 @@
     switch (R.key(R.ifNeg())) {
       case 744:
       {
-        return 48759143;
+        return 48759156;
       }
       case 906:
       {
@@ -15520,7 +15693,7 @@
       }
     }
     if (R.eq(int0, 1)) {
-      return 96797504;
+      return 96797537;
     }
     return 96796719;
   };
@@ -17344,7 +17517,7 @@
       if (R.eq(R.varRef(R.itemParam(int0, 9001)), 2)) {
         string0 = `${R.s(string0)}- <col=00ff00>Charged (${R.s(string1)})</col> - Passive active.<br>`;
       } else {
-        string0 = `${R.s(string0)}- <col=ffffff>Charging (${R.s(string1)})</col> - Passive will be active after item has been equipped for <col=ffffff>${R.s(string1)}</col><br>`;
+        string0 = `${R.s(string0)}- <col=ffffff>Charging (${R.s(string1)})</col> - Passive will be active after the item has been equipped for <col=ffffff>${R.s(string1)}</col><br>`;
       }
     }
     switch (R.key(int1)) {
@@ -18979,12 +19152,6 @@
   S[18586] = function (int0) {
     return `Damage is ${R.s(R.str(int0, 10))}% effective in PvP`;
   };
-  V[18587] = { vb: [], vp: [], vc: [], calls: [2916, 14945, 18556] };
-  S[18587] = function (int0, int1, string0) {
-    var string0 = `${R.s(string0)}<br>- Heals you for <col=ffffff>0-${R.s(R.strLoc(R.scale(2, 100, R.call(2916, [])), 1))}</col> (<col=ffffff>0%-${R.s(R.str(2, 10))}%</col> <sprite=18851><nbsp><col=ED705A>Maximum<nbsp>Life<nbsp>Points</col>) every <col=ffffff>${R.s(R.call(14945, [1, 1]))}</col>.`;
-    string0 = `${R.s(string0)}<br>- ${R.s(R.call(18556, [100]))} every <col=ffffff>${R.s(R.call(14945, [1, 1]))}</col>.`;
-    return string0;
-  };
   V[18588] = { vb: [], vp: [], vc: [], calls: [] };
   S[18588] = function (int0, int1, string0) {
     var string0 = `${R.s(string0)}<br>- Increases the likelihood that your attacks will cause the target to attack you.`;
@@ -19007,12 +19174,6 @@
     var string0 = `${R.s(string0)}<br>- ${R.s(R.call(17720, [int0, 65, ((65) + (10) | 0), 0, int1]))}.`;
     string0 = `${R.s(string0)}<br>- Heals you for <col=ffffff>${R.s(R.str(25, 10))}%</col> (<col=ffffff>On killing blow:</col> <col=ffffff>${R.s(R.str(100, 10))}%</col>) of the damage dealt.`;
     string0 = `${R.s(string0)}<br>- <col=ffffff>PvP:</col> ${R.s(R.call(18575, [8]))}.`;
-    return string0;
-  };
-  V[18591] = { vb: [], vp: [], vc: [], calls: [15973] };
-  S[18591] = function (int0, int1, string0) {
-    var string0 = `${R.s(string0)}<br>- Incapacitates you granting immunity to all damage.`;
-    string0 = `${R.s(string0)}<br>- After <col=ffffff>${R.s(R.call(15973, [10, 1]))}</col>, heal for <col=ffffff>250%</col> of the damage mitigated and gain immunity to <col=ffffff>Stuns</col> and <col=ffffff>Binds</col> for <col=ffffff>${R.s(R.call(15973, [25, 1]))}</col>.`;
     return string0;
   };
   V[18592] = { vb: [], vp: [], vc: [], calls: [2916, 14945, 17709, 17710, 18554] };
@@ -20090,13 +20251,6 @@
     }
     return int1;
   };
-  V[18986] = { vb: [55661], vp: [], vc: [], calls: [17520, 17522] };
-  S[18986] = function () {
-    if (R.eq(R.vb(55661), 0)) {
-      return "Current alteration: None";
-    }
-    return `Current alteration: ${R.s(R.call(17522, [R.call(17520, [R.vb(55661)])]))}`;
-  };
   V[19021] = { vb: [], vp: [], vc: [], calls: [15973] };
   S[19021] = function (int0) {
     var string0 = "";
@@ -20675,7 +20829,7 @@
     if (((int2 > 0) && R.eq(R.ifNone(int1, ((int2) - (1) | 0)), 1))) {
       int3 = ((R.ifZero()) + (R.ifZero()) | 0);
     }
-    R.ifNoop(96797573, 5, R.ifZero(96797573));
+    R.ifNoop(96797606, 5, R.ifZero(96797606));
     R.ifNoop(0, 2, 1, 0);
     R.ifNoop(0, ((int3) + (5) | 0), 1, 0);
     R.ifNoop(35516);
@@ -20850,6 +21004,18 @@
       return 1;
     }
     return 0;
+  };
+  V[20989] = { vb: [], vp: [], vc: [], calls: [] };
+  S[20989] = function (int0) {
+    var int1 = 0;
+    int1 = ((int1) + (((R.enumValue(0, 0, 7443, 120)) - (R.enumValue(0, 0, 7443, int0)) | 0)) | 0);
+    return int1;
+  };
+  V[20990] = { vb: [], vp: [], vc: [], calls: [] };
+  S[20990] = function (int0) {
+    var int1 = 0;
+    int1 = ((int1) + (((R.enumValue(0, 0, 7339, 120)) - (R.enumValue(0, 0, 7339, int0)) | 0)) | 0);
+    return int1;
   };
   V[20992] = { vb: [61670], vp: [12314], vc: [], calls: [] };
   S[20992] = function () {
@@ -21145,6 +21311,21 @@
     string0 = `${R.s(string0)}<br>- ${R.s(R.call(17710, [R.call(17444, [53536])]))}.`;
     return string0;
   };
-  const PARAMS = [3, 4, 13, 21, 258, 277, 368, 369, 396, 485, 641, 642, 643, 667, 686, 741, 742, 743, 744, 745, 746, 747, 748, 749, 750, 751, 752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 823, 963, 965, 972, 1047, 1079, 1324, 1326, 2212, 2231, 2281, 2500, 2524, 2533, 2640, 2645, 2655, 2656, 2657, 2658, 2659, 2660, 2661, 2662, 2663, 2664, 2665, 2666, 2667, 2668, 2669, 2670, 2671, 2672, 2673, 2674, 2675, 2676, 2793, 2794, 2795, 2799, 2800, 2806, 2807, 2821, 2822, 2823, 2824, 2825, 2826, 2827, 2832, 2842, 2853, 2869, 2870, 2879, 2880, 2881, 2946, 2970, 2972, 2976, 3109, 3112, 3200, 3203, 3205, 3206, 3207, 3208, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3217, 3218, 3219, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3229, 3248, 3267, 3382, 3384, 3385, 3527, 3674, 3675, 3683, 3697, 3698, 3699, 3702, 3740, 3793, 3824, 3825, 3826, 3827, 3828, 3829, 3830, 3831, 3832, 3999, 4029, 4079, 4080, 4081, 4085, 4205, 4244, 4245, 4328, 4329, 4333, 4338, 4342, 4347, 4351, 4363, 4367, 4371, 4397, 4535, 4552, 4563, 4596, 4653, 4688, 4689, 4690, 4744, 4797, 4798, 4910, 4911, 4943, 4944, 4945, 4946, 4947, 4949, 5094, 5095, 5117, 5118, 5119, 5124, 5125, 5126, 5127, 5128, 5129, 5130, 5131, 5132, 5133, 5134, 5135, 5136, 5137, 5138, 5155, 5196, 5385, 5386, 5387, 5416, 5439, 5451, 5452, 5453, 5454, 5455, 5456, 5457, 5458, 5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512, 5513, 5514, 5515, 5524, 5527, 5541, 5542, 5550, 5551, 5553, 5559, 5560, 5561, 5562, 5563, 5564, 5565, 5566, 5567, 5568, 5569, 5570, 5571, 5572, 5573, 5683, 5684, 5685, 5722, 5772, 5777, 5778, 5814, 5815, 5816, 5817, 5818, 5819, 5820, 5821, 5822, 5823, 5824, 5825, 5826, 6046, 6047, 6048, 6049, 6050, 6051, 6052, 6053, 6054, 6055, 6170, 6186, 6295, 6296, 6390, 6527, 6528, 6599, 6600, 6608, 6616, 6620, 6621, 6622, 6623, 6624, 6625, 6626, 6627, 6663, 6810, 6833, 6834, 6835, 6845, 6846, 6847, 6848, 6880, 6894, 6924, 7176, 7226, 7382, 7393, 7452, 7456, 7487, 7489, 7595, 7596, 7601, 7602, 7603, 7604, 7605, 7606, 7607, 7608, 7609, 7610, 7611, 7612, 7613, 7614, 7615, 7616, 7617, 7618, 7619, 7620, 7621, 7622, 7623, 7624, 7625, 7626, 7628, 7629, 7630, 7631, 7632, 7633, 7634, 7635, 7636, 7637, 7638, 7639, 7640, 7641, 7642, 7643, 7644, 7645, 7646, 7647, 7648, 7649, 7650, 7651, 7652, 7653, 7654, 7656, 7657, 7658, 7659, 7660, 7661, 7662, 7663, 7664, 7665, 7666, 7667, 7668, 7669, 7670, 7671, 7672, 7673, 7674, 7675, 7676, 7677, 7678, 7679, 7680, 7681, 7682, 7683, 7684, 7685, 7686, 7706, 7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719, 7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729, 7730, 7731, 7732, 7733, 7735, 7736, 7796, 7801, 7802, 7804, 7806, 7807, 7828, 7863, 7864, 7897, 7998, 8116, 8119, 8161, 8162, 8163, 8229, 8284, 8367, 8368, 8369, 8370, 8371, 8372, 8373, 8374, 8375, 8376, 8377, 8378, 8379, 8380, 8381, 8382, 8383, 8384, 8385, 8386, 8387, 8388, 8389, 8390, 8391, 8392, 8393, 8394, 8395, 8396, 8397, 8398, 8399, 8400, 8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408, 8409, 8410, 8411, 8412, 8413, 8414, 8415, 8416, 8417, 8418, 8419, 8420, 8421, 8422, 8423, 8424, 8425, 8426, 8427, 8428, 8429, 8430, 8431, 8432, 8433, 8434, 8435, 8436, 8437, 8438, 8439, 8440, 8441, 8442, 8443, 8444, 8445, 8446, 8447, 8448, 8449, 8450, 8451, 8452, 8453, 8454, 8455, 8456, 8457, 8458, 8459, 8460, 8461, 8462, 8463, 8464, 8465, 8466, 8467, 8468, 8469, 8470, 8471, 8472, 8473, 8474, 8475, 8476, 8477, 8478, 8479, 8480, 8481, 8482, 8483, 8484, 8485, 8486, 8487, 8488, 8489, 8490, 8491, 8492, 8493, 8494, 8495, 8496, 8497, 8498, 8499, 8500, 8501, 8502, 8503, 8504, 8505, 8506, 8507, 8508, 8509, 8510, 8511, 8512, 8513, 8514, 8515, 8516, 8517, 8518, 8563, 8569, 8571, 8572, 8591, 8592, 8605, 8684, 8695, 8696, 8697, 8727, 8739, 8773, 8774, 8839, 8840, 8879, 8881, 8897, 8898, 8899, 8902, 8906, 8910, 8917, 8928, 8929, 8936, 8937, 8938, 8940, 8941, 8942, 8943, 9001, 9003, 9087, 9089, 9090, 9091, 9092, 9118, 9119, 9122, 9123, 9218, 9241, 9242, 9298, 9300, 9304, 9308, 9345, 9405, 9407, 9432, 9433, 9473, 9487, 9496];
+  V[21742] = { vb: [], vp: [], vc: [3477, 4108, 8372], calls: [] };
+  S[21742] = function () {
+    if ((((!R.eq(R.vc(4108), 8)) || R.eq(R.vc(3477), 1)) || R.eq(varbitclient_62597, 1))) {
+      return 0;
+    }
+    switch (R.key(R.vc(8372))) {
+      case 15:
+      case 16:
+      case 17:
+      {
+        return 1;
+      }
+    }
+    return 0;
+  };
+  const PARAMS = [3, 4, 13, 14, 21, 258, 277, 368, 369, 396, 485, 641, 642, 643, 667, 686, 741, 742, 743, 744, 745, 746, 747, 748, 749, 750, 751, 752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 823, 963, 965, 972, 1047, 1079, 1324, 1326, 2212, 2231, 2281, 2500, 2524, 2533, 2640, 2645, 2655, 2656, 2657, 2658, 2659, 2660, 2661, 2662, 2663, 2664, 2665, 2666, 2667, 2668, 2669, 2670, 2671, 2672, 2673, 2674, 2675, 2676, 2793, 2794, 2795, 2799, 2800, 2806, 2807, 2821, 2822, 2823, 2824, 2825, 2826, 2827, 2832, 2842, 2853, 2869, 2870, 2879, 2880, 2881, 2946, 2970, 2972, 2976, 3109, 3112, 3200, 3203, 3205, 3206, 3207, 3208, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3217, 3218, 3219, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3229, 3248, 3267, 3382, 3384, 3385, 3527, 3674, 3675, 3683, 3697, 3698, 3699, 3702, 3740, 3793, 3824, 3825, 3826, 3827, 3828, 3829, 3830, 3831, 3832, 3999, 4029, 4079, 4080, 4081, 4085, 4205, 4244, 4245, 4328, 4329, 4333, 4338, 4342, 4347, 4351, 4363, 4367, 4371, 4397, 4535, 4552, 4563, 4596, 4653, 4688, 4689, 4690, 4744, 4797, 4798, 4910, 4911, 4943, 4944, 4945, 4946, 4947, 4949, 5094, 5095, 5117, 5118, 5119, 5124, 5125, 5126, 5127, 5128, 5129, 5130, 5131, 5132, 5133, 5134, 5135, 5136, 5137, 5138, 5155, 5196, 5385, 5386, 5387, 5416, 5439, 5451, 5452, 5453, 5454, 5455, 5456, 5457, 5458, 5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512, 5513, 5514, 5515, 5524, 5527, 5541, 5542, 5550, 5551, 5553, 5559, 5560, 5561, 5562, 5563, 5564, 5565, 5566, 5567, 5568, 5569, 5570, 5571, 5572, 5573, 5665, 5683, 5684, 5685, 5716, 5722, 5772, 5777, 5778, 5814, 5815, 5816, 5817, 5818, 5819, 5820, 5821, 5822, 5823, 5824, 5825, 5826, 6046, 6047, 6048, 6049, 6050, 6051, 6052, 6053, 6054, 6055, 6170, 6186, 6295, 6296, 6390, 6527, 6528, 6599, 6600, 6608, 6616, 6620, 6621, 6622, 6623, 6624, 6625, 6626, 6627, 6663, 6810, 6833, 6834, 6835, 6845, 6846, 6847, 6848, 6880, 6894, 6924, 7176, 7226, 7382, 7393, 7452, 7456, 7487, 7489, 7595, 7596, 7601, 7602, 7603, 7604, 7605, 7606, 7607, 7608, 7609, 7610, 7611, 7612, 7613, 7614, 7615, 7616, 7617, 7618, 7619, 7620, 7621, 7622, 7623, 7624, 7625, 7626, 7628, 7629, 7630, 7631, 7632, 7633, 7634, 7635, 7636, 7637, 7638, 7639, 7640, 7641, 7642, 7643, 7644, 7645, 7646, 7647, 7648, 7649, 7650, 7651, 7652, 7653, 7654, 7656, 7657, 7658, 7659, 7660, 7661, 7662, 7663, 7664, 7665, 7666, 7667, 7668, 7669, 7670, 7671, 7672, 7673, 7674, 7675, 7676, 7677, 7678, 7679, 7680, 7681, 7682, 7683, 7684, 7685, 7686, 7706, 7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719, 7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729, 7730, 7731, 7732, 7733, 7735, 7736, 7796, 7801, 7802, 7804, 7806, 7807, 7828, 7863, 7864, 7897, 7998, 8116, 8119, 8161, 8162, 8163, 8284, 8367, 8368, 8369, 8370, 8371, 8372, 8373, 8374, 8375, 8376, 8377, 8378, 8379, 8380, 8381, 8382, 8383, 8384, 8385, 8386, 8387, 8388, 8389, 8390, 8391, 8392, 8393, 8394, 8395, 8396, 8397, 8398, 8399, 8400, 8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408, 8409, 8410, 8411, 8412, 8413, 8414, 8415, 8416, 8417, 8418, 8419, 8420, 8421, 8422, 8423, 8424, 8425, 8426, 8427, 8428, 8429, 8430, 8431, 8432, 8433, 8434, 8435, 8436, 8437, 8438, 8439, 8440, 8441, 8442, 8443, 8444, 8445, 8446, 8447, 8448, 8449, 8450, 8451, 8452, 8453, 8454, 8455, 8456, 8457, 8458, 8459, 8460, 8461, 8462, 8463, 8464, 8465, 8466, 8467, 8468, 8469, 8470, 8471, 8472, 8473, 8474, 8475, 8476, 8477, 8478, 8479, 8480, 8481, 8482, 8483, 8484, 8485, 8486, 8487, 8488, 8489, 8490, 8491, 8492, 8493, 8494, 8495, 8496, 8497, 8498, 8499, 8500, 8501, 8502, 8503, 8504, 8505, 8506, 8507, 8508, 8509, 8510, 8511, 8512, 8513, 8514, 8515, 8516, 8517, 8518, 8569, 8571, 8572, 8591, 8592, 8605, 8684, 8695, 8696, 8697, 8727, 8739, 8773, 8774, 8839, 8840, 8879, 8881, 8897, 8898, 8899, 8902, 8906, 8910, 8917, 8928, 8929, 8936, 8937, 8938, 8940, 8941, 8942, 8943, 9001, 9003, 9087, 9089, 9090, 9091, 9092, 9118, 9119, 9122, 9123, 9218, 9241, 9242, 9298, 9300, 9304, 9308, 9345, 9405, 9407, 9432, 9433, 9473, 9487, 9496];
   window.GAME_TEXT = { scripts: S, vars: V, roots: { buff: 11088, item: 5828 }, params: PARAMS, unsupported: { buff: {}, item: {"script 10761": "needs script 13099", "script 12197": "needs script 11024"} }, bind: function (rt) { R = rt; } };
 })();
