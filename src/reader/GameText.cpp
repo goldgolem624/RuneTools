@@ -457,8 +457,10 @@ State Judge(bool rawNow) {
     const bool savedUsable = saved.ok && !rejected;
     s.savedCurrent = savedUsable && savedChanged.empty();
     const bool bundledCurrent = bundled.ok && bundledChanged.empty();
-    // a table that matches runs; else the rebuilt one (newer), with the paths through what changed off
-    const bool useSaved = s.savedCurrent || (!bundledCurrent && savedUsable);
+    // the bundled table runs while it matches the scripts: a rebuild of the same scripts by an older
+    // decompiler is no better than the table the app ships; else the rebuilt one, with the paths
+    // through what changed off
+    const bool useSaved = !bundledCurrent && savedUsable;
     const Table& t = useSaved ? saved : bundled;
     s.table = useSaved ? "saved" : "bundled";
     s.current = useSaved ? s.savedCurrent : bundledCurrent;
@@ -627,7 +629,7 @@ std::string Save(const std::string& js, const std::string& facts) {
                                        : "game text: rebuilt table not kept: " + why);
         if (why.empty()) {   // rebuilt while the bundled table still matches: its gaps are the ones the app shipped with
             const State j = Judge(true);
-            if (j.judged && j.bundledCurrent && j.table == "saved" && j.current && WriteKnown(j, "bundled"))
+            if (j.judged && j.bundledCurrent && j.savedCurrent && WriteKnown(j, "bundled"))
                 rtx::log::Launcher("game text: known gaps recorded from the bundled table's scripts");
         }
         std::lock_guard<std::mutex> lk(g_mu);
