@@ -11894,6 +11894,11 @@ void health_data(HCtx& c, rtx::health::Run& run) {
     const ULONGLONG tB = GetTickCount64();
     const std::uint32_t ccB = rpm<std::uint32_t>(h, root + kOffClientClock).value_or(0);
     const std::uint64_t ecB = rpm<std::uint64_t>(h, c.mgva + kEngineClock).value_or(0);
+    // the engine clock is performance counter time; the tick count falls seconds behind it over days of uptime
+    LARGE_INTEGER qf{}, qc{};
+    QueryPerformanceFrequency(&qf);
+    QueryPerformanceCounter(&qc);
+    const long long qpcB = qf.QuadPart ? qc.QuadPart / qf.QuadPart * 1000 + qc.QuadPart % qf.QuadPart * 1000 / qf.QuadPart : (long long)tB;
     int worldB = -1;
     if (auto p1 = rpm<std::uint64_t>(h, root + kOffWorld); p1 && *p1 > 0x10000)
         if (auto p2 = rpm<std::uint64_t>(h, *p1 + 0x20); p2 && *p2 > 0x10000) worldB = rpm<std::int32_t>(h, *p2 + 8).value_or(-1);
@@ -11923,10 +11928,10 @@ void health_data(HCtx& c, rtx::health::Run& run) {
                 std::string(c.inWorld && !ok ? "MOVED: " : "") + "MainData+" + hx(kOffClientClock) + " advances " + std::to_string((int)std::lround(ccRate)) + "/s" + (ok ? "" : " (expected 50/s: the cycle counter is not at this offset)"),
                 "Buff timers|Ticks|Combat log", "50/s", std::to_string((int)std::lround(ccRate)), "data.root").need = c.inWorld ? "" : "log in";
         const double ecRate = (double)(std::int64_t)(ecB - ecA) / secs;
-        const long long drift = (long long)ecB - (long long)tB;
+        const long long drift = (long long)ecB - qpcB;
         const bool eok = ecRate >= 800 && ecRate <= 1200 && std::llabs(drift) < 2000;
         run.Add(G, "data.clock.engine", "Engine clock", eok ? kPass : kFail,
-                std::string(eok ? "" : "MOVED: ") + "root global + " + hx(kEngineClock) + " advances " + std::to_string((int)std::lround(ecRate)) + "/s, " + std::to_string(drift) + " ms from the system clock" + (eok ? "" : " (expected 1000/s within 2 s of the system clock)"),
+                std::string(eok ? "" : "MOVED: ") + "root global + " + hx(kEngineClock) + " advances " + std::to_string((int)std::lround(ecRate)) + "/s, " + std::to_string(drift) + " ms from the performance counter" + (eok ? "" : " (expected 1000/s within 2 s of the performance counter)"),
                 "Ability cooldowns|Action bar clock|Input idle", "1000/s, drift < 2000 ms", std::to_string((int)std::lround(ecRate)) + "/s, " + std::to_string(drift) + " ms", "code.sig.main-anchor");
         std::uint32_t tickB = 0; double ageB = 0; TickState(c.pid, tickB, ageB);
         const bool tok = haveTick && ageB >= 0 && ageB < 5000;
@@ -13177,7 +13182,7 @@ void health_interfaces(HCtx& c, rtx::health::Run& run) {
     }
     // backpack drawn against container 93
     {
-        int ok = kUnchecked; std::string d = "backpack not open";
+        int ok = kUnchecked; std::string d = "backpack not open"; bool drawn0 = false;
         if (std::find(open.begin(), open.end(), 1473) != open.end()) {
             // the backpack grid: comp 5, one dynamic child per slot carrying the slot's item
             std::map<int, int> drawn;
@@ -13196,13 +13201,17 @@ void health_interfaces(HCtx& c, rtx::health::Run& run) {
             rtx::health::JVal inv; rtx::health::ParseJson(InventoryJson(c.pid), inv);
             if (const rtx::health::JVal* items = inv.get("items"))
                 for (const auto& it : items->a) if (it.a.size() >= 2) held[std::atoi(it.a[0].s.c_str())] = std::atoi(it.a[1].s.c_str());
-            int match = 0;
+            int match = 0, drawnAgree = 0;
             for (const auto& kv : held) { auto f = drawn.find(kv.first); if (f != drawn.end() && f->second == kv.second) ++match; }
+            for (const auto& kv : drawn) { auto f = held.find(kv.first); if (f != held.end() && f->second == kv.second) ++drawnAgree; }
             d = std::to_string(match) + "/" + std::to_string(held.size()) + " held slots drawn with their item (" + std::to_string(drawn.size()) + " cells with an item)";
             ok = held.empty() ? (drawn.empty() ? kPass : kFail) : (match * 10 >= (int)held.size() * 9 ? kPass : kFail);
+            // every drawn cell names its slot's item, only some held slots have no cell yet: the grid has
+            // not redrawn since the backpack changed (bank withdrawals), a moved field matches nearly nothing
+            if (ok == kFail && !drawn.empty() && drawnAgree * 10 >= (int)drawn.size() * 9) { ok = kUnchecked; drawn0 = true; d = "UNVERIFIED: " + d + "; the drawn cells agree, the grid has not redrawn since the backpack changed"; }
             if (ok == kFail) d = "MOVED: " + d + "; the grid at 1473:5 and container 93 disagree (cell or item field moved)";
         }
-        run.Add(G, "iface.backpack", "Backpack cells", ok, d, "Inventory highlights|Item overlays", "90 % of held slots drawn with their item", ok == kUnchecked ? std::string() : d.substr(d.find_first_of("0123456789")), "data.containers").need = ok == kUnchecked ? "open the backpack" : "";
+        run.Add(G, "iface.backpack", "Backpack cells", ok, d, "Inventory highlights|Item overlays", "90 % of held slots drawn with their item", ok == kUnchecked ? std::string() : d.substr(d.find_first_of("0123456789")), "data.containers").need = ok == kUnchecked ? (drawn0 ? "close the bank, the backpack redrawn" : "open the backpack") : "";
     }
     // buff bar: icons the bar draws against the effects the reader emits
     {

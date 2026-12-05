@@ -908,7 +908,7 @@ void Check(const std::wstring& exePath, rtx::health::Run& run) {
             const rtx::pktid::Carried cy = idOk ? rtx::pktid::Carry(rtx::pktid::kRef, rtx::pktid::kRefCount, live) : rtx::pktid::Carried{};
             auto liveOf = [&](int ref) { return !idOk ? ref : (ref >= 0 && ref < 512 ? cy.toLive[ref] : -1); };
             run.Fact("packets.identity", idOk ? std::to_string(cy.byName) + " by name, " + std::to_string(cy.byOrder) + " by order, " + std::to_string(cy.byLength) + " by length of " + std::to_string(cy.refCount) : "not read: " + pwhy);
-            int ok2 = kPass; std::string d2, bad; int good = 0, total = 0;
+            int ok2 = kPass; std::string d2, bad, undecoded; int good = 0, total = 0;
             if (lens.size() < 100) { ok2 = kUnchecked; d2 = "UNVERIFIED: descriptor initializers not recognised (" + std::to_string(lens.size()) + " decoded)"; }
             else {
                 for (const auto& kv : lens) run.Fact("pktlen." + Hex((std::uint32_t)kv.first), std::to_string(kv.second));
@@ -918,11 +918,13 @@ void Check(const std::wstring& exePath, rtx::health::Run& run) {
                     if (lo < 0) { bad += std::string(bad.empty() ? "" : "; ") + e.name + " " + Hex((std::uint32_t)e.op) + ": not found in this exe by name, order or length"; continue; }
                     auto it = lens.find(lo);
                     if (it != lens.end() && it->second == e.len) { ++good; continue; }
-                    bad += std::string(bad.empty() ? "" : "; ") + e.name + " " + Hex((std::uint32_t)e.op) + " at " + Hex((std::uint32_t)lo) + ": " +
-                           (it == lens.end() ? std::string("no initializer") : "length " + std::to_string(it->second) + ", expected " + std::to_string(e.len));
+                    // an initializer shape the decode does not read is not a wrong length: the live row pkt.lengths covers it
+                    if (it == lens.end()) { --total; undecoded += std::string(undecoded.empty() ? "" : ", ") + e.name + " " + Hex((std::uint32_t)e.op) + " at " + Hex((std::uint32_t)lo); continue; }
+                    bad += std::string(bad.empty() ? "" : "; ") + e.name + " " + Hex((std::uint32_t)e.op) + " at " + Hex((std::uint32_t)lo) + ": length " + std::to_string(it->second) + ", expected " + std::to_string(e.len);
                 }
                 d2 = std::to_string(lens.size()) + " descriptors decoded from the file, " + std::to_string(good) + "/" + std::to_string(total) + " expected packets carry their wire length" +
                      (idOk ? " at the opcode they carry here (" + std::to_string(cy.byName) + " of " + std::to_string(cy.refCount) + " reference packets by name, " + std::to_string(cy.byOrder) + " by order, " + std::to_string(cy.byLength) + " by length)" : "; packet identity not read: " + pwhy);
+                if (!undecoded.empty()) d2 += "; not decoded from the file (the live packet table checks them): " + undecoded;
                 if (good != total) { ok2 = kFail; d2 += "; " + bad; Word(good * 2 < total ? "MOVED" : "FORMAT", d2); }
             }
             run.Add(G, "code.pktlens", "Packet lengths on disk", ok2, d2, "Packet decoders|Server opcodes|Events channel|Zone events", std::to_string(total) + " lengths", std::to_string(good), "code.packets").kind =
