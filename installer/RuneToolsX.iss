@@ -120,6 +120,8 @@ Source: "{#SrcDir}\cs2sidecar\cache\fscache.sqlite3"; DestDir: "{app}\cs2sidecar
 ; what earlier installers put on disk and should not have
 Type: filesandordirs; Name: "{app}\cs2sidecar\--help"
 Type: filesandordirs; Name: "{app}\cs2sidecar\dist\assets"
+; the 952-4 calibration 4.1.10 solved wrong (plus took no operands); the sidecar would reuse it forever
+Type: files; Name: "{app}\cs2sidecar\cache\opcodes-build940r2-2886129569.json"
 Type: files;          Name: "{app}\cs2sidecar\dist\cs2decomp.js"
 Type: files;          Name: "{app}\cs2sidecar\cache\opcodes-build940*.json"
 Type: files;          Name: "{app}\cs2sidecar\cache\scripts-build940*.json"

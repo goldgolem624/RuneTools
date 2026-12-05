@@ -9,7 +9,7 @@ import { Openrs2CacheSource } from "../cache/openrs2loader";
 import * as fs from "fs/promises";
 import { crc32, crc32addInt } from "../libs/crc32util";
 import { params } from "../../generated/params";
-import { ClientScriptOp, ImmediateType, StackConstants, StackDiff, StackInOut, StackList, StackType, namedClientScriptOps, variableSources, typeToPrimitive, getOpName, knownClientScriptOpNames, subtypes, dynamicOps, pushConstantIntOp } from "./definitions";
+import { ClientScriptOp, ImmediateType, StackConstants, StackDiff, StackInOut, StackList, StackType, namedClientScriptOps, variableSources, typeToPrimitive, getOpName, knownClientScriptOpNames, subtypes, dynamicOps, pushConstantIntOp, int32MathOps } from "./definitions";
 import { groundTruthSignatures } from "./generated_opsignatures";
 import { dbtables } from "../../generated/dbtables";
 import { reverseHashes } from "../libs/rshashnames";
@@ -451,6 +451,73 @@ function applyGroundTruthSignatures(calli: ClientscriptObfuscation) {
     console.log(`applied ${applied} ground truth op signatures (${agreed}/${checked} opcodes agree, skipped ${skippedstale} stale, ${skippedcontext} contextual)`);
 }
 
+// The int math ops (plus, minus, intmul, intdiv) pop two ints and push one: their native
+// handlers are the same few instructions on every build. The operant solver derives them
+// from script usage and can settle on a wrong shape after an update (952-4 solved plus as
+// one int in, nothing out, and every sum in the export broke), so pin them like the hook ops.
+function applyMathOpSignatures(calli: ClientscriptObfuscation) {
+    let wanted = new StackList(["int", "int"]).getStackdiff();
+    let wantedOut = new StackList(["int"]).getStackdiff();
+    for (let id of int32MathOps) {
+        let op = calli.decodedMappings.get(id);
+        if (!op) { continue; }
+        let shapeEqual = op.stackinfo.initializedthrough
+            && op.stackinfo.in.getStackdiff().equals(wanted)
+            && op.stackinfo.out.getStackdiff().equals(wantedOut);
+        if (!shapeEqual) { op.stackinfo = new StackInOut(new StackList(["int", "int"]), new StackList(["int"])); }
+        op.pinned = true;
+    }
+}
+
+// Signatures the previous update's callibration solved, for the ops copied from the reference dump
+// (ids below its opidcounter, the same in every build). The organic solver trims an op's inputs
+// when a section starts mid-expression, so an update can leave ops unsolved or short of arguments
+// (952-4: 24 named ops, DATE_MINUTES_FROMRUNEDAY lost its argument). Gated like the ground truth
+// table: the fresh solve has to agree with the previous one on 95% of the ops both solved.
+const previousBuildMinAgreement = 0.95;
+async function applyPreviousBuildSignatures(calli: ClientscriptObfuscation, refOpidLimit: number) {
+    if (!fs.constants) { return 0; }
+    let { opcodename } = await ClientscriptObfuscation.getSaveName(calli.source);
+    let files = (await fs.readdir("cache").catch(() => [] as string[]))
+        .filter(f => f.startsWith(`opcodes-build${calli.source.getBuildNr()}r${callibratorRevision}-`) && f != opcodename);
+    let best = "", bestTime = -1;
+    for (let f of files) {
+        let st = await fs.stat(`cache/${f}`).catch(() => null);
+        if (st && st.mtimeMs > bestTime) { best = f; bestTime = st.mtimeMs; }
+    }
+    if (!best) { return 0; }
+    let prev = JSON.parse(await fs.readFile(`cache/${best}`, "utf8"));
+    let prevById = new Map<number, any>();
+    for (let m of prev.mappings ?? []) {
+        if (m.id >= refOpidLimit || !m.stackinfo?.initializedthrough || prevById.has(m.id)) { continue; }
+        prevById.set(m.id, m.stackinfo);
+    }
+    let same = (a: StackInOut, b: StackInOut) => a.in.getStackdiff().equals(b.in.getStackdiff()) && a.out.getStackdiff().equals(b.out.getStackdiff());
+    let checked = 0, agreed = 0;
+    for (let op of calli.decodedMappings.values()) {
+        let p = prevById.get(op.id);
+        if (op.id >= refOpidLimit || !p || !op.stackinfo.initializedthrough) { continue; }
+        checked++;
+        if (same(op.stackinfo, StackInOut.fromJson(p))) { agreed++; }
+    }
+    if (checked < 100 || agreed / checked < previousBuildMinAgreement) {
+        console.log(`previous build op signatures skipped (${best}: ${agreed}/${checked} solved ops agree)`);
+        return 0;
+    }
+    let applied = 0;
+    for (let op of calli.mappings.values()) {
+        let p = prevById.get(op.id);
+        if (op.id >= refOpidLimit || !p || op.pinned) { continue; }
+        let sig = StackInOut.fromJson(p);
+        if (op.stackinfo.initializedthrough && same(op.stackinfo, sig)) { continue; }
+        op.stackinfo = sig;
+        op.pinned = true;
+        applied++;
+    }
+    console.log(`applied ${applied} previous build op signatures (${best}: ${agreed}/${checked} solved ops agree)`);
+    return applied;
+}
+
 // All SETON* interface hook ops share one vm level signature, the script pushes the
 // callback script id (int), the callback arguments and a type string ("iis"), which
 // the ast layer models as an [int,vararg] pair, the IF_ variants additionally take
@@ -576,6 +643,7 @@ export class ClientscriptObfuscation {
         applyGroundTruthSignatures(r);
         applyPostReferenceOps(r, false);
         applyHookOpSignatures(r);
+        applyMathOpSignatures(r);
         await r.preloadData();
         if (scriptjson) {
             r.scriptargs = new Map(scriptjson.scriptargs.map(v => {
@@ -803,11 +871,13 @@ export class ClientscriptObfuscation {
         applyGroundTruthSignatures(this);
         applyPostReferenceOps(this, true);
         applyHookOpSignatures(this);
+        applyMathOpSignatures(this);
         callibrateOperants(this, this.candidates);
         // todo, somehow a extra runs still finds new types, these should have been caught in the first run
         callibrateOperants(this, this.candidates);
         callibrateOperants(this, this.candidates);
         callibrateOperants(this, this.candidates);
+        await applyPreviousBuildSignatures(this, refscript.opidcounter);
         //the varbit ops must carry their canonical ids before subtypes are solved, the solver
         //keys on those ids
         rebindVarOps(this);
