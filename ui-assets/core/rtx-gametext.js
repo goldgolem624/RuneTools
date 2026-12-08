@@ -4755,7 +4755,7 @@
           }
         }
         if (R.eq(R.enumHas(0, 7339, int13), 1)) {
-          int45 = R.call(7235, [int2, int3, int4, int45, `Accuracy: ${R.s(string7)}${R.s(R.strLoc(int13, 1))}</col> `, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Accuracy: ${R.s(string7)}${R.s(R.strLoc(int13, 1))} (Tier ${R.s(R.str(R.enumValue(0, 0, 7338, int13), 10))})</col> `, string3]);
         } else {
           int45 = R.call(7236, [int13, int7, int2, int3, int4, int45, "Accuracy", string7]);
         }
@@ -4780,7 +4780,7 @@
         }
         int42 = R.enumValue(0, 26, 8289, R.itemWearpos(int0));
         if (((!R.eq(int42, (-1 | 0))) && R.eq(R.enumHas(0, int42, int15), 1))) {
-          int45 = R.call(7235, [int2, int3, int4, int45, `Armour: ${R.s(string7)}${R.s(R.strLoc(R.max(1, R.idiv(int15, 10)), 1))}</col>`, string3]);
+          int45 = R.call(7235, [int2, int3, int4, int45, `Armour: ${R.s(string7)}${R.s(R.strLoc(R.max(1, R.idiv(int15, 10)), 1))} (Tier ${R.s(R.str(R.enumReverse(0, 0, int42, int15, 0), 10))})</col>`, string3]);
         } else {
           int45 = R.call(7236, [R.max(1, R.idiv(int15, 10)), int7, int2, int3, int4, int45, "Armour", string7]);
         }
@@ -5313,6 +5313,9 @@
     }
     if (R.eq(R.vb(42534), 0)) {
       int39 = R.itemParam(int0, 2281);
+      if ((R.eq(int0, 41081) && (!R.eq(R.vp(7253), (-1 | 0))))) {
+        int39 = R.itemParam(R.vp(7253), 2281);
+      }
       if ((!R.eq(int39, (-1 | 0)))) {
         int39 = R.structParam(int39, 7601);
         if ((!R.eq(int39, (-1 | 0)))) {
@@ -5321,6 +5324,9 @@
         }
       } else {
         int39 = R.itemParam(int0, 7601);
+        if ((R.eq(int0, 41081) && (!R.eq(R.vp(7253), (-1 | 0))))) {
+          int39 = R.itemParam(R.vp(7253), 7601);
+        }
         if ((!R.eq(int39, (-1 | 0)))) {
           int45 = R.call(7235, [int2, int3, int4, int45, R.call(4744, [int39, 1]), string3]);
           int39 = (-1 | 0);
@@ -6447,8 +6453,9 @@
             break;
           }
           case 56169:
+          case 64841:
           {
-            int45 = R.call(7235, [int2, int3, int4, int45, `Progress: ${R.s(R.str(R.vb(54795), 10))} / ${R.s(R.str(50, 10))}`, string3]);
+            int45 = R.call(7235, [int2, int3, int4, int45, `Progress: ${R.s(R.str(R.vb(54795), 10))} / ${R.s(R.str(10, 10))}`, string3]);
             break;
           }
           case 56552:
@@ -6726,6 +6733,7 @@
                   if (((R.eq(R.itemParam(int0, 485), 1265) || R.eq(R.itemParam(int0, 485), 1300)) && (R.statBase(8) >= R.structParam(28972, 2212)))) {
                     string13 = R.str(((R.enumValue(33, 0, 6560, int0)) + (2) | 0), 10);
                   }
+                  int45 = R.call(7235, [int2, int3, int4, int45, `Cutting power: Tier ${R.s(string13)}`, string3]);
                 }
                 break;
               }
@@ -8598,7 +8606,7 @@
     }
     return `${R.s(R.str(R.idiv(int0, 10), 10))}${R.s(R.call(8002, []))}${R.s(R.str(R.mod(int0, 10), 10))}`;
   };
-  V[7361] = { vb: [], vp: [8681, 8682, 8683, 8684, 8685, 8686, 8687, 8688, 8689, 8690, 13732, 13733, 13734], vc: [], calls: [] };
+  V[7361] = { vb: [], vp: [8681, 8682, 8683, 8684, 8685, 8686, 8687, 8688, 8689, 8690, 13732, 13733, 13734, 13882, 13883, 13884], vc: [], calls: [] };
   S[7361] = function (int0) {
     switch (R.key(int0)) {
       case 42006:
@@ -8652,6 +8660,18 @@
       case 64151:
       {
         return R.vp(13734);
+      }
+      case 64862:
+      {
+        return R.vp(13882);
+      }
+      case 64863:
+      {
+        return R.vp(13883);
+      }
+      case 64864:
+      {
+        return R.vp(13884);
       }
     }
     return 0;
@@ -9729,6 +9749,18 @@
         return 1;
       }
       case 64151:
+      {
+        return 1;
+      }
+      case 64862:
+      {
+        return 1;
+      }
+      case 64863:
+      {
+        return 1;
+      }
+      case 64864:
       {
         return 1;
       }
@@ -15689,7 +15721,7 @@
       }
       case 906:
       {
-        return 59375786;
+        return 59375787;
       }
     }
     if (R.eq(int0, 1)) {
@@ -18701,11 +18733,11 @@
   };
   V[18362] = { vb: [], vp: [], vc: [], calls: [] };
   S[18362] = function () {
-    return 8678;
+    return 9050;
   };
   V[18364] = { vb: [], vp: [], vc: [], calls: [] };
   S[18364] = function () {
-    return 8727;
+    return 9085;
   };
   V[18379] = { vb: [], vp: [], vc: [], calls: [17720] };
   S[18379] = function (int0, string0) {
