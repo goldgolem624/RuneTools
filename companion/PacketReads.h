@@ -1397,9 +1397,10 @@ inline bool Translate(int refOp, const std::uint8_t* b, std::uint32_t n, std::ui
 }
 
 // The variable-length packets whose fixed head the decoders read field by field, with its length:
-// a zone update's plane and offsets.
+// a zone update's plane and offsets, and the loc changes zone subs 7 and 8 share with packets 0x68
+// and 0x0B (the fields before the transform and recolour lists).
 struct HeadOf { int op, len; };
-inline constexpr HeadOf kHeads[] = { { 0x31, 3 } };
+inline constexpr HeadOf kHeads[] = { { 0x31, 3 }, { 0x68, 7 }, { 0x0B, 6 } };
 
 // PacketReadsRef.h from a reference exe: every fixed-length packet's program, then each fixed-length
 // zone sub-packet with its own handler under rtx::pktid::kZoneOwn + its sub id, then each head in

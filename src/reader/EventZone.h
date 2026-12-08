@@ -92,7 +92,7 @@ inline int locTransformLen(const std::uint8_t* b, std::uint32_t n) {
 }
 
 // Bytes one item body takes, read the way the game's handler reads it: every handler consumes its own
-// bytes, so loc changes with a transform run past their descriptor length, subs 7 and 8 (descriptor -1)
+// bytes, so loc adds and removals with a transform run past their descriptor length, subs 7 and 8 (descriptor -1)
 // parse fields and counted lists, sub 0xE runs the 5-byte handler of sub 3, and the added ground item
 // subs read smart quantities after the position byte and 24-bit item id. -1: short body, -2:
 // unknown sub id.
@@ -108,6 +108,9 @@ inline int itemLen(int sub, const std::uint8_t* b, std::uint32_t n) {
     case kLocAdd:    // exe+0x114510: -b0 type (bit 7 = transform), then 6 more bytes
         if (n < 7) return -1;
         len = 7; transform = ((std::uint8_t)(0 - b[0]) >> 7) != 0; break;
+    case kLocDel:    // position 0x80-b0, b1+0x80 type (bit 7 = transform)
+        if (n < 2) return -1;
+        len = 2; transform = ((std::uint8_t)(b[1] + 0x80) >> 7) != 0; break;
     case kSub0E: return n >= 5 ? 5 : -1;
     case kObjAddBig: case kObjAddOwnedBig: case kObjCountBig: {   // position b0, item id u24 BE, then the smart quantities (and the owner u16 BE)
         if (n < 4) return -1;
@@ -161,7 +164,8 @@ inline bool zoneItem(const std::uint8_t* b, std::uint32_t n, std::uint32_t p, Zo
     if (it.sub < 0) return false;
     const std::uint8_t* q = b + p + 1; std::uint32_t avail = n - p - 1;
     const int twin = rtx::pktid::ZoneTwinRef(it.sub);
-    const int prog = twin >= 0 ? twin : rtx::pktid::kZoneOwn + it.sub;
+    int prog = twin >= 0 ? twin : rtx::pktid::kZoneOwn + it.sub;
+    if (twin >= 0 && rtx::preads::StateOf(rtx::pktid::kHead + twin) != rtx::preads::kUnknown) prog = rtx::pktid::kHead + twin;   // a variable-length twin: its fixed head
     const rtx::preads::State st = rtx::preads::StateOf(prog);
     if (st == rtx::preads::kOff) return false;
     if (st == rtx::preads::kPaired) {

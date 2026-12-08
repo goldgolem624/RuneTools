@@ -153,6 +153,8 @@ inline constexpr RefProgram kRefReads[] = {
     { 0x201, 11, true , "1u b0 -> and:0x7 arith shr:0x4|4u b1<<24 b2<<16 b3<<8 b4 -> arg:r9|1u b5 -> and:0x7 shr:0x4|1u b6 -> cmp:r st:0xb4|1u b7 ->|2u b8<<8 b9 ->|1u b10 -> cmp:1" },
     { 0x209,  8, true , "3u b1<<16 b0<<8 b2 ->|2u b4<<8 b3 -> cmp:r|2u b5<<8 b6 ->|1u b7 -> and:0x7 arith shr:0x4" },
     { 0x331,  3, true , "1u b0.rsub80 -> global|1s b1.neg -> idx:8 @0x698|1s b2 -> idx:8 @0x69c" },
+    { 0x368,  7, true , "1u b0.neg -> and:0x1f and:0x3 cmp:2 cmp:r shr:0x2 shr:0x7 st:0x48|1u b1 -> and:0x7 arith shr:0x4|4u b4<<24 b5<<16 b2<<8 b3 -> st:0x4c|1u b6 ->" },
+    { 0x30B,  6, true , "1u b0 -> and:0x7 arith shr:0x4|4u b2<<24 b1<<16 b4<<8 b3 -> st:0x4c|1u b5.add80 -> and:0x1f and:0x3 arith cmp:2 cmp:8 cmp:r shr:0x2 shr:0x7 st:0x48" },
 };
 inline constexpr std::size_t kRefReadsCount = sizeof(kRefReads) / sizeof(kRefReads[0]);
 
