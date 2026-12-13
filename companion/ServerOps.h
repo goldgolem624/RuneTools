@@ -52,7 +52,7 @@ inline constexpr int kZoneUpdate      = 0x31;   // var-short: zone base header t
 inline constexpr int kObjAdd          = 0x33;   // 6 bytes  : ground item added (id 24-bit, position, quantity)
 inline constexpr int kObjDel          = 0x6D;   // 4 bytes  : ground item removed
 inline constexpr int kObjCount        = 0x46;   // 8 bytes  : ground item quantity changed (old, new)
-inline constexpr int kLocAdd          = 0x4B;   // 7 bytes  : map object added or replaced (loc id, type, rotation)
+inline constexpr int kLocAnim         = 0x4B;   // 7 bytes  : animation of the map object in a slot (animation id, shape, rotation, delay); it adds no object
 inline constexpr int kLocDel          = 0x1A;   // 2 bytes  : map object removed
 inline constexpr int kSpotAnim        = 0x0E;   // 11 bytes : graphic at a tile
 inline constexpr int kSpotAnim2       = 0xBC;   // 14 bytes : graphic at a tile with offsets
@@ -69,8 +69,8 @@ inline constexpr int kTileTrail       = 0x3A;   // var-short: the game's tile tr
 inline constexpr int kProjectile20    = 0x72;   // 20 bytes : projectile, zone sub-packet 0x0F body
 inline constexpr int kProjectile28    = 0xA9;   // 28 bytes : projectile, zone sub-packet 0x10 body
 inline constexpr int kProjectile29    = 0xC4;   // 29 bytes : projectile, zone sub-packet 0x11 body
-inline constexpr int kZoneSub3        = 0xB5;   // 5 bytes  : zone sub-packet 0x03 body (layout not decoded)
-inline constexpr int kZoneSub14       = 0x90;   // var-byte : zone sub-packet 0x0E body (layout not decoded)
+inline constexpr int kZoneSub3        = 0xB5;   // 5 bytes  : zone sub-packet 0x03 body: map object type u32 BE, list slot u8
+inline constexpr int kZoneSub14       = 0x90;   // var-byte : zone sub-packet 0x0E body, read by the handler of sub 0x03
 inline constexpr int kOpMax           = 0xDE;   // framer bound (`cmp eax,0xDE; ja`); 0xE5 on 949
 
 // Wire length of every opcode 0..kOpMax as the descriptor initializers give it (-1 var-byte, -2
@@ -131,7 +131,7 @@ inline constexpr Expect kExpected[] = {
     { kObjAdd,           6, "obj_add"          },
     { kObjDel,           4, "obj_del"          },
     { kObjCount,         8, "obj_count"        },
-    { kLocAdd,           7, "loc_add"          },
+    { kLocAnim,          7, "loc_anim"         },
     { kLocDel,           2, "loc_del"          },
     { kSpotAnim,        11, "spotanim"         },
     { kSpotAnim2,       14, "spotanim"         },
@@ -168,7 +168,7 @@ inline constexpr Expect kExpected[] = {
 inline constexpr int kDefaultCaptured[] = {
     kSkillUpdate, kGeOffer, kContainerUpdate, kRunClientScript, kRunEnergy, kRunWeight, kPingEcho,
     kVarpInt, kVarpByte, kVarcInt, kVarcByte, kVarpLong, kVarbitVarint, kVarbitByte, kVarbitInt, kVarcLong,
-    kZoneBase, kZoneClear, kZoneUpdate, kObjAdd, kObjDel, kObjCount, kLocAdd, kLocDel,
+    kZoneBase, kZoneClear, kZoneUpdate, kObjAdd, kObjDel, kObjCount, kLocAnim, kLocDel,
     kSpotAnim, kSpotAnim2, kSpotAnimActor, kSpotAnimActor2, kProjectile, kSound, kAreaSound, kAreaSoundAbs, kHintArrow,
     kZoneSub3, kZoneSub14, kContainerFull, kContainerReset,
     kTrackerGroup, kTrackerValues, kTrackerRemove, kTrackerClear, kTrackerColumn,

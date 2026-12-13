@@ -79,24 +79,25 @@ inline constexpr unsigned char kPlDisMask[] = {
 };
 
 // Render thread: mov rax,[rcx+8] ; mov r15,rcx ; mov r14,[rip+..]. Present in the OpenGL client only.
-// The scene switch is the short Jcc of `call [rax+..] ; test al,al ; jcc ; cmp byte [reg+disp],r8 ;
-// je/jne far` in that function (SceneSwitch).
+// The scene switch is the short jne of `call [rax+..] ; test al,al ; jne ; cmp byte [reg+disp],r8 ;
+// je far` in that function, landing right behind the je (SceneSwitch).
 inline constexpr unsigned char kRenderBody[] = {
     0x48, 0x8B, 0x41, 0x08, 0x4C, 0x8B, 0xF9, 0x4C, 0x8B, 0x35,
 };
-// The offset of the scene switch's Jcc byte in the `n` bytes of the render function at `p`, -1 when
+// The offset of the scene switch's jne byte in the `n` bytes of the render function at `p`, -1 when
 // the shape is not there exactly once.
 inline int SceneSwitch(const unsigned char* p, std::size_t n) {
     int at = -1, hits = 0;
     for (std::size_t i = 6; i + 14 < n; ++i) {
-        if (p[i] != 0x84 || p[i + 1] != 0xC0 || (p[i + 2] != 0x74 && p[i + 2] != 0x75)) continue;   // test al,al ; jcc short
+        if (p[i] != 0x84 || p[i + 1] != 0xC0 || p[i + 2] != 0x75) continue;                        // test al,al ; jne short
         std::size_t k = i + 4;
         if ((p[k] & 0xF0) == 0x40) ++k;                                                           // cmp byte [reg+disp],r8
         if (p[k] != 0x38) continue;
         const unsigned char m = p[k + 1], mod = m >> 6;
         if (mod == 3) continue;
         k += 2 + ((m & 7) == 4 ? 1 : 0) + (mod == 1 ? 1 : mod == 2 ? 4 : 0);
-        if (k + 6 > n || p[k] != 0x0F || (p[k + 1] != 0x84 && p[k + 1] != 0x85)) continue;          // je/jne far
+        if (k + 6 > n || p[k] != 0x0F || p[k + 1] != 0x84) continue;                               // je far
+        if (i + 4 + p[i + 3] != k + 6) continue;                                                   // the jne skips the cmp and the je, no more
         bool call = false;                                                                         // after a call through the vtable
         if (p[i - 2] == 0xFF && (p[i - 1] & 0xF8) == 0x10) call = true;
         if (p[i - 3] == 0xFF && (p[i - 2] & 0xF8) == 0x50) call = true;

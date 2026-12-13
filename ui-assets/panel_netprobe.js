@@ -225,7 +225,7 @@
   }
   // Zone sub-packet body lengths (sub id -> bytes; -1 = one length byte then the body) and the top-level names of the same bodies.
   const NP_ZONE_SUB = { 0: 6, 1: 11, 2: 14, 3: 5, 4: 10, 5: 21, 6: 8, 7: -1, 8: -1, 9: 8, 10: 4, 11: 11, 12: 2, 13: 7, 14: -1, 15: 20, 16: 28, 17: 29 };
-  const NP_ZONE_NAME = { 0: 'obj_add', 1: 'area_sound', 2: 'spotanim', 4: 'area_sound', 5: 'projectile', 6: 'obj_count', 9: 'obj_add', 10: 'obj_del', 11: 'spotanim', 12: 'loc_del', 13: 'loc_add', 15: 'projectile', 16: 'projectile', 17: 'projectile' };
+  const NP_ZONE_NAME = { 0: 'obj_add', 1: 'area_sound', 2: 'spotanim', 4: 'area_sound', 5: 'projectile', 6: 'obj_count', 9: 'obj_add', 10: 'obj_del', 11: 'spotanim', 12: 'loc_del', 13: 'loc_anim', 15: 'projectile', 16: 'projectile', 17: 'projectile' };
   // Decoders by the host's opcode name (the layouts the launcher's event decoder uses).
   const npDecodersByName = {
     skill_update: function (b) {                                   // [skill: -b0][level: -b1][xp: u32 BE]
@@ -335,11 +335,11 @@
       if (b.length < 8) return '';
       return npItemName((b[1] << 16) | (b[2] << 8) | b[3]) + ' ' + npNum(npU16(b, 4)) + ' -> ' + npNum(npU16(b, 6)) + ' ' + npPos(b[0]);
     },
-    loc_add: function (b) {                                        // [-b0: type bits 2-6, rotation bits 0-1][id: b3 b4 b1 b2][b5][position: -b6]
+    loc_anim: function (b) {                                       // [-b0: type bits 2-6, rotation bits 0-1][animation: b3 b4 b1 b2][delay: -b5][position: -b6]
       if (b.length < 7) return '';
       const k = (256 - b[0]) & 0xFF;
       const id = (((b[3] << 24) | (b[4] << 16) | (b[1] << 8) | b[2]) >>> 0);
-      return 'loc ' + id + ' type ' + ((k >> 2) & 0x1F) + ' rot ' + (k & 3) + ' ' + npPos((256 - b[6]) & 0xFF);
+      return 'animation ' + id + ' type ' + ((k >> 2) & 0x1F) + ' rot ' + (k & 3) + ' delay ' + ((256 - b[5]) & 0xFF) + ' ' + npPos((256 - b[6]) & 0xFF);
     },
     loc_del: function (b) {                                        // [position: 0x80-b0][b1+0x80: type bits 2-6, rotation bits 0-1]
       if (b.length < 2) return '';

@@ -2523,3 +2523,32 @@
   .fl-narrow .fl-table { --fl-cols: minmax(0, 1fr) 36px 56px 50px; }
   .fl-narrow .fl-table.taken { --fl-cols: minmax(0, 1fr) 36px 56px 50px; }
   .fl-narrow .fl-table.casts { --fl-cols: minmax(0, 1fr) 40px 58px 58px; }
+  /* Worlds */
+  .wl-kinds { display: flex; gap: 4px; }
+  .wl-kind { font: 600 10px var(--font-ui); color: var(--text-dim); background: none; border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  .wl-kind.on { color: var(--text); border-color: var(--border-hi); background: rgba(255,255,255,0.05); }
+  .wl-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .wl-table { --wl-cols: 52px 68px minmax(0, 1.3fr) minmax(0, 1fr) 58px; font-size: 12px; }
+  .wl-table.ping { --wl-cols: 52px 68px minmax(0, 1.3fr) minmax(0, 1fr) 58px 58px; }
+  .wl-tr { display: grid; grid-template-columns: var(--wl-cols); gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--border); align-items: center; }
+  .wl-tr > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wl-tr > span:nth-child(n+5) { text-align: right; font-variant-numeric: tabular-nums; }
+  .wl-head { position: sticky; top: 0; background: var(--bg-elev); color: var(--text-mute); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .wl-head > span { cursor: pointer; }
+  .wl-head > span.on { color: var(--brass); }
+  .wl-tr.you { background: rgba(var(--accent-rgb), 0.14); }
+  .wl-tr.off { color: var(--text-mute); }
+  .wl-empty { padding: 18px 8px; color: var(--text-dim); text-align: center; }
+  /* Adventure Guide */
+  .ag-group, .ag-skill { border-bottom: 1px solid var(--border); }
+  .ag-head { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; font-weight: 600; font-size: 12px; }
+  .ag-group > .ag-head { cursor: pointer; }
+  .ag-group.open > .ag-head { color: var(--brass); }
+  .ag-count { color: var(--text-dim); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .ag-count.all { color: var(--ok); }
+  .ag-node { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; padding: 3px 8px 3px 14px; font-size: 12px; color: var(--text-dim); }
+  .ag-node > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ag-node.done { color: var(--text-mute); }
+  .ag-node.done .ag-mark { color: var(--ok); }
+  .ag-note { color: var(--text-mute); font-size: 11px; }
+  .ag-tip { padding: 0 8px 8px; font-size: 12px; color: var(--text-dim); line-height: 1.4; }

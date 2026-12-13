@@ -134,6 +134,8 @@
       nexus:        function () { return call('state.nexus', []); },
       groundItems:  function () { return call('state.groundItems', []); },
       social:       function () { return call('state.social', []); },
+      worlds:       function () { return call('state.worlds', []); },
+      packetKinds:  function () { return call('state.packetKinds', []); },
       walkable:     function (x, y, plane, r) { return call('state.walkable', [x, y, plane, r]); },
       combatLog:    function (since, max) { return call('state.combatLog', [since || 0, max || 500]); },
       skillBonus:   function () { return call('state.skillBonus', []); },

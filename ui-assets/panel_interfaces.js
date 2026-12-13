@@ -32,6 +32,22 @@
   };
   let ifaceGroups = null;          // [{id, n}, ..]  (n = top-level widget count)
   const ifaceWidgets = {};         // gid -> [{t,d,r}, ..]  (cached on first expand)
+  const ifaceDefTips = {};         // gid -> {compId: tooltip lines} for a comp's options, script hooks and watch lists.
+  function ifaceDefTip(c) {
+    const out = [];
+    const ops = (c.ops || []).filter(o => o);
+    if (c.tn) out.push('type: ' + c.tn);
+    if (ops.length) out.push('options: ' + ops.join(' | '));
+    if (c.opBase) out.push('option target: ' + c.opBase);
+    if (c.targetVerb) out.push('target verb: ' + c.targetVerb);
+    for (const h of (c.hooks || []).slice(0, 12)) out.push((h.on || 'hook ' + h.slot) + ': script ' + h.script + (h.args.length ? ' (' + h.args.join(', ') + ')' : ''));
+    if (c.keys) out.push('keys: ' + c.keys.map(k => 'option ' + (k.op + 1) + ' on key ' + k.code).join(', '));
+    if (c.pauseText) out.push('button text: ' + c.pauseText);
+    if (c.params) out.push('params: ' + Object.keys(c.params).slice(0, 12).map(k => k + ' = ' + c.params[k]).join(', '));
+    if (c.stylesheet >= 0) out.push('stylesheet: ' + c.stylesheet);
+    for (const k in (c.watch || {})) out.push('watches ' + k + ': ' + c.watch[k].slice(0, 16).join(', ') + (c.watch[k].length > 16 ? ' ...' : ''));
+    return out.length ? '\n' + out.join('\n').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+  }
   const ifaceDefModels = {};       // gid -> {compId: modelId} for type-6 MODEL comps (js5-3 defs).
   const ifaceOpen = {};            // gid -> bool (expanded)
   let ifaceOff = {};               // gid -> {x,y}  live origin nudge (persisted; pushed to the reader)
@@ -170,11 +186,12 @@
       catch (e) { ifaceWidgets[gid] = []; }
     }
     if (ifaceOpen[gid] && !ifaceDefModels[gid] && bridge() && bridge().cacheIfaceGroup) {
-      const m = {};
-      try { for (const c of (JSON.parse(rtxData.sync('cache.ifaceGroup', gid) || '{}').comps || []))
-              if (c.t === 6 && c.model > 0) m[c.id] = c.model; }
+      const m = {}, tips = {};
+      try { for (const c of (JSON.parse(rtxData.sync('cache.ifaceGroup', gid) || '{}').comps || [])) {
+              if (c.t === 6 && c.model > 0) m[c.id] = c.model;
+              const tip = ifaceDefTip(c); if (tip) tips[c.id] = tip; } }
       catch (e) {}
-      ifaceDefModels[gid] = m;
+      ifaceDefModels[gid] = m; ifaceDefTips[gid] = tips;
     }
     renderIfaceList();
   }
@@ -339,7 +356,8 @@
           const shown = !!w.v;   // drawn right now (own vector entry and every ancestor unhidden)
           const absAttr = (a && shown && r[2] > 0 && r[3] > 0) ? ' data-ax="' + a[0] + '" data-ay="' + a[1] + '" data-aw="' + r[2] + '" data-ah="' + r[3] + '"' : '';
           const sizeAttr = (r[2] > 0 && r[3] > 0) ? ' data-w="' + r[2] + '" data-h="' + r[3] + '"' : '';
-          const tip = full + (w.p !== undefined ? '  parent ' + w.p : '') + (w.col ? '  colour #' + w.col : '') + (shown ? '' : '  hidden') + (a ? '  screen ' + a[0] + ',' + a[1] : '');
+          const tip = full + (w.p !== undefined ? '  parent ' + w.p : '') + (w.col ? '  colour #' + w.col : '') + (shown ? '' : '  hidden') + (a ? '  screen ' + a[0] + ',' + a[1] : '')
+            + (t[2] < 0 ? ((ifaceDefTips[g.id] || {})[t[1]] || '') : '');
           html += '<div class="if-row' + (shown ? '' : ' if-hid') + '"' + absAttr + sizeAttr + ' title="' + tip + (sizeAttr ? '  (click: find this size everywhere' + (absAttr ? '; hover: highlight in-game' : '') + ')' : '') + '" style="padding-left:' + pad + 'px">'
             + '<span class="if-id if-watchable" data-wg="' + t[0] + '" data-wk="' + full + '"'
             + ' title="click: watch this component for 30s">' + idtxt + '</span>'

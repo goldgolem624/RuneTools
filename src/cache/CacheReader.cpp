@@ -2068,7 +2068,176 @@ struct IfaceCompDef {
     int  model  = -1;                 // type 6
     int  scrollw = 0, scrollh = 0;    // type 0: scrollable content size
     int  colour = -1;                 // types 3/4/5
+    // the part every type shares after its own block: read only when it ends exactly at the record's end
+    struct Hook { int slot = 0; int script = -1; std::string args; };   // args: JSON values after the script id
+    bool tail = false;
+    int  left = 0;                    // bytes not read when the shared part did not fit
+    unsigned optMask = 0;             // event mask: which options reach the server, what a target verb may be used on
+    int  stylesheet = -1;
+    struct Key { int op = 0, code = 0, held = 0; };
+    std::vector<Key> keys;            // keyboard bindings of the options
+    std::string opBase, pauseText, targetVerb;   // the name the options act on, the dialog button text, the verb of a use-on-target component
+    std::vector<std::pair<int, int>> intParams;
+    std::vector<std::pair<int, std::string>> strParams;
+    std::vector<std::string> ops;     // right-click options, in slot order ("" = empty slot)
+    std::vector<Hook> hooks;          // script hooks by slot (kIfaceHookNames)
+    std::vector<int> watch[5];        // what the transmit hooks listen for: varps, inventories, stats, varcs, string varcs
 };
+
+// The script hooks in file order, named as the IF_SETON... operations that set the same hook at
+// run time. The null entry: the text input hook, whose setters carry no name.
+const char* IfaceHookName(int slot) {
+    static const char* const kNames[] = {
+        "onLoad", "onMouseOver", "onMouseLeave", "onTargetLeave", "onTargetEnter",
+        "onVarTransmit", "onInvTransmit", "onStatTransmit", "onTimer", "onOp", "onOpT",
+        "onMouseRepeat", "onClick", "onClickRepeat", "onRelease", "onHold",
+        "onDrag", "onDragComplete", "onScrollWheel", "onVarcTransmit", "onVarcstrTransmit",
+        "onButtonClick", nullptr, "onSelectionChanged", "onCrmViewUpdated",
+    };
+    return slot >= 0 && slot < (int)(sizeof(kNames) / sizeof(kNames[0])) ? kNames[slot] : nullptr;
+}
+
+// The widget types of the interface files, as the client's component operations call them.
+const char* IfaceTypeName(int type) {
+    switch (type) {
+    case 0:  return "layer";         case 3:  return "rectangle";     case 4:  return "text";
+    case 5:  return "graphic";       case 6:  return "model";         case 9:  return "line";
+    case 10: return "button";        case 11: return "panel";         case 12: return "check";
+    case 13: return "input";         case 14: return "slider";        case 15: return "grid";
+    case 16: return "list";          case 17: return "combo";         case 18: return "pagedlayer";
+    case 20: return "carousel";      case 21: return "pagedcarousel"; case 22: return "radiogroup";
+    case 23: return "groupbox";      case 24: return "radialprogressoverlay";
+    case 26: return "crmview";       case 27: return "cutscenelayer"; case 28: return "modelgroup";
+    default: return nullptr;
+    }
+}
+
+void JsonText(std::string& out, const std::string& v) {
+    out += '"';
+    for (char ch : v) {
+        if (ch == '"' || ch == '\\') out += '\\';
+        if ((unsigned char)ch >= 0x20) out += ch;
+    }
+    out += '"';
+}
+
+// The shared part of a component, in the order the client reads it: stylesheet, event mask, option
+// keys, options, dragging, target verb, parameters, script hooks and the watch lists.
+void DecodeIfaceTail(InputStream& s, int ver, IfaceCompDef& c) {
+    if (ver >= 6) { c.stylesheet = s.ReadInt() & 0xFFFF; if (c.stylesheet == 0xFFFF) c.stylesheet = -1; }
+    if (ver >= 9) s.ReadUnsignedByte();
+    if (ver >= 6) c.optMask = (unsigned)s.ReadInt();
+    else { const int hi = s.ReadUnsignedShort(); c.optMask = (unsigned)((hi << 8) | s.ReadUnsignedByte()); }
+    for (int b = s.ReadUnsignedByte(); b != 0 && !s.overran(); b = s.ReadUnsignedByte()) {
+        IfaceCompDef::Key k;
+        k.op = (b >> 4) - 1;
+        k.code = ((b << 8) | s.ReadUnsignedByte()) & 0xFFF;
+        if (k.code == 0xFFF) k.code = -1;
+        k.held = s.ReadUnsignedByte();
+        s.ReadUnsignedByte();
+        c.keys.push_back(k);
+    }
+    c.opBase = s.ReadString();
+    const int counts = s.ReadUnsignedByte();
+    for (int i = 0; i < (counts & 15) && !s.overran(); ++i) c.ops.push_back(s.ReadString());
+    for (int i = 0; i < (counts >> 4) && i < 2; ++i) s.skip(3);       // option slot + cursor
+    c.pauseText = s.ReadString();
+    s.skip(3);                                                        // drag dead zone, dead time, render behaviour
+    c.targetVerb = s.ReadString();
+    if (c.optMask & 0x3F800) s.skip(6);                               // the target verb's three cursors
+    if (ver >= 0) {
+        s.ReadUnsignedShort();
+        const int ints = s.ReadUnsignedByte();
+        for (int i = 0; i < ints && !s.overran(); ++i) {
+            const int hi = s.ReadUnsignedShort(), id = (hi << 8) | s.ReadUnsignedByte();
+            c.intParams.emplace_back(id, s.ReadInt());
+        }
+        const int strs = s.ReadUnsignedByte();
+        for (int i = 0; i < strs && !s.overran(); ++i) {
+            const int hi = s.ReadUnsignedShort(), id = (hi << 8) | s.ReadUnsignedByte();
+            c.strParams.emplace_back(id, s.ReadUnsignedByte() == 0 ? s.ReadString() : std::string());
+        }
+    }
+    const int slots = 10 + (ver >= 0 ? 1 : 0) + 10 + (ver >= 6 ? 3 : 0) + (ver >= 8 ? 1 : 0);
+    // a version without a slot keeps the numbering of the newest layout
+    for (int i = 0, slot = 0; i < slots && !s.overran(); ++i, ++slot) {
+        if (slot == 10 && ver < 0) ++slot;
+        const int n = s.ReadUnsignedByte();
+        IfaceCompDef::Hook h; h.slot = slot;
+        for (int k = 0; k < n && !s.overran(); ++k) {
+            const int kind = s.ReadUnsignedByte();
+            if (kind > 1) { s.skip(1 << 30); break; }                 // not a value list: the layout does not fit
+            if (kind == 0) {
+                const int v = s.ReadInt();
+                if (k == 0) h.script = v; else h.args += (h.args.empty() ? "" : ",") + std::to_string(v);
+            } else {
+                const std::string v = s.ReadString();
+                if (k == 0) { s.skip(1 << 30); break; }               // a hook starts with its script id
+                if (!h.args.empty()) h.args += ',';
+                JsonText(h.args, v);
+            }
+        }
+        if (n > 0) c.hooks.push_back(std::move(h));
+    }
+    for (auto& w : c.watch) {
+        const int n = s.ReadUnsignedByte();
+        for (int k = 0; k < n && !s.overran(); ++k) w.push_back(s.ReadInt());
+    }
+    c.tail = !s.overran() && s.remaining() == 0;
+    c.left = s.remaining();
+    if (!c.tail) { c.ops.clear(); c.hooks.clear(); c.opBase.clear(); c.pauseText.clear(); c.targetVerb.clear(); c.keys.clear(); c.intParams.clear(); c.strParams.clear(); c.optMask = 0; c.stylesheet = -1; for (auto& w : c.watch) w.clear(); }
+}
+
+// The options, hooks and watch lists of a decoded component, as JSON members (leading comma each).
+std::string IfaceTailJson(const IfaceCompDef& c) {
+    std::string out;
+    if (!c.tail) return out;
+    bool any = false;
+    for (const std::string& o : c.ops) if (!o.empty()) any = true;
+    if (any) {
+        out += ",\"ops\":[";
+        for (std::size_t i = 0; i < c.ops.size(); ++i) { if (i) out += ','; JsonText(out, c.ops[i]); }
+        out += "]";
+    }
+    if (!c.opBase.empty()) { out += ",\"opBase\":"; JsonText(out, c.opBase); }
+    if (!c.targetVerb.empty()) { out += ",\"targetVerb\":"; JsonText(out, c.targetVerb); }
+    if (!c.pauseText.empty()) { out += ",\"pauseText\":"; JsonText(out, c.pauseText); }
+    if (c.optMask) out += ",\"events\":" + std::to_string(c.optMask);
+    if (c.stylesheet >= 0) out += ",\"stylesheet\":" + std::to_string(c.stylesheet);
+    if (!c.keys.empty()) {
+        out += ",\"keys\":[";
+        for (std::size_t i = 0; i < c.keys.size(); ++i)
+            out += std::string(i ? "," : "") + "{\"op\":" + std::to_string(c.keys[i].op) + ",\"code\":" + std::to_string(c.keys[i].code) + ",\"held\":" + std::to_string(c.keys[i].held) + "}";
+        out += "]";
+    }
+    if (!c.intParams.empty() || !c.strParams.empty()) {
+        out += ",\"params\":{";
+        bool f = true;
+        for (const auto& p : c.intParams) { out += std::string(f ? "\"" : ",\"") + std::to_string(p.first) + "\":" + std::to_string(p.second); f = false; }
+        for (const auto& p : c.strParams) { out += std::string(f ? "\"" : ",\"") + std::to_string(p.first) + "\":"; JsonText(out, p.second); f = false; }
+        out += "}";
+    }
+    if (!c.hooks.empty()) {
+        out += ",\"hooks\":[";
+        for (std::size_t i = 0; i < c.hooks.size(); ++i) {
+            const auto& h = c.hooks[i];
+            out += std::string(i ? "," : "") + "{\"slot\":" + std::to_string(h.slot);
+            if (const char* nm = IfaceHookName(h.slot)) out += std::string(",\"on\":\"") + nm + "\"";
+            out += ",\"script\":" + std::to_string(h.script) + ",\"args\":[" + h.args + "]}";
+        }
+        out += "]";
+    }
+    static const char* kWatch[5] = { "varps", "invs", "stats", "varcs", "varcstrs" };
+    bool w = false;
+    for (int i = 0; i < 5; ++i) {
+        if (c.watch[i].empty()) continue;
+        out += std::string(w ? "," : ",\"watch\":{") + "\"" + kWatch[i] + "\":[";
+        for (std::size_t k = 0; k < c.watch[i].size(); ++k) out += (k ? "," : "") + std::to_string(c.watch[i][k]);
+        out += "]"; w = true;
+    }
+    if (w) out += "}";
+    return out;
+}
 
 // Returns 0 on success, the type value for an unknown type block (header still valid), 256 on overrun.
 int DecodeIfaceComp(std::vector<std::uint8_t> bytes, IfaceCompDef& c) {
@@ -2084,9 +2253,10 @@ int DecodeIfaceComp(std::vector<std::uint8_t> bytes, IfaceCompDef& c) {
     int aw = s.ReadUnsignedByte(); if (aw >= 0x80) aw -= 0x100;      // aspect type bytes
     int ah = s.ReadUnsignedByte(); if (ah >= 0x80) ah -= 0x100;
     s.ReadByte(); s.ReadByte();
+    if (aw == 4 || ah == 4) { s.ReadUnsignedShort(); s.ReadUnsignedShort(); }   // ratio sizing: the ratio, ahead of the parent
     int par = s.ReadUnsignedShort();
     c.parent = (par == 0xFFFF) ? -1 : par;
-    c.hidden = s.ReadUnsignedByte() != 0;
+    c.hidden = (s.ReadUnsignedByte() & 1) != 0;       // bit 1 is another flag, set on shown components
     switch (c.type) {
     case 0:                                           // container
         c.scrollw = s.ReadUnsignedShort();
@@ -2112,8 +2282,6 @@ int DecodeIfaceComp(std::vector<std::uint8_t> bytes, IfaceCompDef& c) {
     case 5:                                           // sprite
         c.sprite = s.ReadInt();
         s.ReadUnsignedShort(); s.ReadUnsignedByte();                 // rotation, tiling
-        if (aw == 4) s.ReadInt();
-        if (ah == 4) s.ReadInt();
         s.ReadUnsignedByte(); s.ReadUnsignedByte();                  // transparency, border
         s.ReadInt(); s.ReadUnsignedByte(); s.ReadUnsignedByte();     // unknown, vflip, hflip
         c.colour = s.ReadInt();                                      // colour
@@ -2137,12 +2305,24 @@ int DecodeIfaceComp(std::vector<std::uint8_t> bytes, IfaceCompDef& c) {
     case 9:                                           // line
         s.ReadUnsignedByte(); s.ReadInt(); s.ReadUnsignedByte();
         break;
-    case 10: case 11: case 12: case 13: case 15: case 16:
-        break;                                        // opaque payload stays in the tail
+    // The newer widget types: the size of each block, measured against every component of the
+    // type (the shared part then ends exactly at the record's end). A block with a text carries
+    // it after a font and a flag byte.
+    case 10: s.skip(41); c.text = s.ReadString(); s.skip(10); break;   // button
+    case 11: s.skip(6); break;                                         // panel
+    case 12: s.skip(36); c.text = s.ReadString(); s.skip(10); break;   // check: its label
+    case 13: s.skip(42); c.text = s.ReadString(); s.skip(86); break;   // input: its empty text
+    case 15: s.skip(10); break;                                        // grid
+    case 16: s.skip(s.peek(s.offset() + 2) == 0 ? 238 : 188); break;   // list
+    case 23: s.skip(22); c.text = s.ReadString(); s.skip(58); break;   // group box: its title
+    case 14: case 17: case 18: case 19: case 20: case 21: case 22: case 24: case 26: case 27: case 28: case 29:
+        return s.remaining() > 0 ? 0 : 256;           // types the client defines and no interface uses: block size not measured
     default:
         return s.remaining() > 0 ? c.type : 256;      // unknown type -> flag it
     }
-    return s.remaining() > 0 ? 0 : 256;
+    if (s.overran() || s.remaining() <= 0) return 256;
+    DecodeIfaceTail(s, ver, c);
+    return 0;
 }
 
 std::unordered_map<int, std::string> g_iface_defs_json;   // group id -> JSON (memoized)
@@ -2167,6 +2347,7 @@ std::string IfaceGroupDefsJson(int group_id) {
             if (DecodeIfaceComp(std::move(bytes), c) == 256) continue;   // undecodable header
             out += first ? "{" : ",{"; first = false;
             out += "\"id\":" + std::to_string(fid) + ",\"t\":" + std::to_string(c.type) +
+                   (IfaceTypeName(c.type) ? std::string(",\"tn\":\"") + IfaceTypeName(c.type) + "\"" : std::string()) +
                    ",\"par\":" + std::to_string(c.parent) +
                    ",\"x\":" + std::to_string(c.x) + ",\"y\":" + std::to_string(c.y) +
                    ",\"w\":" + std::to_string(c.w) + ",\"h\":" + std::to_string(c.h);
@@ -2184,6 +2365,7 @@ std::string IfaceGroupDefsJson(int group_id) {
             if (c.model  >= 0) out += ",\"model\":"  + std::to_string(c.model);
             if (c.scrollw || c.scrollh) out += ",\"sw\":" + std::to_string(c.scrollw) + ",\"sh\":" + std::to_string(c.scrollh);
             if (c.colour != -1) out += ",\"col\":" + std::to_string(c.colour);
+            out += IfaceTailJson(c);
             out += "}";
         }
     }
@@ -5440,12 +5622,9 @@ bool RunParseSweep(const Store& store, bool full, Cancel&& cancelled, SweepOut& 
         auto* ifIdx = store.Get(kIndexInterfaces);
         sweep("interfaces", kFeatIfaces, kIndexInterfaces, {}, [&](int a, int f, Bytes b) {
             RecStat r; IfaceCompDef c; r.stop = DecodeIfaceComp(std::move(b), c);
-            if (r.stop == 256) return r;
-            static const int kTypes[] = { 0, 3, 4, 5, 6, 9, 10, 11, 12, 13, 15, 16 };
-            bool known = false;
-            for (int t : kTypes) known = known || t == c.type;
-            if (!known) r.bad = "component type is one the client defines";
-            else if (c.ver < -1 || c.ver > 15) r.bad = "version -1..15";   // -1, 3..6, 9 and 11 in use today; sizes carry the 0x4000 fill flag, so no geometry rule
+            if (r.stop) return r;                     // a type the client does not define, or cut short
+            if (!c.tail) { r.stop = kStopTrailing; r.tail = c.left; return r; }   // options and hooks did not end at the record's end
+            if (c.ver < -1 || c.ver > 15) r.bad = "version -1..15";   // -1, 3..6, 9 and 11 in use today; sizes carry the 0x4000 fill flag, so no geometry rule
             else if (c.type == 5 && c.sprite > refs.maxSprite && c.sprite < 0x01000000) r.bad = "sprite below the sprite ceiling";   // top byte set = a typed reference, not a sprite archive
             else if (c.parent >= 0 && c.parent != f) {
                 const auto& e = ifIdx->ref().entries();

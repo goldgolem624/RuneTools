@@ -1319,6 +1319,14 @@ JSValueRef PlayerInfo(JSContextRef ctx, JSObjectRef, JSObjectRef,
                   [pid]{ return rtx::reader::PlayerInfoJson(pid); });
 }
 
+JSValueRef WorldsFn(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                    size_t argc, const JSValueRef argv[], JSValueRef*) {
+    if (argc < 1) return utf8_to_js(ctx, "{\"in\":false}");
+    auto pid = static_cast<std::uint32_t>(JSValueToNumber(ctx, argv[0], nullptr));
+    return served(ctx, "worlds:" + std::to_string(pid), "{\"in\":false}",
+                  [pid]{ return rtx::reader::WorldsJson(pid); });
+}
+
 JSValueRef SocialFn(JSContextRef ctx, JSObjectRef, JSObjectRef,
                     size_t argc, const JSValueRef argv[], JSValueRef*) {
     if (argc < 1) return utf8_to_js(ctx, "{\"in\":false}");
@@ -1441,6 +1449,11 @@ JSValueRef Varbits(JSContextRef ctx, JSObjectRef, JSObjectRef,
 JSValueRef ServerOps(JSContextRef ctx, JSObjectRef, JSObjectRef,
                      size_t, const JSValueRef[], JSValueRef*) {
     return utf8_to_js(ctx, rtx::reader::ServerOpsJson());
+}
+
+JSValueRef PacketKinds(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                       size_t, const JSValueRef[], JSValueRef*) {
+    return utf8_to_js(ctx, rtx::reader::PacketKindsJson());
 }
 
 JSValueRef VarbitMap(JSContextRef ctx, JSObjectRef, JSObjectRef,
@@ -6861,6 +6874,7 @@ void AttachBridge(ultralight::View* view) {
     install_fn(ctx, ns, "varbitDomains",     VarbitDomains);
     install_fn(ctx, ns, "varDefs",           VarDefs);
     install_fn(ctx, ns, "serverOps",         ServerOps);
+    install_fn(ctx, ns, "packetKinds",       PacketKinds);
     install_fn(ctx, ns, "membership",        Membership);
     install_fn(ctx, ns, "quests",            Quests);
     install_fn(ctx, ns, "varpsDumpAll",      VarpsDumpAll);
@@ -6976,6 +6990,7 @@ void AttachBridge(ultralight::View* view) {
     install_fn(ctx, ns, "latestVersionCached", LatestVersionCached);
     install_fn(ctx, ns, "newsCached",        NewsCached);
     install_fn(ctx, ns, "social",            SocialFn);
+    install_fn(ctx, ns, "worlds",            WorldsFn);
     install_fn(ctx, ns, "walkGrid",          WalkGridFn);
     install_fn(ctx, ns, "combatLog",         CombatLogFn);
     install_fn(ctx, ns, "combatRecordEnabled", CombatRecordEnabled);

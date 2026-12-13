@@ -6,19 +6,6 @@
 
 namespace rtx::scn {
 
-// Gate for the scene-blank byte patch alone (an OpenGL render thread Jcc): only the OpenGL
-// exes whose switch was read on disk are listed (a short Jcc at the spot the scene-blank
-// signature names), so on the Vulkan client scene-blank reads REFUSED by design and the
-// Vulkan hide-scene path (VkPresent) serves instead. Every other hook is found by signature or
-// anchor and needs no stamp here.
-inline constexpr std::uint32_t kKnownBuildStamps[] = { 0x6a998810 /* 950-1 OpenGL */, 0x6acf7c69 /* 951-1 OpenGL: jne at 0x3FBF9A */, 0x6ada4188 /* 951-3 OpenGL: jne at 0x3FB13A */ };
-inline bool KnownBuild(std::uint64_t base) {
-    auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
-    auto nt  = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
-    for (auto st : kKnownBuildStamps) if (nt->FileHeader.TimeDateStamp == st) return true;
-    return false;
-}
-
 inline constexpr std::uint64_t kContainer  = 0x199E8;  // root -> game world list (the main world and instances)
 inline constexpr std::uint64_t kActiveIdx  = 0x70;     // list -> current world index
 inline constexpr std::uint64_t kEntryArr   = 0x58;     // list -> worlds vector of counted handles (stride 0x10)

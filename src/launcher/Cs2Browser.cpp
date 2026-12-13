@@ -1,6 +1,7 @@
 #include "Cs2Browser.h"
 
 #include "../cache/Names.h"
+#include "../reader/Calibrate.h"
 #include "../reader/Cs2Fresh.h"
 
 #include <windows.h>
@@ -222,6 +223,19 @@ std::wstring official_names_dump() {
     return dir.wstring();
 }
 
+// The names the installed client's own code gives its operations, written beside the export for
+// the sidecar: an operation the scripts alone cannot name is named by its handler. Empty when the
+// exe gives none; the export then numbers those operations as before.
+std::wstring exe_op_names_file() {
+    const std::string json = rtx::calib::ExeOpNamesJson(L"C:\\ProgramData\\Jagex\\launcher\\rs2client.exe");
+    const fs::path file = fs::path(OutDir()) / L"exe_opnames.json";
+    std::error_code ec;
+    if (json.size() <= 2) { fs::remove(file, ec); return {}; }
+    std::ofstream f(file, std::ios::binary | std::ios::trunc);
+    f << json;
+    return f.flush() ? file.wstring() : std::wstring();
+}
+
 int script_id_from_name(const fs::path& p) {
     // clientscript-<id>.ts
     std::wstring st = p.stem().wstring();
@@ -321,6 +335,8 @@ std::string StartExtract(bool background) {
                        L"\" \"" + OutDir() + L"\"";
     const std::wstring official = official_names_dump();
     if (!official.empty()) cmd += L" --official \"" + official + L"\"";
+    const std::wstring opNames = exe_op_names_file();
+    if (!opNames.empty()) cmd += L" --opnames \"" + opNames + L"\"";
     STARTUPINFOW si{};
     si.cb = sizeof(si);
     if (logf != INVALID_HANDLE_VALUE) {

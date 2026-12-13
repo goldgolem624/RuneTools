@@ -483,6 +483,30 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             { std::ofstream f("health-summary.txt", std::ios::binary | std::ios::trunc); f << rtx::health::SummaryText(out); }
             return headless_exit(0);
         }
+        // --dbrows <table> <out.json>: one database table as cache.dbRows serves it
+        // --iface-defs <group> <out.json>: one interface group's component definitions
+        if (argv && argc >= 4 && (std::wstring(argv[1]) == L"--dbrows" || std::wstring(argv[1]) == L"--iface-defs")) {
+            rtx::log::Init();
+            const int id = _wtoi(argv[2]);
+            std::string out;
+            for (int i = 0; i < 100; ++i) {      // the cache opens in the background
+                out = std::wstring(argv[1]) == L"--dbrows" ? rtx::cache::DbRowsJson(id) : rtx::cache::IfaceGroupDefsJson(id);
+                if (out.size() > 4) break;
+                Sleep(100);
+            }
+            { std::ofstream f(argv[3], std::ios::binary | std::ios::trunc); f << out; }
+            return headless_exit(0);
+        }
+        // --worlds <pid>: the world list as the reader holds it, into worlds.json
+        if (argv && argc >= 3 && std::wstring(argv[1]) == L"--worlds") {
+            const std::uint32_t pid = (std::uint32_t)_wtoi(argv[2]);
+            rtx::log::Init();
+            rtx::reader::SampleAll();
+            Sleep(1000);
+            rtx::reader::SampleAll();
+            { std::ofstream f("worlds.json", std::ios::binary | std::ios::trunc); f << rtx::reader::WorldsJson(pid); }
+            return headless_exit(0);
+        }
         if (argv && argc >= 3 && std::wstring(argv[1]) == L"--health-diff" && std::wstring(argv[2]) == L"-") {
             std::string name;
             if (argc >= 4) { for (const wchar_t* p = argv[3]; *p; ++p) name.push_back(*p < 0x80 ? static_cast<char>(*p) : '?'); }
@@ -519,7 +543,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             { std::ofstream f("calib-check.txt", std::ios::binary | std::ios::trunc); f << out; }
             return headless_exit(0);
         }
-        // --op-prints <out.h> [--base <table.h>] [--name <label>=<op> ...] <exe> <opcodes.json> [<exe> <opcodes.json> ...]:
+        // --op-prints <out.h> [--base <table.h>] [--names <file>] [--name <label>=<op> ...] <exe> <opcodes.json> [<exe> <opcodes.json> ...]:
         // the table operations are named from, made from those exes and their script exports, built on
         // the shipped table when --base names it (a game update: the one new exe and its export);
         // --name gives a shipped placeholder label the operation number its handler has in these exes
@@ -528,8 +552,26 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             std::vector<std::pair<std::wstring, std::wstring>> builds;
             std::vector<std::pair<std::string, std::uint32_t>> labels;
             std::wstring base;
+            std::vector<std::string> drop;
             int i = 3;
             if (i + 1 < argc && std::wstring(argv[i]) == L"--base") { base = argv[i + 1]; i += 2; }
+            // --names <file>: one "<op><tab><NAME>" a line, names given by hand for these exes'
+            // operation numbers; a "-<NAME>" line leaves that name's shipped rows out
+            if (i + 1 < argc && std::wstring(argv[i]) == L"--names") {
+                std::ifstream nf(argv[i + 1]);
+                std::string ln;
+                while (std::getline(nf, ln)) {
+                    while (!ln.empty() && (ln.back() == '\r' || ln.back() == ' ' || ln.back() == '\t')) ln.pop_back();
+                    if (ln.empty() || ln[0] == '#') continue;
+                    if (ln[0] == '-') { drop.push_back(ln.substr(1)); continue; }
+                    const std::size_t tab = ln.find('\t');
+                    if (tab == std::string::npos) continue;
+                    std::size_t end = ln.find('\t', tab + 1);
+                    if (end == std::string::npos) end = ln.size();
+                    labels.emplace_back(ln.substr(tab + 1, end - tab - 1), (std::uint32_t)std::strtoul(ln.c_str(), nullptr, 10));
+                }
+                i += 2;
+            }
             while (i + 1 < argc && std::wstring(argv[i]) == L"--name") {
                 const std::wstring a = argv[i + 1];
                 const std::size_t eq = a.find(L'=');
@@ -539,11 +581,18 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             }
             for (; i + 1 < argc; i += 2) builds.emplace_back(argv[i], argv[i + 1]);
             std::string log;
-            const std::string table = rtx::calib::OpPrintsTable(builds, base, labels, log);
+            const std::string table = rtx::calib::OpPrintsTable(builds, base, labels, log, drop);
             if (!table.empty()) { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << table; }
             else log += "nothing written\n";
             { std::ofstream f("op-prints.txt", std::ios::binary | std::ios::trunc); f << log; }
             return headless_exit(table.empty() ? 1 : 0);
+        }
+        // --op-names <out.json> <exe>: every operation that exe's own code names (the file the script
+        // exporter is given), no script export read.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--op-names") {
+            const std::string json = rtx::calib::ExeOpNamesJson(argv[3]);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << json; }
+            return headless_exit(json.size() > 2 ? 0 : 1);
         }
         // --pkt-ref <out.h> <exe>: the reference packet table (companion/PacketRefTable.h) from that
         // exe, the build ServerOps.h numbers packets by; log to pkt-ref.txt.
@@ -557,6 +606,12 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             if (ok) { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << rtx::pktid::RefTableText(t, std::string("the client exe with stamp ") + stamp, &zt); }
             { std::ofstream f("pkt-ref.txt", std::ios::binary | std::ios::trunc); f << (ok ? std::to_string(t.size()) + " packets, " + std::to_string(zt.size()) + " zone sub-packets\n" : "nothing written: " + why + "\n"); }
             return headless_exit(ok ? 0 : 1);
+        }
+        // --pkt-shapes <out.txt> <exe>: the packets read by where their values go (PacketShapes.h), in that exe
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--pkt-shapes") {
+            const std::string t = rtx::reader::PacketShapesText(argv[3]);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(t.empty() ? 1 : 0);
         }
         // --pkt-reads <out.h> <exe>: the reference packets' read programs (companion/PacketReadsRef.h)
         // from the exe PacketRefTable.h was made from; log to pkt-reads.txt.

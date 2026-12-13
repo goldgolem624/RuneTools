@@ -10,7 +10,8 @@ import * as fs from "fs/promises";
 import { crc32, crc32addInt } from "../libs/crc32util";
 import { params } from "../../generated/params";
 import { ClientScriptOp, ImmediateType, StackConstants, StackDiff, StackInOut, StackList, StackType, namedClientScriptOps, variableSources, typeToPrimitive, getOpName, knownClientScriptOpNames, subtypes, dynamicOps, pushConstantIntOp, int32MathOps } from "./definitions";
-import { groundTruthSignatures } from "./generated_opsignatures";
+import { rs3opnames } from "./opnames";
+import { handlerOpSignatures } from "./generated_opsignatures";
 import { dbtables } from "../../generated/dbtables";
 import { reverseHashes } from "../libs/rshashnames";
 import { CodeBlockNode, RawOpcodeNode, generateAst, parseClientScriptIm } from "./ast";
@@ -22,7 +23,7 @@ import { loadParams } from "./util";
 const detectableImmediates = ["byte", "int", "tribyte", "switch"] satisfies ImmediateType[];
 const lastNonObfuscatedBuild = 668;
 //bump whenever opcode recovery changes, so saved callibrations from an older build are not reused
-const callibratorRevision = 2;
+const callibratorRevision = 3;
 const firstModernOpsBuild = 751;
 
 type OpreadInstance = {
@@ -288,17 +289,6 @@ type HandCallibratedOp = {
     witnesses: number[]
 };
 const postReferenceOps: HandCallibratedOp[] = [
-    //native text input api
-    { id: 10995, name: "TEXTINPUT_SETPLACEHOLDER", in: [subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.component], out: [], witnesses: [20891, 20858, 15015] },
-    { id: 10996, name: "TEXTINPUT_BLUR", in: [], out: [], witnesses: [20869, 20892, 16266] },
-    { id: 10997, name: "TEXTINPUT_ISFOCUSED", in: [], out: [subtypes.boolean], witnesses: [20893, 20869, 20870] },
-    { id: 10999, name: "TEXTINPUT_FOCUS", in: [subtypes.component], out: [], witnesses: [15018, 15031] },
-    //same op as reference id 10622 MIN_LONG, it no longer matches because the op table shifted
-    { id: 11002, name: "MIN_LONG", in: [subtypes.unknown_long, subtypes.unknown_long], out: [subtypes.unknown_long], witnesses: [16795, 20458] },
-    //first arg is an int (script10495 return, enum 9183 lookup), not a text string
-    { id: 11051, name: "CC_SETTOOLTIP_DISABLED", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.component], out: [], witnesses: [20887] },
-    //64bit successor of STOCKMARKET_GETOFFERPRICE (10599) which returned int
-    { id: 11062, name: "STOCKMARKET_GETOFFERPRICE_LONG", in: [subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_long], witnesses: [20890, 621, 651] },
 
     //multi criteria db query family (classic ops 732-738, stable rsmv ids, named in
     //opnames.ts). Resultset handles flow through the int stack: FIND* ops produce a
@@ -315,10 +305,6 @@ const postReferenceOps: HandCallibratedOp[] = [
     { id: 10385, name: "DBQUERY_FIND_STRING", in: [subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [18188, 18218, 20644] },
     //two packed columns of the same table plus an operator-like int, exact compare unknown
     { id: 10405, name: "DBQUERY_FILTER_FIELD_OP", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [13406, 18185, 18215] },
-    //second scrambled opcodes of the same family added by a later update, usage
-    //profiles are identical to DBQUERY_AND / DBQUERY_FIND_VALUE (build-local unk ids)
-    { id: 11032, name: "DBQUERY_AND2", in: [subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [20644, 20645, 13725] },
-    { id: 11069, name: "DBQUERY_FIND_VALUE2", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [20169, 3281] },
 
     //ops whose organic solution is unstable between callibration runs (one export
     //solved them, another degraded them), pinned at their render-corpus arity
@@ -329,11 +315,6 @@ const postReferenceOps: HandCallibratedOp[] = [
     { id: 10194, name: "IF_SETOPKEY", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int, subtypes.component], out: [], witnesses: [20759, 19547, 20788] },
     { id: 10552, name: "IF_SETOPKEYRATE", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int, subtypes.component], out: [], witnesses: [12920, 11970, 8771] },
 
-    //build-local unks identified from usage, semantics not fully proven
-    //boolean gate for clan channel transmit handlers, arg selects own(0)/guest(1) channel
-    { id: 10998, name: "CLANCHANNEL_UNK10998", in: [subtypes.unknown_int], out: [subtypes.boolean], witnesses: [3164, 3159, 17117] },
-    //per component boolean query, OR'd with IF_GETHIDE==0 so not plain hide state
-    { id: 11119, name: "IF_UNK11119", in: [subtypes.component], out: [subtypes.boolean], witnesses: [3159, 3799] },
 
     //stack() leak audit round, all shapes read off the render corpus.
     //pushes its int immediate, the count solver derived garbage for it (see also the
@@ -347,12 +328,6 @@ const postReferenceOps: HandCallibratedOp[] = [
     { id: 5001, name: "CHAT_SETFILTER", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [], witnesses: [1089, 112, 11556] },
     //world entry tuples, shapes from the destructuring assignments that consume them
     { id: 10485, name: "WORLDLIST_SPECIFIC", in: [subtypes.unknown_int], out: [subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string], witnesses: [16861, 20334, 7421] },
-    //same iterator pair the named ops 10827/10828 covered before the update shifted
-    //the op table, tuple = WORLDLIST_SPECIFIC plus the leading world id
-    { id: 11123, name: "WORLDLIST_NEXT", in: [], out: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string], witnesses: [20332, 7420, 3067] },
-    { id: 11124, name: "WORLDLIST_START", in: [], out: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string], witnesses: [20332, 7420, 3067] },
-    //chat user details by uid (fed by CHAT_GETNEXTUID), exact field meanings unproven
-    { id: 11081, name: "CHAT_UNK11081", in: [subtypes.unknown_int], out: [subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_string, subtypes.unknown_string, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int], witnesses: [14941, 15598, 224] },
     //takes a single spacing value, the second int this corpus guess claimed belongs to
     //CC_GRID_SETLAYOUTPARAMS which precedes it (binary dump, definitive for the grid op;
     //the dump's own row for this op is 1 int too but was left unadjudicated there)
@@ -373,12 +348,112 @@ const postReferenceOps: HandCallibratedOp[] = [
     { id: 10654, name: "SHOP_GETPRODUCTCOUNT", in: [subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [15727, 15729, 16140] },
     { id: 10601, name: "NOTIFICATIONS_ISLOCALSCHEDULED", in: [subtypes.unknown_int], out: [subtypes.boolean], witnesses: [3531, 17077, 11774] },
     { id: 10889, name: "CHATCAT_GETPHRASECOUNT", in: [subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [1062, 2433] },
-    //(index, label) per option, unk11188 is the update's second opcode for it
+    //(index, label) per option
     { id: 10849, name: "CC_RADIOGROUP_ADDOPTION", in: [subtypes.unknown_int, subtypes.unknown_string], out: [], witnesses: [15966] },
-    { id: 11188, name: "CC_RADIOGROUP_ADDOPTION2", in: [subtypes.unknown_int, subtypes.unknown_string], out: [], witnesses: [15966] },
-    //chatcat to display string (feeds CC_SETOPBASE/SETTEXT), exact meaning unproven
-    { id: 11187, name: "CHATCAT_UNK11187", in: [subtypes.unknown_int], out: [subtypes.unknown_string], witnesses: [1062] },
 ];
+
+// An op the game added after the reference caches has no stable id: the calibrator numbers it in
+// order of first use, and the number moves with every update. Such an op is named by the client's
+// own code instead (setExeOpNames: the launcher reads the names out of the exe), and its
+// signature is declared here under that name.
+type NamedOpSignature = { name: string, in: number[], out: number[] };
+const namedOpSignatures: NamedOpSignature[] = [
+    //native text input: placeholder text, colour and transparency
+    { name: "IF_INPUT_SETEMPTYTEXT", in: [subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.component], out: [] },
+    { name: "CC_INPUT_SETEMPTYTEXT", in: [subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int], out: [] },
+    { name: "IF_FOCUS", in: [subtypes.component], out: [] },
+    { name: "CC_FOCUS", in: [], out: [] },
+    { name: "MIN_LONG", in: [subtypes.unknown_long, subtypes.unknown_long], out: [subtypes.unknown_long] },
+    { name: "SETBIT_LONG", in: [subtypes.unknown_long, subtypes.unknown_int], out: [subtypes.unknown_long] },
+    { name: "CLEARBIT_LONG", in: [subtypes.unknown_long, subtypes.unknown_int], out: [subtypes.unknown_long] },
+    { name: "SETBIT_RANGE", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int] },
+    { name: "CLEARBIT_RANGE", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int] },
+    { name: "TOSTRING_LONG", in: [subtypes.unknown_long, subtypes.unknown_int], out: [subtypes.unknown_string] },
+    { name: "POP_LONG_DISCARD", in: [subtypes.unknown_long], out: [] },
+    //db query handles ride the int stack
+    { name: "DBQUERY_OR", in: [subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int] },
+    { name: "DBQUERY_EXECUTE", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [] },
+    //world entry tuples, the leading int is the world id
+    { name: "WORLDLIST_NEXT", in: [], out: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string] },
+    { name: "WORLDLIST_START", in: [], out: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_string] },
+    //chat message details by uid
+    { name: "CHAT_GETHISTORYEX_BYUID", in: [subtypes.unknown_int], out: [subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_string, subtypes.unknown_string, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int, subtypes.unknown_int] },
+    //clan channel and settings
+    { name: "ACTIVECLANCHANNEL_FIND_AFFINED", in: [subtypes.unknown_int], out: [subtypes.boolean] },
+    { name: "ACTIVECLANSETTINGS_FIND_AFFINED", in: [subtypes.unknown_int], out: [subtypes.boolean] },
+    { name: "ACTIVECLANSETTINGS_GETAFFINEDEXTRAINFO", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_int] },
+    { name: "ACTIVECLANSETTINGS_GETAFFINEDSLOT", in: [subtypes.unknown_string], out: [subtypes.unknown_int] },
+    { name: "ACTIVECLANSETTINGS_GETAFFINEDRANK", in: [subtypes.unknown_int], out: [subtypes.unknown_int] },
+    { name: "ACTIVECLANSETTINGS_GETAFFINEDDISPLAYNAME", in: [subtypes.unknown_int], out: [subtypes.unknown_string] },
+    { name: "ACTIVECLANSETTINGS_GETBANNEDDISPLAYNAME", in: [subtypes.unknown_int], out: [subtypes.unknown_string] },
+    { name: "ACTIVECLANCHANNEL_KICKUSER", in: [subtypes.unknown_int], out: [] },
+    //the list entry's index, label and value, every caller discards what it returns
+    { name: "CC_LIST_ADDENTRY", in: [subtypes.unknown_int, subtypes.unknown_string, subtypes.unknown_int], out: [subtypes.unknown_int] },
+    { name: "IF_EXISTS", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.boolean] },
+    { name: "SOUND_SYNTH_RATE", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [] },
+    { name: "QUEST_GETMEMBERS", in: [subtypes.unknown_int], out: [subtypes.boolean] },
+    { name: "FRIEND_GETWORLDNAME", in: [subtypes.unknown_int], out: [subtypes.unknown_string] },
+    { name: "FORMAT_DATETIME_FROM_MINUTES", in: [subtypes.unknown_int], out: [subtypes.unknown_string] },
+];
+
+// Names the client's own code gives its ops, by client op number (the launcher's exe_opnames.json).
+// `own`: the op's handler spells the name itself.
+export type ExeOpName = { op: number, name: string, own?: boolean };
+let exeOpNames: ExeOpName[] = [];
+export function setExeOpNames(rows: ExeOpName[]) { exeOpNames = rows; }
+// The label the launcher knows a nameless op's code by: the same code carries it in every build.
+let exeOpLabels = new Map<number, string>();
+export function setExeOpLabels(rows: { op: number, label: string }[]) { exeOpLabels = new Map(rows.map(q => [q.op, q.label])); }
+export function exeOpNameOf(op: number) { return exeOpNames.find(q => q.op == op)?.name; }
+
+// ids the reference caches fixed carry their names in opnames.ts, every id past them is numbered
+// by this build's calibration alone
+const firstBuildLocalOpId = Math.max(...Object.keys(rs3opnames).map(Number)) + 1;
+
+function applyExeOpNames(calli: ClientscriptObfuscation) {
+    //the names are the installed client's, a reference cache from the archive has other op numbers
+    if (exeOpNames.length == 0 || calli.source instanceof Openrs2CacheSource) { return; }
+    let core = new Set<number>(Object.values(namedClientScriptOps));
+    //an op the decoder knows by id is bound from the scripts (rebindVarOps), which passes over
+    //named ops: its name on a numbered op would keep it from ever being bound
+    let corenames = new Set([...core].map(id => rs3opnames[id]).filter(q => q));
+    let named = 0, same = 0, differ = 0;
+    for (let row of exeOpNames) {
+        let op = calli.mappings.get(row.op);
+        if (!op || core.has(op.id) || corenames.has(row.name)) { continue; }
+        let cur: string | undefined = knownClientScriptOpNames[op.id];
+        if (cur == row.name) { same++; continue; }
+        //a number in place of a name gives way to any name
+        if (cur && /^(UNKNOWN_COMMAND_|unk)\d+$/.test(cur)) { cur = undefined; }
+        //a name with lowercase letters is one the decoder and its readers know the op by
+        if (cur && cur != cur.toUpperCase()) { continue; }
+        if (!cur || op.id >= firstBuildLocalOpId || row.own) {
+            //a handler that spells its own name outranks the name its scripts' usage suggested
+            if (cur && op.id < firstBuildLocalOpId) { console.log(`exe op names: op ${row.op} (id ${op.id}) names itself ${row.name}, was ${cur}`); }
+            knownClientScriptOpNames[op.id] = row.name;
+            named++;
+        } else {
+            //a reference name against a name carried by code likeness: the reference name stands
+            differ++;
+        }
+    }
+    let sigs = new Map(namedOpSignatures.map(q => [q.name, q]));
+    let pinned = 0;
+    for (let op of calli.decodedMappings.values()) {
+        if (op.id < firstBuildLocalOpId) { continue; }
+        let decl = sigs.get(knownClientScriptOpNames[op.id]);
+        if (!decl) { continue; }
+        let sig = StackInOut.fromExact(decl.in, decl.out);
+        if (!handlerAgrees(decl.name, sig)) { continue; }
+        let shapeEqual = op.stackinfo.initializedthrough
+            && op.stackinfo.in.getStackdiff().equals(sig.in.getStackdiff())
+            && op.stackinfo.out.getStackdiff().equals(sig.out.getStackdiff());
+        if (!shapeEqual) { op.stackinfo = sig; }
+        op.pinned = true;
+        pinned++;
+    }
+    console.log(`exe op names: ${named} ops named, ${same} already so, ${differ} kept their reference name, ${pinned} signatures pinned by name`);
+}
 
 function applyPostReferenceOps(calli: ClientscriptObfuscation, checkWitnesses: boolean) {
     for (let decl of postReferenceOps) {
@@ -392,63 +467,50 @@ function applyPostReferenceOps(calli: ClientscriptObfuscation, checkWitnesses: b
             }
         }
         let sig = StackInOut.fromExact(decl.in, decl.out);
+        knownClientScriptOpNames[decl.id] = decl.name;
+        if (!handlerAgrees(decl.name, sig)) { continue; }
         //keep an equal already-loaded signature since it may carry solved exact types
         let shapeEqual = op.stackinfo.initializedthrough
             && op.stackinfo.in.getStackdiff().equals(sig.in.getStackdiff())
             && op.stackinfo.out.getStackdiff().equals(sig.out.getStackdiff());
         if (!shapeEqual) { op.stackinfo = sig; }
         op.pinned = true;
-        knownClientScriptOpNames[decl.id] = decl.name;
     }
 }
 
-// Pinned signatures (generated_opsignatures.ts). These fix how many values an op pops
-// and pushes, but carry no ordering for mixed type signatures and no subtypes, so they
-// are applied BEFORE the hand callibrated table above, which may refine them.
-//
-// Each entry records which rsmv opcode id its client opcode mapped to when the table was
-// built. Client opcode numbers shift whenever the game inserts ops, so the whole table is
-// gated on those pairs still matching the current callibration: a shifted op table makes
-// the agreement collapse and the table is ignored rather than misapplied.
-const groundTruthMinAgreement = 0.95;
+// Signatures read from the code that runs each op (generated_opsignatures.ts), by op name. They
+// fix how many values an op pops and pushes, but carry no ordering for mixed type signatures and
+// no subtypes, so the hand callibrated tables, applied after them, may refine them. Where the
+// counts differ the handler's stand.
+function handlerSignature(name: string | undefined) {
+    let q = name && Object.hasOwn(handlerOpSignatures, name) ? handlerOpSignatures[name] : null;
+    return q && { in: new StackDiff(q[0], q[2], q[1]), out: new StackDiff(q[3], q[5], q[4]) };
+}
+function handlerAgrees(name: string, sig: StackInOut) {
+    let handler = handlerSignature(name);
+    if (!handler || (sig.in.getStackdiff().equals(handler.in) && sig.out.getStackdiff().equals(handler.out))) { return true; }
+    console.log(`op ${name}: the declared signature does not match its handler, the handler's is used`);
+    return false;
+}
 
-function applyGroundTruthSignatures(calli: ClientscriptObfuscation) {
-    let agreed = 0;
-    let checked = 0;
-    for (let row of groundTruthSignatures) {
-        if (!row.rsmvid) { continue; }
-        checked++;
-        let op = calli.mappings.get(row.opcode);
-        if (op && op.id == row.rsmvid) { agreed++; }
-    }
-    if (checked == 0 || agreed / checked < groundTruthMinAgreement) {
-        console.log(`ground truth op signatures skipped, op table no longer matches the dump (${agreed}/${checked} opcodes agree)`);
-        return;
-    }
-
+function applyHandlerSignatures(calli: ClientscriptObfuscation) {
     //ops whose stack effect is context dependent (immediate driven, vararg or resolved
     //from constants on the stack), rsmv models these per call site and a fixed
     //signature would be wrong
     let contextualOps = new Set<number>([...Object.values(namedClientScriptOps), ...dynamicOps, pushConstantIntOp]);
 
-    let applied = 0;
-    let skippedstale = 0;
-    let skippedcontext = 0;
-    for (let row of groundTruthSignatures) {
-        let op = calli.mappings.get(row.opcode);
-        if (!op) { continue; }//op is not used by any script in this cache
-        if (row.rsmvid && op.id != row.rsmvid) { skippedstale++; continue; }
-        if (contextualOps.has(op.id)) { skippedcontext++; continue; }
-        //counts only, so mixed type signatures become one unordered group, which is
-        //the representation rsmv already uses for script arguments
-        op.stackinfo = new StackInOut(
-            new StackDiff(row.inints, row.inlongs, row.instrings).getArglist(),
-            new StackDiff(row.outints, row.outlongs, row.outstrings).getArglist()
-        );
+    let applied = 0, same = 0;
+    for (let op of calli.decodedMappings.values()) {
+        if (contextualOps.has(op.id)) { continue; }
+        let sig = handlerSignature(knownClientScriptOpNames[op.id]) ?? handlerSignature(exeOpLabels.get(op.scrambledid));
+        if (!sig) { continue; }
         op.pinned = true;
+        //an equal signature already loaded may carry solved types and their order
+        if (op.stackinfo.initializedthrough && op.stackinfo.in.getStackdiff().equals(sig.in) && op.stackinfo.out.getStackdiff().equals(sig.out)) { same++; continue; }
+        op.stackinfo = new StackInOut(sig.in.getArglist(), sig.out.getArglist());
         applied++;
     }
-    console.log(`applied ${applied} ground truth op signatures (${agreed}/${checked} opcodes agree, skipped ${skippedstale} stale, ${skippedcontext} contextual)`);
+    console.log(`handler signatures: ${applied} applied, ${same} already so`);
 }
 
 // The int math ops (plus, minus, intmul, intdiv) pop two ints and push one: their native
@@ -479,7 +541,9 @@ async function applyPreviousBuildSignatures(calli: ClientscriptObfuscation, refO
     if (!fs.constants) { return 0; }
     let { opcodename } = await ClientscriptObfuscation.getSaveName(calli.source);
     let files = (await fs.readdir("cache").catch(() => [] as string[]))
-        .filter(f => f.startsWith(`opcodes-build${calli.source.getBuildNr()}r${callibratorRevision}-`) && f != opcodename);
+        //a callibration of an earlier revision serves as well: only the reference ops' signatures are
+        //taken from it, and a revision changes how the ops past them are named and typed
+        .filter(f => f.startsWith(`opcodes-build${calli.source.getBuildNr()}r`) && f != opcodename);
     let best = "", bestTime = -1;
     for (let f of files) {
         let st = await fs.stat(`cache/${f}`).catch(() => null);
@@ -640,7 +704,8 @@ export class ClientscriptObfuscation {
         r.foundEncodings = true;
         //saved callibrations don't carry op names and may predate the hand-callibrated
         //declarations, witnesses can't be checked here since candidates aren't loaded
-        applyGroundTruthSignatures(r);
+        applyExeOpNames(r);
+        applyHandlerSignatures(r);
         applyPostReferenceOps(r, false);
         applyHookOpSignatures(r);
         applyMathOpSignatures(r);
@@ -867,8 +932,9 @@ export class ClientscriptObfuscation {
         this.parseCandidateContents();
         //pin known signatures before operant solving, both to name the ops and to stop
         //their unknown signatures from poisoning neighbouring ops that share stack
-        //equations with them. binary ground truth first, hand callibration refines it
-        applyGroundTruthSignatures(this);
+        //equations with them. the handlers' first, hand callibration refines them
+        applyExeOpNames(this);
+        applyHandlerSignatures(this);
         applyPostReferenceOps(this, true);
         applyHookOpSignatures(this);
         applyMathOpSignatures(this);

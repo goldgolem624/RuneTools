@@ -32,6 +32,7 @@ function rtxGameEventsMake() {
     return n;
   };
   const base = (ev, kind) => ({ kind, seq: ev.seq, t: ev.t, wall: ev.wall });
+  const ENVELOPE = new Set(['seq', 't', 'wall', 'op', 'len', 'kind', 'hex', 'unverified', 'undecoded']);
 
   function varEvent(ev, domain, key, isVarBit) {
     const k = key + ':' + ev.id;
@@ -122,6 +123,10 @@ function rtxGameEventsMake() {
         out.push(Object.assign(base(ev, 'LocAdded'), { config: ev.loc, shapeType: ev.type, shapeTypeName: named('LocShapeType', ev.type),
           rotationType: ev.rot, rotationTypeName: named('RotationType', ev.rot), coordGrid: coord(ev) }));
         return;
+      case 'loc_anim':
+        out.push(Object.assign(base(ev, 'LocAnimation'), { animation: ev.anim, animationDelay: ev.delay, shapeType: ev.type, shapeTypeName: named('LocShapeType', ev.type),
+          rotationType: ev.rot, rotationTypeName: named('RotationType', ev.rot), coordGrid: coord(ev) }));
+        return;
       case 'loc_del':
         out.push(Object.assign(base(ev, 'LocRemoved'), { shapeType: ev.type, shapeTypeName: named('LocShapeType', ev.type),
           rotationType: ev.rot, rotationTypeName: named('RotationType', ev.rot), coordGrid: coord(ev) }));
@@ -196,7 +201,14 @@ function rtxGameEventsMake() {
       case 'minimap_state':  out.push(Object.assign(base(ev, 'MiniMapStateChanged'), { value: ev.value, mode: ev.mode, shown: !!ev.shown })); return;
       case 'ping':           out.push(Object.assign(base(ev, 'ServerPing'), { a: ev.a, b: ev.b })); return;
       case 'zone_sub':       out.push(Object.assign(base(ev, 'UnknownZoneItem'), { sub: ev.sub, hex: ev.hex || '' })); return;
-      default:               out.push(Object.assign(base(ev, 'UnknownPacket'), { op: ev.op, len: ev.len, hex: ev.hex || '' })); return;
+      default: {
+        const o = Object.assign(base(ev, 'UnknownPacket'), { op: ev.op, len: ev.len, hex: ev.hex || '' });
+        if (ev.kind && ev.kind !== 'raw') {
+          o.name = ev.kind; o.values = {}; o.unverified = !!ev.unverified;
+          for (const k in ev) if (!ENVELOPE.has(k)) o.values[k] = ev[k];
+        }
+        out.push(o); return;
+      }
     }
   }
 

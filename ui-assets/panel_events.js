@@ -1,20 +1,20 @@
 // RuneToolsX panel: Events (Developer) -- live view of the event channel (rtxEvents).
 (function () {
 
-  const EV_KEEP = 200;
+  const EV_KEEP = 600, EV_PER_OP = 40, EV_SHOW = 200;   // kept, kept per packet (the per-tick ones crowd out the rest), drawn
   const evLog = [];                       // newest first, capped at EV_KEEP
   const evCounts = {};                    // kind -> count since page load
   const evTick = { count: 0, last: -1, dts: [], lastAt: 0 };
   let evPaused = false, evDirty = false, evTimer = null;
-  const EV_KINDS = ['skill_update', 'container_update', 'runclientscript', 'buff_update', 'varp_set', 'varbit_set', 'varc_set', 'obj_add', 'obj_del', 'obj_count', 'loc_add', 'loc_del', 'spotanim', 'spotanim_actor', 'projectile', 'sound', 'area_sound', 'zone_update', 'zone_base', 'zone_clear', 'ge_offer', 'run_energy', 'run_weight', 'ping', 'container_full', 'container_reset', 'tracker_group', 'tracker_values', 'tracker_remove', 'tracker_clear', 'tracker_column', 'system_update', 'camera_target', 'cutscene', 'friends_loaded', 'private_filter', 'minimap_state', 'zone_sub', 'raw'];
+  const EV_KINDS = ['skill_update', 'container_update', 'runclientscript', 'buff_update', 'varp_set', 'varbit_set', 'varc_set', 'obj_add', 'obj_del', 'obj_count', 'loc_add', 'loc_anim', 'loc_del', 'spotanim', 'spotanim_actor', 'projectile', 'sound', 'area_sound', 'zone_update', 'zone_base', 'zone_clear', 'ge_offer', 'run_energy', 'run_weight', 'ping', 'container_full', 'container_reset', 'tracker_group', 'tracker_values', 'tracker_remove', 'tracker_clear', 'tracker_column', 'system_update', 'camera_target', 'cutscene', 'friends_loaded', 'private_filter', 'minimap_state', 'zone_sub', 'raw'];
   const SOPS = { message_game: 0x21, skill_update: 0x5C, container_update: 0x32, runclientscript: 0x23,
                  ge_offer: 0x54, run_energy: 0x15, run_weight: 0x07, ping_echo: 0xBE, server_tick: 0xA0,
                  varp_int: 0x04, varp_byte: 0x4F, varc_int: 0x77, varc_byte: 0x7E, varp_long: 0xA5, varbit_varint: 0x74,
-                 zone_base: 0x60, zone_clear: 0x02, zone_update: 0x31, obj_add: 0x33, obj_del: 0x6D, obj_count: 0x46, loc_add: 0x4B, loc_del: 0x1A,
+                 zone_base: 0x60, zone_clear: 0x02, zone_update: 0x31, obj_add: 0x33, obj_del: 0x6D, obj_count: 0x46, loc_anim: 0x4B, loc_del: 0x1A,
                  spotanim: 0x0E, spotanim2: 0xBC, spotanim_actor: 0x75, spotanim_actor2: 0xC5, projectile: 0x9A, sound: 0x2C, area_sound: 0xA4, area_sound_abs: 0x5F };
   (async () => { try { const m = await rtxData.call('state.serverOps'); if (m && typeof m === 'object') Object.assign(SOPS, m); } catch (e) {} })();
   const evDefaultMask = () => ['run_weight', 'skill_update', 'ge_offer', 'container_update', 'runclientscript', 'run_energy', 'ping_echo', 'varp_int', 'varp_byte', 'varc_int', 'varc_byte', 'varp_long', 'varbit_varint',
-                               'zone_base', 'zone_clear', 'zone_update', 'obj_add', 'obj_del', 'obj_count', 'loc_add', 'loc_del', 'spotanim', 'spotanim2', 'spotanim_actor', 'spotanim_actor2', 'projectile', 'sound', 'area_sound', 'area_sound_abs', 'hint_arrow',
+                               'zone_base', 'zone_clear', 'zone_update', 'obj_add', 'obj_del', 'obj_count', 'loc_anim', 'loc_del', 'spotanim', 'spotanim2', 'spotanim_actor', 'spotanim_actor2', 'projectile', 'sound', 'area_sound', 'area_sound_abs', 'hint_arrow',
                                'varbit_byte', 'varbit_int', 'varc_long', 'zone_sub3', 'zone_sub14', 'container_full', 'container_reset', 'tracker_group', 'tracker_values', 'tracker_remove', 'tracker_clear', 'tracker_column',
                                'system_update', 'camera_target', 'cutscene', 'friends_loaded', 'private_filter', 'minimap_state']
       .map(k => SOPS[k]).filter(op => typeof op === 'number').sort((a, b) => a - b).join(',');   // mirrors kDefaultMask in companion/EventShare.h; names this host does not know are left out
@@ -35,7 +35,7 @@
     { name: 'obj_add',          kind: 'obj_add',          label: 'Ground item add',  note: 'item appears on a tile' },
     { name: 'obj_del',          kind: 'obj_del',          label: 'Ground item gone', note: 'item leaves a tile' },
     { name: 'obj_count',        kind: 'obj_count',        label: 'Ground item count', note: 'stack quantity changed' },
-    { name: 'loc_add',          kind: 'loc_add',          label: 'Object add',       note: 'map object placed or replaced' },
+    { name: 'loc_anim',         kind: 'loc_anim',         label: 'Object animation', note: 'a map object plays an animation' },
     { name: 'loc_del',          kind: 'loc_del',          label: 'Object remove',    note: 'map object removed' },
     { name: 'spotanim',         kind: 'spotanim',         label: 'Graphic (tile)',   note: 'spot animation on a tile' },
     { name: 'spotanim2',        kind: 'spotanim',         label: 'Graphic (tile, offset)', note: 'spot animation with offsets' },
@@ -69,6 +69,21 @@
     { name: 'zone_sub14',       kind: 'zone_sub',         label: 'Zone item 14',     note: 'zone item body not decoded yet' },
   ];
   for (const t of EV_TYPES) Object.defineProperty(t, 'op', { get() { return SOPS[t.name]; } });
+  const EV_VALUES = {};                   // kind -> names of the values a packet without its own decoder carries
+  (async () => {
+    try {
+      const rows = await rtxData.call('state.packetKinds');
+      for (const r of (Array.isArray(rows) ? rows : [])) {
+        if (!r || typeof r.op !== 'number' || SOPS[r.kind] != null) continue;
+        SOPS[r.kind] = r.op;
+        EV_VALUES[r.kind] = String(r.values || '').split(',').filter(Boolean);
+        const t = { name: r.kind, kind: r.kind, label: r.kind, note: (r.values ? r.values.split(',').filter(Boolean).join(', ') : 'bytes only') + (r.sure ? '' : '\nmeaning not confirmed') };
+        Object.defineProperty(t, 'op', { get() { return SOPS[t.name]; } });
+        EV_TYPES.push(t);
+      }
+      evPaintToggles();
+    } catch (e) {}
+  })();
 
   function evOnEvent(ev) {
     if (!ev || ev.kind === 'gameTick') return;
@@ -76,6 +91,8 @@
     evCounts[k] = (evCounts[k] || 0) + 1;
     if (evPaused) return;
     evLog.unshift(ev);
+    let same = 0;
+    for (let i = 0; i < evLog.length; i++) if (evLog[i].op === ev.op && ++same > EV_PER_OP) { evLog.splice(i, 1); break; }
     if (evLog.length > EV_KEEP) evLog.length = EV_KEEP;
     evDirty = true;
   }
@@ -210,6 +227,7 @@
       case 'obj_del': return 'item ' + ev.item + ' gone at ' + ev.x + ',' + ev.y;
       case 'obj_count': return 'item ' + ev.item + ' at ' + ev.x + ',' + ev.y + ': ' + ev.from + ' -> ' + ev.qty;
       case 'loc_add': return 'loc ' + ev.loc + ' type ' + ev.type + ' rot ' + ev.rot + ' at ' + ev.x + ',' + ev.y;
+      case 'loc_anim': return 'animation ' + ev.anim + ' on the object at ' + ev.x + ',' + ev.y + ' (type ' + ev.type + ', delay ' + ev.delay + ')';
       case 'loc_del': return 'loc removed at ' + ev.x + ',' + ev.y + ' (type ' + ev.type + ')';
       case 'spotanim': return 'gfx ' + ev.gfx + ' at ' + ev.x + ',' + ev.y + ' h' + ev.height + ' d' + ev.delay;
       case 'spotanim_actor': return 'gfx ' + ev.gfx + ' on ' + ev.target + (ev.index != null ? ' #' + ev.index : ' ' + ev.x + ',' + ev.y) + ' slot ' + ev.slot;
@@ -267,6 +285,8 @@
       case 'run_weight': return 'weight ' + ev.value;
       case 'ping': return 'echo ' + ev.a + ' / ' + ev.b;
       default: {
+        const vals = EV_VALUES[ev.kind];
+        if (vals && !ev.undecoded) return vals.map(k => k + ' ' + ev[k]).join(', ') || 'no values';
         const nm = EV_OPNAMES[ev.op];
         const body = 'len ' + ev.len + (ev.hex ? ' hex ' + ev.hex : '');
         return nm ? (nm + ': ' + body) : body;
@@ -372,7 +392,7 @@
       + '</div>';
     const kinds = EV_KINDS.concat(Object.keys(evCounts).filter(k => EV_KINDS.indexOf(k) === -1));
     $('evCounts').innerHTML = kinds.map(k => '<div class="ev-stat"><span>' + evEsc(k) + '</span> <b>' + (evCounts[k] || 0) + '</b></div>').join('');
-    $('evList').innerHTML = evLog.map(ev => {
+    $('evList').innerHTML = evLog.slice(0, EV_SHOW).map(ev => {
       let t = '';
       if (typeof ev.wall === 'number') { let d = (Date.now() % 4294967296) - ev.wall; if (d < 0) d += 4294967296; t = new Date(Date.now() - d).toTimeString().slice(0, 8); }
       const body = evFields(ev);                       // sets ev._full for the rows that have more to say
@@ -443,6 +463,7 @@
     if (asJson) {
       const out = evLog.slice().reverse().map(ev => {
         const o = {}; for (const k in ev) if (k.charAt(0) !== '_') o[k] = ev[k];
+        if (o.kind === 'player_sync' || o.kind === 'npc_sync') delete o.hex;
         return o;
       });
       text = JSON.stringify({ at: new Date().toISOString(), pid: window.rtxEventsPoll ? window.rtxEventsPoll.pid : 0,

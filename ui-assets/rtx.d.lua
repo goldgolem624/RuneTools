@@ -53,8 +53,14 @@ function state.baitBox() end
 function state.scene(range) end
 ---@return table|nil
 function state.groundItems() end
----@return table|nil social  # {world,friendsLoaded,online,friends:[{name,world,worldName,rank,prev,notes}],ignores:[...],friendsChat:{name,owner,rank,users:[...]}|nil,group:{name,members:[...]}|nil}
+---@return table|nil social  # {world,friendsLoaded,online,friends:[{name,world,worldName,rank,prev,notes}],ignores:[...],friendsChat:{name,owner,rank,users:[...]}|nil,clanChannel:{name,talkRank,kickRank,users:[...]}|nil,group:{name,maxSize,ownerSlot,count,members:[{name,online,rank,status,team,lifepoints,maxLifepoints}]}|nil}
 function state.social() end
+
+---@return table|nil worlds  # {world,count,worlds:[{world,flags,members,activity,country,location,players,ping}]}
+function state.worlds() end
+
+---@return table kinds  # [{kind,op,len,sure,values:[name]}] named server packets that arrive as UnknownPacket
+function state.packetKinds() end
 ---@param since? integer
 ---@param max? integer
 ---@return table|nil

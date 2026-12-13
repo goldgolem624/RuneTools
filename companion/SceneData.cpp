@@ -1361,20 +1361,20 @@ void ResolveRenderHooks() {
     HookLineL("player-display", lDis, renderCommitted);
     HookLine("stack-count", pCount, renderCommitted && pCount != 0);
     HookLine("stack-mark", pMark, renderCommitted && pMark != 0);
-    const bool knownBuild = rtx::scn::KnownBuild(g_base);
-    std::uint64_t pRender = knownBuild ? FindVarOp(kRenderBody, sizeof(kRenderBody)) : 0;
+    // the render function is in the OpenGL client only; the Vulkan client hides the scene in VkPresent
+    const std::uint64_t pRender = FindVarOp(kRenderBody, sizeof(kRenderBody));
     if (pRender) {
         // the switch by its shape in the function, never a fixed place in it
         const int off = rtx::sig::SceneSwitch(reinterpret_cast<const unsigned char*>(pRender), 0x800);
         const std::uint64_t spot = off >= 0 ? pRender + (std::uint64_t)off : 0;
         const std::uint8_t op = spot ? R8(spot) : 0;
-        if (op == 0x74 || op == 0x75) {     // only ever patch a real Jcc
+        if (op == 0x75) {     // only ever patch the jne itself
             g_sceneBlankAddr = spot; g_sceneBlankOrig = op;
             if (g_renderShare) g_renderShare->installed |= 4;
         }
     }
-    if (!knownBuild) RingLog("hook: scene-blank REFUSED build not validated");
-    else if (pRender && !g_sceneBlankAddr) RingLog("hook: scene-blank REFUSED the scene switch not found in the render function");
+    if (!pRender) RingLog("hook: scene-blank REFUSED no OpenGL render function in this client");
+    else if (!g_sceneBlankAddr) RingLog("hook: scene-blank REFUSED the scene switch not found in the render function");
     else HookLine("scene-blank", pRender, g_sceneBlankAddr != 0);
 }
 

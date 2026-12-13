@@ -29,7 +29,7 @@ namespace {
 // `span`: how far into the handler the instruction is looked for, for a handler that reads its field late.
 // `call`: the shape sits in the routine the handler's n-th direct call names (0-based, in address
 // order; only calls to a function the exe's unwind data knows count), for a field the handler reads
-// through a helper. -1 reads the handler itself.
+// through a helper. -1 reads the handler itself. kTail: the routine the handler ends in with a jump.
 // A name may appear more than once: other operations that read the same field. The first rule that
 // finds a value stands, so a build where one handler changed still calibrates; two rules that find
 // different values cancel each other, since one of them reads some other field.
@@ -38,6 +38,7 @@ namespace {
 // rel: lo and hi are offsets from the value the rule of that name found (a name earlier in the
 // table); a rule whose anchor found nothing finds nothing.
 struct Rule { const char* name; const char* op; const char* head; std::uint32_t lo, hi; int nth; std::uint32_t compiled = 0; bool wrap = false; const char* what = nullptr; std::uint32_t span = 0x140; int call = -1; bool d8 = false; const char* rel = nullptr; };
+constexpr int kTail = -2;
 constexpr std::uint32_t kMdLo = 0x18000, kMdHi = 0x60000, kInLo = 0x1000, kInHi = 0x10000;
 // The varp hash map sits inside the player var store: derived from md::kVarpMgr, never pinned alone.
 constexpr std::uint32_t kVarpHashFromMgr = rtx::md::kVarpHashFromMgr;
@@ -49,6 +50,16 @@ const Rule kRules[] = {
     { "kOffClientClock",   "CLIENTCLOCK",             "8B 91",    0x100,   0x2000,  0 },   // mov edx,[rcx+disp]
     { "kOffWorld",         "MAP_WORLD",               "48 8B 81", 0x18000, 0x60000, 0 },   // mov rax,[rcx+disp]
     { "kOffStatus",        "WORLDLIST_FETCH",         "8B 81",    0x18000, 0x60000, 0 },   // mov eax,[rcx+disp]
+    // the world list: the manager's records in list order, and a record's fields as the routine
+    // both list operations end in pushes them (number, flags, activity, country, location, players, ping)
+    { "wl.sorted",         "WORLDLIST_NEXT",          "49 2B 88", 0x40, 0x800, 0, 0, false, "world manager: vector of world record pointers in list order" },   // sub rcx,[r8+disp]
+    { "wl.number",         "WORLDLIST_NEXT",          "44 8B 49", 0x08, 0x80,  0, 0, false, "world record: world number", 0x50, kTail, true },                  // mov r9d,[rcx+d8]
+    { "wl.flags",          "WORLDLIST_NEXT",          "8B 51",    0x08, 0x80,  0, 0, false, "world record: flags", 0x70, kTail, true },                          // mov edx,[rcx+d8]
+    { "wl.activity",       "WORLDLIST_NEXT",          "48 8D 53", 0x08, 0x80,  0, 0, false, "world record: activity text", 0x80, kTail, true },                  // lea rdx,[rbx+d8]
+    { "wl.country",        "WORLDLIST_NEXT",          "8B 53",    0x04, 0x80,  1, 0, false, "world record: country id", 0x100, kTail, true },                     // mov edx,[rbx+d8], after the override's
+    { "wl.location",       "WORLDLIST_NEXT",          "48 8D 53", 0x08, 0x80,  2, 0, false, "world record: location text", 0x140, kTail, true },
+    { "wl.ping",           "WORLDLIST_NEXT",          "8B 93",    0x40, 0x400, 1, 0, false, "world record: last ping in ms", 0x170, kTail },                     // mov edx,[rbx+disp], the second
+    { "wl.players",        "WORLDLIST_NEXT",          "8B 93",    (std::uint32_t)-8, 0, 0, 0, false, "world record: players online", 0x170, kTail, false, "wl.ping" },   // the read just below the ping
     { "kOffStats",         "STAT_BASE",               "48 8B 81", 0x18000, 0x60000, 0 },
     { "kStatsInner",       "STAT_BASE",               "48 8B 90", 0x1000,  0x10000, 0 },   // mov rdx,[rax+disp]
     { "kOffGE",            "STOCKMARKET_GETOFFERITEM","49 8B 82", 0x18000, 0x60000, 0 },   // mov rax,[r10+disp]
@@ -68,7 +79,7 @@ const Rule kRules[] = {
     { "md::kFriends",      "FRIEND_COUNT",                     "4C 8B 89", kMdLo, kMdHi, 0, rtx::md::kFriends },
     { "md::kContainers",   "INV_TOTALCAT",                     "48 8B 89", kMdLo, kMdHi, 0, rtx::md::kContainers },
     { "md::kContainers",   "INV_FREESPACE",                    "48 8B 8D", kMdLo, kMdHi, 0, rtx::md::kContainers },    // mov rcx,[rbp+disp]; INV_TOTALCAT is not named by its code on the plugin client
-    { "md::kSceneViews",   "UNKNOWN_COMMAND_500",              "48 8B 81", kMdLo, kMdHi, 0, rtx::md::kSceneViews },
+    { "md::kSceneViews",   "HIGHLIGHT_GET_ENABLED",              "48 8B 81", kMdLo, kMdHi, 0, rtx::md::kSceneViews },
     { "md::kCutscene",     "CUTSCENE2D_STOP",                  "48 8B 89", kMdLo, kMdHi, 0, rtx::md::kCutscene },
     { "md::kSoundCtx",     "SOUND_SYNTH",                      "48 8B 89", kMdLo, kMdHi, 0, rtx::md::kSoundCtx },
     { "md::kLanguage",     "MAP_LANG",                         "48 8B 81", kMdLo, kMdHi, 0, rtx::md::kLanguage },
@@ -106,23 +117,23 @@ const Rule kRules[] = {
     { "md::kWalkMgr",      "unk11014",                         "48 8B 89", kMdLo, kMdHi, 0, rtx::md::kWalkMgr, false, "walk marker appearance: ids +0x68/+0x6C, sprite +0x70, model +0x80" },
     { "md::kEntityLookup", "unk11164",                         "48 8B 89", kMdLo, kMdHi, 0, rtx::md::kEntityLookup, false, "entity lookup by uid (the zone event registry)" },   // the handler's one mov rcx,[rcx+disp]: the lookup
     { "md::kOptionsArray", "CLIENTOPTION_GET",                 "48 8B 8C F8", kInLo, kInHi, 0, 0x2DA8, false, "client option objects in the options object, 8 bytes per id" },
-    { "md::kOptionsArray", "unk11116",                         "48 8B 8C C8", kInLo, kInHi, 0, 0x2DA8 },
+    { "md::kOptionsArray", "CLIENTOPTION_CANSET",                         "48 8B 8C C8", kInLo, kInHi, 0, 0x2DA8 },
     { "map.loadA",         "MAP_LOADEDPERCENT",                "44 8B 80", 0x700, 0x800, 0, 0x740, false, "map manager loading counter (reader data.input2)" },
     { "map.loadB",         "MAP_LOADEDPERCENT",                "8B 90",    0x700, 0x800, 0, 0x744, false, "map manager loading counter (reader data.input2)" },
     { "map.loadScreen",    "MAP_LOADINGSCREEN_ISOPEN",         "0F B6 90", 0x700, 0x800, 0, 0x74C, false, "map manager loading screen flag (reader data.input2)" },
     // the actor (scene entity object): what the NPC ops read through the state's entity slot
-    { "scn::kConfig",      "unk11134",                         "8B 90",    kInLo, kInHi, 0, (std::uint32_t)rtx::scn::kConfig, false, "NPC base type id in the actor" },
-    { "npc.visLevel",      "CHATCAT_UNK11187",                 "8B 90",    kInLo, kInHi, 0, 0x1188, false, "NPC visible combat level in the actor (the reader's kNpcVisLevel)" },
-    { "npc.statCur",       "unk11135",                         "8B 8C 81", kInLo, kInHi, 0, 0x1150, false, "NPC current stats in the actor, 4 bytes per stat; life points at +0xC (scn::kLpCur)" },
-    { "npc.statBase",      "unk11135",                         "44 8B 84 81", kInLo, kInHi, 0, 0x116C, false, "NPC base stats in the actor; life points at +0xC (scn::kLpMax)" },
-    { "actor.npcType",     "unk11136",                         "48 8B 88", kInLo, kInHi, 0, 0x10B8, false, "NPC type object in the actor (the reader's overhead height chain)" },   // 0x10A8 on 950-1; between scn::kNpcCur and scn::kCombat, both moved +0x10
+    { "scn::kConfig",      "NPC_TYPE",                         "8B 90",    kInLo, kInHi, 0, (std::uint32_t)rtx::scn::kConfig, false, "NPC base type id in the actor" },
+    { "npc.visLevel",      "GET_NPC_VISLEVEL",                 "8B 90",    kInLo, kInHi, 0, 0x1188, false, "NPC visible combat level in the actor (the reader's kNpcVisLevel)" },
+    { "npc.statCur",       "GET_NPC_STAT",                     "8B 8C 81", kInLo, kInHi, 0, 0x1150, false, "NPC current stats in the actor, 4 bytes per stat; life points at +0xC (scn::kLpCur)" },
+    { "npc.statBase",      "GET_NPC_STAT",                     "44 8B 84 81", kInLo, kInHi, 0, 0x116C, false, "NPC base stats in the actor; life points at +0xC (scn::kLpMax)" },
+    { "actor.npcType",     "IS_NPC_ACTIVE",                    "48 8B 88", kInLo, kInHi, 0, 0x10B8, false, "NPC type object in the actor (the reader's overhead height chain)" },   // 0x10A8 on 950-1; between scn::kNpcCur and scn::kCombat, both moved +0x10
     { "actor.nameString",  "CHAT_PLAYERNAME",                  "48 8D 91", 0x80, 0x100, 0, 0x90, false, "the actor's name string object; the reader's kName 0xB8 is its inline buffer", 0x140, 0 },
     // the game world (worldView): the screen-position helper's matrix reads and the area box
     { "wv.projDepth",      "GET_OBJ_SCREEN_POSITION",          "F3 41 0F 59 A8", 0x13000, 0x14000, 0, 0x13808, false, "view-projection depth column in the worldView (kMatrixOffDefault + 0x98)", 0x140, 1 },
     { "wv.areaEntries",    "unk10994",                         "4C 2B 81", 0xE0000, 0xF0000, 0, (std::uint32_t)rtx::scn::kWvBox + 0x28, false, "area box: entries vector (kWvBox + 0x28)" },
     { "wv.areaEntriesEnd", "unk10994",                         "4C 8B 81", 0xE0000, 0xF0000, 0, (std::uint32_t)rtx::scn::kWvBox + 0x30, false, "area box: entries vector end (kWvBox + 0x30)" },
-    { "wv.areaSpawnFlag",  "TEXTINPUT_BLUR",                   "80 B9",    0xE8000, 0xE9000, 0, (std::uint32_t)rtx::scn::kWvBox + 0x40, false, "area box: spawn point set flag (kWvBox + 0x40)" },
-    { "wv.areaSpawn",      "TEXTINPUT_BLUR",                   "F2 0F 11 81", 0xE8000, 0xE9000, 0, (std::uint32_t)rtx::scn::kWvBox + 0x4C, false, "area box: spawn point (kWvBox + 0x4C)" },
+    { "wv.areaSpawnFlag",  "unk10996",                         "80 B9",    0xE8000, 0xE9000, 0, (std::uint32_t)rtx::scn::kWvBox + 0x40, false, "area box: spawn point set flag (kWvBox + 0x40)" },
+    { "wv.areaSpawn",      "unk10996",                         "F2 0F 11 81", 0xE8000, 0xE9000, 0, (std::uint32_t)rtx::scn::kWvBox + 0x4C, false, "area box: spawn point (kWvBox + 0x4C)" },
     // both corners are read with the same head, six compares in the order min x, max x, min y, max y,
     // min z, max z: each window sits on the spawn flag the row above found (flag + 0x30 / + 0x3C)
     { "wv.areaMin",        "unk10993",                         "3B 91",    0x30, 0x3C, 0, (std::uint32_t)rtx::scn::kWvBox + 0x70, false, "area box: min corner (kWvBox + 0x70, spawn flag + 0x30)", 0x200, -1, false, "wv.areaSpawnFlag" },
@@ -163,14 +174,14 @@ const Rule kRules[] = {
     // One-byte fields (d8). The game world list, the account and the players registry: the chain
     // the scene root and the local player are read through.
     { "scn::kActiveIdx",   "unk10994",                   "49 63 41", 0x60, 0x80, 0, (std::uint32_t)rtx::scn::kActiveIdx, false, "game world list: i32 current world index", 0x140, -1, true },
-    { "scn::kActiveIdx",   "unk11253",                   "48 63 42", 0x60, 0x80, 0, (std::uint32_t)rtx::scn::kActiveIdx, false, nullptr, 0x140, -1, true },
-    { "scn::kActiveIdx",   "TEXTINPUT_BLUR",             "48 63 42", 0x60, 0x80, 0, (std::uint32_t)rtx::scn::kActiveIdx, false, nullptr, 0x140, -1, true },
+    { "scn::kActiveIdx",   "LOC_FINDNEXT",                   "48 63 42", 0x60, 0x80, 0, (std::uint32_t)rtx::scn::kActiveIdx, false, nullptr, 0x140, -1, true },
+    { "scn::kActiveIdx",   "unk10996",                   "48 63 42", 0x60, 0x80, 0, (std::uint32_t)rtx::scn::kActiveIdx, false, nullptr, 0x140, -1, true },
     { "scn::kEntryArr",    "unk10994",                   "49 03 41", 0x50, 0x60, 0, (std::uint32_t)rtx::scn::kEntryArr, false, "game world list: vector of 0x10-byte world handles", 0x140, -1, true },
-    { "scn::kEntryArr",    "unk11253",                   "48 03 42", 0x50, 0x60, 0, (std::uint32_t)rtx::scn::kEntryArr, false, nullptr, 0x140, -1, true },
-    { "scn::kEntryArr",    "TEXTINPUT_BLUR",             "48 03 42", 0x50, 0x60, 0, (std::uint32_t)rtx::scn::kEntryArr, false, nullptr, 0x140, -1, true },
+    { "scn::kEntryArr",    "LOC_FINDNEXT",                   "48 03 42", 0x50, 0x60, 0, (std::uint32_t)rtx::scn::kEntryArr, false, nullptr, 0x140, -1, true },
+    { "scn::kEntryArr",    "unk10996",                   "48 03 42", 0x50, 0x60, 0, (std::uint32_t)rtx::scn::kEntryArr, false, nullptr, 0x140, -1, true },
     { "scn::kEntryWv",     "unk10994",                   "48 8B 48", 0x8, 0x10, 0, (std::uint32_t)rtx::scn::kEntryWv, false, "world handle: the game world (worldView)", 0x140, -1, true },
-    { "scn::kEntryWv",     "unk11253",                   "48 8B 40", 0x8, 0x10, 0, (std::uint32_t)rtx::scn::kEntryWv, false, nullptr, 0x140, -1, true },
-    { "scn::kEntryWv",     "TEXTINPUT_BLUR",             "48 8B 48", 0x8, 0x10, 0, (std::uint32_t)rtx::scn::kEntryWv, false, nullptr, 0x140, -1, true },
+    { "scn::kEntryWv",     "LOC_FINDNEXT",                   "48 8B 40", 0x8, 0x10, 0, (std::uint32_t)rtx::scn::kEntryWv, false, nullptr, 0x140, -1, true },
+    { "scn::kEntryWv",     "unk10996",                   "48 8B 48", 0x8, 0x10, 0, (std::uint32_t)rtx::scn::kEntryWv, false, nullptr, 0x140, -1, true },
     { "scn::kLocalUid",    "COMLEVEL_ACTIVE",            "48 63 48", 0x40, 0x50, 0, (std::uint32_t)rtx::scn::kLocalUid, false, "account: i32 local player index", 0x140, -1, true },
     { "scn::kLocalUid",    "COORD",                      "48 63 48", 0x40, 0x50, 0, (std::uint32_t)rtx::scn::kLocalUid, false, nullptr, 0x140, -1, true },
     { "scn::kLocalUid",    "CHAT_PLAYERNAME_UNFILTERED", "49 63 40", 0x40, 0x50, 0, (std::uint32_t)rtx::scn::kLocalUid, false, nullptr, 0x140, -1, true },
@@ -236,16 +247,16 @@ const Rule kRules[] = {
     { "menu.recentBegin",  "FORMATMINIMENU",             "48 8B 8B", 0x1400, 0x1500, 0, 0x1470, false, nullptr, 0x200, 0 },
     { "menu.recentEnd",    "MINIMENU_CLOSE",             "48 8B 93", 0x1400, 0x1500, 0, 0x1478, false, "minimenu: recent rows lane end", 0x200, 0 },
     { "menu.recentEnd",    "FORMATMINIMENU",             "48 8B 93", 0x1400, 0x1500, 0, 0x1478, false, nullptr, 0x200, 0 },
-    { "menu.groupsBegin",  "UNKNOWN_COMMAND_174",        "48 8B 90", 0x1700, 0x1800, 0, 0x1798, false, "minimenu: groups lane begin (16-byte records)" },
+    { "menu.groupsBegin",  "MINIMENU_GETENTRY",        "48 8B 90", 0x1700, 0x1800, 0, 0x1798, false, "minimenu: groups lane begin (16-byte records)" },
     { "menu.groupsBegin",  "MINIMENU_CLOSE",             "48 8B 8B", 0x1700, 0x1800, 0, 0x1798, false, nullptr, 0x200, 0 },
-    { "menu.groupsEnd",    "UNKNOWN_COMMAND_174",        "48 8B 88", 0x1700, 0x1800, 0, 0x17A0, false, "minimenu: groups lane end" },
+    { "menu.groupsEnd",    "MINIMENU_GETENTRY",        "48 8B 88", 0x1700, 0x1800, 0, 0x17A0, false, "minimenu: groups lane end" },
     { "menu.groupsEnd",    "MINIMENU_CLOSE",             "48 8B 93", 0x1700, 0x1800, 0, 0x17A0, false, nullptr, 0x200, 0 },
     { "menu.entryDisplay", "UNKNOWN_COMMAND_180",        "48 8B 50", 0x8, 0x10, 0, 0x8, false, "minimenu entry record (16 bytes): the display object at +8, its control block at +0", 0x140, -1, true },
-    { "menu.entryDisplay", "UNKNOWN_COMMAND_181",        "48 8B 48", 0x8, 0x10, 0, 0x8, false, nullptr, 0x140, -1, true },
+    { "menu.entryDisplay", "MINIMENU_RUNOPTION",        "48 8B 48", 0x8, 0x10, 0, 0x8, false, nullptr, 0x140, -1, true },
     { "menu.entryDisplay", "MINIMENUOPEN",               "48 8B 48", 0x8, 0x10, 0, 0x8, false, nullptr, 0x140, 0, true },
     { "menu.entryDisplay", "UNKNOWN_COMMAND_175",        "48 8B 68", 0x8, 0x10, 0, 0x8, false, nullptr, 0x140, -1, true },
     { "menu.classTag",     "UNKNOWN_COMMAND_180",        "48 8B 42", 0x30, 0x40, 0, 0x38, false, "minimenu display object: class tag (MenuProbe kDispTag; the verb string is at +0x18)", 0x140, -1, true },
-    { "menu.classTag",     "UNKNOWN_COMMAND_181",        "48 39 41", 0x30, 0x40, 0, 0x38, false, nullptr, 0x140, -1, true },
+    { "menu.classTag",     "MINIMENU_RUNOPTION",        "48 39 41", 0x30, 0x40, 0, 0x38, false, nullptr, 0x140, -1, true },
     { "menu.classTag",     "MINIMENUOPEN",               "48 8B 41", 0x30, 0x40, 0, 0x38, false, nullptr, 0x140, 0, true },
     { "menu.classTag",     "UNKNOWN_COMMAND_175",        "48 8B 45", 0x30, 0x40, 0, 0x38, false, nullptr, 0x140, -1, true },
     { "menu.tagKind",      "UNKNOWN_COMMAND_180",        "83 78",    0x40, 0x48, 0, 0x44, false, "minimenu class tag: row kind (1 interface item, 2 ground item, 3 loc, 4 NPC, 7 player)", 0x140, -1, true },
@@ -596,6 +607,25 @@ std::uint32_t CallTarget(const Pe& pe, std::uint32_t at, std::uint32_t end, int 
         if (seen++ == nth) return (std::uint32_t)t;
     }
     return 0;
+}
+
+// The routine a handler hands over to: the last direct jump in its first 0x400 bytes (never past
+// `end`) that lands on a function the exe's unwind data knows, 0 when there is none.
+std::uint32_t TailTarget(const Pe& pe, std::uint32_t at, std::uint32_t end, const std::map<std::uint32_t, std::uint32_t>& functions) {
+    std::size_t len = 0x400;
+    if (end > at && end - at < len) len = end - at;
+    const std::uint8_t* p = At(pe, at, len);
+    if (!p) return 0;
+    std::uint32_t last = 0;
+    for (std::size_t i = 0; i + 5 <= len; ++i) {
+        if (p[i] != 0xE9) continue;
+        std::int32_t rel; std::memcpy(&rel, p + i + 1, 4);
+        const std::int64_t t = (std::int64_t)at + (std::int64_t)i + 5 + rel;
+        if (t < pe.textRva || t >= (std::int64_t)pe.textRva + pe.textSize || !functions.count((std::uint32_t)t)) continue;
+        if ((std::uint32_t)t >= at && (std::uint32_t)t < at + len) continue;
+        last = (std::uint32_t)t;
+    }
+    return last;
 }
 
 }  // namespace
@@ -997,9 +1027,9 @@ static const std::vector<Found>& RunLocked(const std::wstring& exePath, const st
                 // handler that is no wrapper is read as is
                 if (const std::uint32_t cb = WrapperCallback(pe, at)) { at = cb; end = RoutineEnd(pe, cb, 0x140, functions); }
             }
-            if (r.call >= 0) {
+            if (r.call >= 0 || r.call == kTail) {
                 // the shape sits in the routine the handler's call names, and nowhere past its end
-                const std::uint32_t cb = CallTarget(pe, at, end, r.call, functions);
+                const std::uint32_t cb = r.call == kTail ? TailTarget(pe, at, end, functions) : CallTarget(pe, at, end, r.call, functions);
                 if (!cb) { t.value = 0; t.status = Outcome::NotFound; return t; }
                 at = cb; end = RoutineEnd(pe, cb, r.span, functions);
             }
@@ -1208,22 +1238,30 @@ static bool ReadTable(const std::wstring& path, std::vector<TableRow>& rows, std
 }
 
 std::string OpPrintsTable(const std::vector<std::pair<std::wstring, std::wstring>>& builds, const std::wstring& basePath,
-                          const std::vector<std::pair<std::string, std::uint32_t>>& labels, std::string& log) {
+                          const std::vector<std::pair<std::string, std::uint32_t>>& labels, std::string& log,
+                          const std::vector<std::string>& drop) {
     std::set<std::string> rows;
     std::string from;
     std::vector<TableRow> base;
     std::vector<rtx::opprints::Ref> baseRefs;
+    const auto index_base = [&] {
+        std::stable_sort(base.begin(), base.end(), [](const TableRow& a, const TableRow& b) { return a.name < b.name; });
+        baseRefs.clear();
+        for (const TableRow& r : base) baseRefs.push_back({ r.name.c_str(), (std::uint8_t)r.depth, (std::uint8_t)r.unique, r.print });
+    };
     if (!basePath.empty()) {
         if (!ReadTable(basePath, base, from)) { log += "the table to build on is not readable\n"; return {}; }
-        std::stable_sort(base.begin(), base.end(), [](const TableRow& a, const TableRow& b) { return a.name < b.name; });
-        char buf[64];
-        for (const TableRow& r : base) {
-            baseRefs.push_back({ r.name.c_str(), (std::uint8_t)r.depth, (std::uint8_t)r.unique, r.print });
-            std::snprintf(buf, sizeof(buf), "\t%d\t%d\t%016llx", r.depth, r.unique, (unsigned long long)r.print);
-            rows.insert(r.name + buf);
+        if (!drop.empty()) {
+            const std::set<std::string> gone(drop.begin(), drop.end());
+            const std::size_t had = base.size();
+            base.erase(std::remove_if(base.begin(), base.end(), [&](const TableRow& r) { return gone.count(r.name) != 0; }), base.end());
+            char line[120];
+            std::snprintf(line, sizeof(line), "%zu shipped rows of %zu dropped names left out\n", had - base.size(), gone.size());
+            log += line;
         }
+        index_base();
         char line[200];
-        std::snprintf(line, sizeof(line), "building on %zu rows (made from %s)\n", rows.size(), from.c_str());
+        std::snprintf(line, sizeof(line), "building on %zu rows (made from %s)\n", base.size(), from.c_str());
         log += line;
     }
     for (const auto& b : builds) {
@@ -1257,6 +1295,37 @@ std::string OpPrintsTable(const std::vector<std::pair<std::wstring, std::wstring
             // are per-export labels and none of this build's go in beside the shipped ones.
             rtx::opprints::Named shipped;
             rtx::opprints::Resolve(pr, baseRefs.data(), baseRefs.size(), shipped);
+            // A name given by hand is this build's truth for its operation. The shipped rows that
+            // find that operation under another label take the name (their code is the right code),
+            // and shipped rows that carry the name to another operation go.
+            int renamed = 0, gone = 0;
+            std::map<std::uint32_t, std::string> given;
+            std::map<std::string, std::uint32_t> givenOp;
+            for (const auto& l : labels) { given[l.second] = l.first; givenOp[l.first] = l.second; }
+            std::set<std::string> told;
+            for (auto r = base.begin(); r != base.end(); ) {
+                const auto at = shipped.byName.find(r->name);
+                const auto to = at == shipped.byName.end() ? given.end() : given.find(at->second);
+                const auto as = givenOp.find(r->name);
+                if (to != given.end() && to->second != r->name) {
+                    if (told.insert(r->name).second) {
+                        std::snprintf(line, sizeof(line), "  %s: the shipped rows of %s are operation %u and take the name\n", to->second.c_str(), r->name.c_str(), at->second);
+                        log += line;
+                    }
+                    r->name = to->second; ++renamed; ++r;
+                } else if (as != givenOp.end() && at != shipped.byName.end() && at->second != as->second) {
+                    if (told.insert(r->name).second) {
+                        std::snprintf(line, sizeof(line), "  %s: the shipped rows find operation %u, it is %u; they are left out\n", r->name.c_str(), at->second, as->second);
+                        log += line;
+                    }
+                    r = base.erase(r); ++gone;
+                } else ++r;
+            }
+            if (renamed || gone) {
+                index_base();
+                shipped = rtx::opprints::Named{};
+                rtx::opprints::Resolve(pr, baseRefs.data(), baseRefs.size(), shipped);
+            }
             for (auto it = names.begin(); it != names.end(); ) {
                 const auto s = shipped.byName.find(it->first);
                 if (Placeholder(it->first)) { ++placeholders; it = names.erase(it); }
@@ -1267,6 +1336,13 @@ std::string OpPrintsTable(const std::vector<std::pair<std::wstring, std::wstring
                     it = names.erase(it);
                 } else ++it;
             }
+        }
+        // a real name given by hand stands for its operation: the export's own name for it, and the
+        // same name on another operation, are left out
+        for (const auto& l : labels) {
+            if (Placeholder(l.first)) continue;
+            for (auto it = names.begin(); it != names.end(); )
+                it = (it->second == l.second || it->first == l.first) ? names.erase(it) : std::next(it);
         }
         const std::size_t before = rows.size();
         rtx::opprints::RowsOf(pr, names, rows);
@@ -1288,6 +1364,11 @@ std::string OpPrintsTable(const std::vector<std::pair<std::wstring, std::wstring
         std::snprintf(line, sizeof(line), "%s%s %08x", from.empty() ? "" : ", ", ver.c_str(), pe.stamp);
         from += line;
     }
+    char buf[64];
+    for (const TableRow& r : base) {
+        std::snprintf(buf, sizeof(buf), "\t%d\t%d\t%016llx", r.depth, r.unique, (unsigned long long)r.print);
+        rows.insert(r.name + buf);
+    }
     return rtx::opprints::TableText(rows, from);
 }
 
@@ -1299,6 +1380,195 @@ std::map<std::string, std::uint32_t> OpNames() {
 std::vector<SpotCheck> SpotChecks() {
     std::lock_guard<std::mutex> lk(g_mu);
     return g_cache.spots;
+}
+
+// A handler reports a bad argument under its command's name: the whole text ("loc_setalpha"), or
+// the text before a colon ("_cc_list_addentry: ...", "jag::opcode::_picking_setmaxdistance: ...").
+// The name's characters at `t`, empty when the text is no command name.
+static std::string CommandNameIn(const std::uint8_t* t, std::size_t n) {
+    static const char kScope[] = "jag::opcode::";
+    std::size_t i = 0;
+    if (n > sizeof(kScope) - 1 && std::memcmp(t, kScope, sizeof(kScope) - 1) == 0) i = sizeof(kScope) - 1;
+    if (i < n && t[i] == '_') ++i;
+    const std::size_t st = i;
+    int parts = 0; bool inPart = false;
+    for (; i < n; ++i) {
+        const std::uint8_t c = t[i];
+        const bool lower = c >= 'a' && c <= 'z', digit = c >= '0' && c <= '9';
+        if (lower || (digit && i > st)) { if (!inPart) { inPart = true; ++parts; } continue; }
+        if (c == '_' && inPart) { inPart = false; continue; }
+        break;
+    }
+    if (parts < 2 || !inPart || i - st < 6) return {};
+    if (i != n && !(i + 1 < n && t[i] == ':' && t[i + 1] == ' ')) return {};
+    if (t[st] < 'a' || t[st] > 'z') return {};
+    return std::string(reinterpret_cast<const char*>(t + st), i - st);
+}
+
+// One routine's command names and the code it refers to outside itself (direct calls and jumps,
+// and routines it takes the address of).
+static void NamesAndCode(const rtx::opprints::Image& im, const rtx::opprints::Scan& s, std::uint32_t rva, std::uint32_t cap,
+                         std::set<std::string>& names, std::set<std::uint32_t>* code) {
+    using namespace rtx::opprints;
+    std::uint32_t avail = 0;
+    const std::uint8_t* p = im.At(rva, &avail);
+    const auto e = im.ends.find(rva);
+    const bool known = e != im.ends.end();
+    const std::uint32_t len = known && e->second - rva < cap ? e->second - rva : cap;
+    std::uint32_t at = 0; bool flowEnd = false;
+    while (p && at < len) {
+        if (!known && at > 0 && (s.IsStart(rva + at) || (flowEnd && at < avail && p[at] == 0xCC))) break;
+        Insn in;
+        if (at >= avail || !Decode(p + at, avail - at < 15 ? avail - at : 15, in)) break;
+        if (in.rip && in.dispSize == 4 && in.dispAt >= 2 && p[at + in.dispAt - 2] == 0x8D) {
+            std::int32_t d; std::memcpy(&d, p + at + in.dispAt, 4);
+            const std::int64_t t = (std::int64_t)rva + at + in.len + d;
+            const std::uint8_t* text = nullptr;
+            if (const std::size_t n = TextAt(im, t, text)) { const std::string nm = CommandNameIn(text, n); if (!nm.empty()) names.insert(nm); }
+            else if (code && im.InText(t)) code->insert((std::uint32_t)t);
+        }
+        if (code && in.immSize == 4 && (in.kind == kCall || in.kind == kJmp)) {
+            std::int32_t rel; std::memcpy(&rel, p + at + in.immAt, 4);
+            const std::int64_t t = (std::int64_t)rva + at + in.len + rel;
+            if (im.InText(t) && !(t >= rva && t < (std::int64_t)rva + len)) code->insert((std::uint32_t)t);
+        }
+        at += in.len;
+        flowEnd = in.kind == kRet || in.kind == kJmp || in.kind == kJmpOther;
+    }
+}
+
+// The operations that spell their own command: a name counts when one handler alone carries it,
+// in its own body or in a routine no other handler reaches, and that handler carries no other.
+static std::map<std::uint32_t, std::string> SelfNames(const rtx::opprints::Image& im, const std::map<std::uint32_t, std::uint32_t>& handlers) {
+    constexpr std::uint32_t kBody = 0x2000, kHelper = 0x1000;
+    rtx::opprints::Scan s; s.im = &im;
+    for (const auto& kv : im.ends) s.starts.push_back(kv.first);
+    for (const auto& kv : handlers) s.starts.push_back(kv.second);
+    std::sort(s.starts.begin(), s.starts.end());
+    s.starts.erase(std::unique(s.starts.begin(), s.starts.end()), s.starts.end());
+    std::map<std::uint32_t, std::vector<std::uint32_t>> opsOf;   // handler -> its operations
+    for (const auto& kv : handlers) opsOf[kv.second].push_back(kv.first);
+    std::map<std::uint32_t, std::set<std::string>> names;        // handler -> the names it carries
+    std::map<std::uint32_t, std::set<std::uint32_t>> code;
+    std::map<std::uint32_t, int> reached;
+    for (const auto& kv : opsOf) {
+        NamesAndCode(im, s, kv.first, kBody, names[kv.first], &code[kv.first]);
+        for (const std::uint32_t c : code[kv.first]) ++reached[c];
+    }
+    for (const auto& kv : opsOf)
+        for (const std::uint32_t c : code[kv.first])
+            if (reached[c] == 1 && !opsOf.count(c)) NamesAndCode(im, s, c, kHelper, names[kv.first], nullptr);
+    std::map<std::string, int> owners;
+    for (const auto& kv : names) for (const auto& n : kv.second) ++owners[n];
+    std::map<std::uint32_t, std::string> out;
+    for (const auto& kv : names) {
+        const std::string* only = nullptr; int mine = 0;
+        for (const auto& n : kv.second) if (owners[n] == 1) { only = &n; ++mine; }
+        if (mine != 1) continue;
+        std::string up = *only;
+        for (char& c : up) if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+        if (opsOf[kv.first].size() == 1) out[opsOf[kv.first].front()] = up;
+    }
+    return out;
+}
+
+// The component operations: CC_X (the active component) and IF_X (a component by id) hand one shared
+// routine to one of two runners, and the routine spells the pair's command as "cc_if_x". The runners
+// are told apart by the names already known: each serves operations of one prefix only.
+static std::map<std::uint32_t, std::string> ComponentNames(const rtx::opprints::Image& im, const std::map<std::uint32_t, std::uint32_t>& handlers,
+                                                           const std::map<std::uint32_t, ExeOpName>& known) {
+    constexpr std::uint32_t kBody = 0x2000, kRoutine = 0x1000;
+    constexpr int kMinVotes = 12;
+    static const std::string kPair = "cc_if_";
+    rtx::opprints::Scan s; s.im = &im;
+    for (const auto& kv : im.ends) s.starts.push_back(kv.first);
+    for (const auto& kv : handlers) s.starts.push_back(kv.second);
+    std::sort(s.starts.begin(), s.starts.end());
+    s.starts.erase(std::unique(s.starts.begin(), s.starts.end()), s.starts.end());
+    std::map<std::uint32_t, std::set<std::uint32_t>> code;       // operation -> the code it refers to
+    std::map<std::uint32_t, int> perHandler;
+    for (const auto& kv : handlers) ++perHandler[kv.second];
+    struct Votes { int cc = 0, iff = 0; };
+    std::map<std::uint32_t, Votes> votes;                        // routine -> prefixes of the operations that refer to it
+    for (const auto& kv : handlers) {
+        std::set<std::string> unused;
+        NamesAndCode(im, s, kv.second, kBody, unused, &code[kv.first]);
+        const auto k = known.find(kv.first);
+        if (k == known.end()) continue;
+        const std::string pre = k->second.name.substr(0, 3);
+        if (pre != "CC_" && pre != "IF_") continue;
+        for (const std::uint32_t c : code[kv.first]) { Votes& v = votes[c]; ++(pre == "CC_" ? v.cc : v.iff); }
+    }
+    std::map<std::uint32_t, const char*> runner;
+    for (const auto& kv : votes) {
+        const int lead = (std::max)(kv.second.cc, kv.second.iff), other = (std::min)(kv.second.cc, kv.second.iff);
+        if (lead >= kMinVotes && other * 32 <= lead) runner[kv.first] = kv.second.cc > kv.second.iff ? "CC_" : "IF_";
+    }
+    std::map<std::uint32_t, std::map<std::string, std::vector<std::uint32_t>>> users;   // routine -> prefix -> operations
+    for (const auto& kv : code) {
+        if (perHandler[handlers.at(kv.first)] != 1) continue;
+        const char* side = nullptr; bool mixed = false;
+        for (const std::uint32_t c : kv.second) {
+            const auto r = runner.find(c);
+            if (r == runner.end()) continue;
+            if (side && std::strcmp(side, r->second) != 0) mixed = true;
+            side = r->second;
+        }
+        if (!side || mixed) continue;
+        for (const std::uint32_t c : kv.second) if (!runner.count(c)) users[c][side].push_back(kv.first);
+    }
+    std::map<std::uint32_t, std::string> out;
+    for (const auto& kv : users) {
+        std::set<std::string> names;
+        NamesAndCode(im, s, kv.first, kRoutine, names, nullptr);
+        const std::string* only = nullptr; int mine = 0;
+        for (const std::string& n : names) if (n.compare(0, kPair.size(), kPair) == 0) { only = &n; ++mine; }
+        if (mine != 1) continue;
+        std::string up = only->substr(kPair.size());
+        for (char& c : up) if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+        for (const auto& side : kv.second) if (side.second.size() == 1) out[side.second.front()] = side.first + up;
+    }
+    return out;
+}
+
+std::vector<ExeOpName> ExeOpNames(const std::wstring& exePath, std::vector<ExeOpName>* labels) {
+    std::vector<ExeOpName> out;
+    std::vector<std::uint8_t> f; Pe pe{};
+    std::map<std::uint32_t, std::uint32_t> handlers;
+    rtx::opprints::Image im;
+    if (!ReadFile(exePath, f) || !ParsePe(f, pe) || !Handlers(pe, handlers) || !rtx::opprints::Open(f.data(), f.size(), false, im)) return out;
+    std::map<std::uint32_t, ExeOpName> byOp;
+    rtx::opprints::Prints pr;
+    rtx::opprints::Take(im, handlers, pr);
+    rtx::opprints::Named byCode;
+    rtx::opprints::Resolve(pr, rtx::opprints::kRefs, rtx::opprints::kRefCount, byCode);
+    for (const auto& kv : byCode.byName) {
+        if (!Placeholder(kv.first)) byOp[kv.second] = { kv.second, kv.first, false };
+        else if (labels) labels->push_back({ kv.second, kv.first, false });
+    }
+    // operations alike in code get no name here: the linker folds equal routines into one handler,
+    // and its name belongs to one of the operations on it, not to all of them
+    for (const auto& kv : SelfNames(im, handlers)) byOp[kv.first] = { kv.first, kv.second, true };
+    for (const auto& kv : ComponentNames(im, handlers, byOp)) byOp[kv.first] = { kv.first, kv.second, true };
+    // one name, one handler: a name two handlers end up with names neither
+    std::map<std::string, std::set<std::uint32_t>> on;
+    for (const auto& kv : byOp) on[kv.second.name].insert(handlers[kv.first]);
+    for (const auto& kv : byOp) if (on[kv.second.name].size() == 1) out.push_back(kv.second);
+    return out;
+}
+
+std::string ExeOpNamesJson(const std::wstring& exePath) {
+    std::string o = "[";
+    std::vector<ExeOpName> labels;
+    for (const ExeOpName& n : ExeOpNames(exePath, &labels)) {
+        if (o.size() > 1) o += ",";
+        o += "{\"op\":" + std::to_string(n.op) + ",\"name\":\"" + n.name + "\",\"own\":" + (n.own ? "true" : "false") + "}";
+    }
+    for (const ExeOpName& n : labels) {
+        if (o.size() > 1) o += ",";
+        o += "{\"op\":" + std::to_string(n.op) + ",\"label\":\"" + n.name + "\"}";
+    }
+    return o + "]";
 }
 
 std::map<std::uint32_t, std::uint32_t> ExeHandlers(const std::wstring& exePath) {

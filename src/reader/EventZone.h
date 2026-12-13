@@ -58,7 +58,7 @@ inline void refJson(std::string& o, std::uint32_t v) {
 // subs with smart quantities (u16 BE, or u32 BE with bit 31 clear when the first byte is above 0x7f).
 enum Sub { kObjAdd = 0x00, kAreaSound2 = 0x01, kSpotAnim2 = 0x02, kSub03 = 0x03, kAreaSound = 0x04,
            kProjectile = 0x05, kObjCount = 0x06, kLocVar1 = 0x07, kLocVar2 = 0x08, kObjAddOwned = 0x09,
-           kObjDel = 0x0A, kSpotAnim = 0x0B, kLocDel = 0x0C, kLocAdd = 0x0D, kSub0E = 0x0E,
+           kObjDel = 0x0A, kSpotAnim = 0x0B, kLocDel = 0x0C, kLocAnim = 0x0D, kSub0E = 0x0E,
            kProjectile20 = 0x0F, kProjectile28 = 0x10, kProjectile29 = 0x11,
            kObjAddBig = 0x12, kObjAddOwnedBig = 0x13, kObjCountBig = 0x14 };
 // The descriptor lengths of the zone table (-1 for subs 7, 8, 0xE and the added subs). The table is
@@ -105,7 +105,7 @@ inline int itemLen(int sub, const std::uint8_t* b, std::uint32_t n) {
     case kLocVar2:   // exe+0x113170: position b0, id b1..b4, b5+0x80 type (bit 7 = transform)
         if (n < 6) return -1;
         len = 6; transform = ((std::uint8_t)(b[5] + 0x80) >> 7) != 0; break;
-    case kLocAdd:    // exe+0x114510: -b0 type (bit 7 = transform), then 6 more bytes
+    case kLocAnim:   // -b0 type (bit 7 = transform), then 6 more bytes
         if (n < 7) return -1;
         len = 7; transform = ((std::uint8_t)(0 - b[0]) >> 7) != 0; break;
     case kLocDel:    // position 0x80-b0, b1+0x80 type (bit 7 = transform)
@@ -264,11 +264,16 @@ inline bool subJson(std::string& o, int sub, const std::uint8_t* b, std::uint32_
         o += "\"kind\":\"loc_add\",\"form\":8,"; tileJson(o, b[0]);
         std::snprintf(t, sizeof(t), ",\"loc\":%u,\"type\":%u,\"rot\":%u,\"extra\":%u", id, (k >> 2) & 0x1F, k & 3, k >> 7); o += t; return true;
     }
-    case kLocAdd: {          // exe+0x140E80: -b0: type bits 2-6, rotation bits 0-1, bit 7 = transform follows (itemLen counts it); id = b3 b4 b1 b2; b5 raw; position -b6
+    case kLocAnim: {         // the map object already in the slot plays an animation. -b0: shape bits 2-6, rotation bits 0-1, bit 7 = transform follows (itemLen counts it); animation = b3 b4 b1 b2; delay -b5; position -b6
         const std::uint8_t k = (std::uint8_t)(0 - b[0]);
         const std::uint32_t id = ((std::uint32_t)b[3] << 24) | ((std::uint32_t)b[4] << 16) | ((std::uint32_t)b[1] << 8) | b[2];
-        o += "\"kind\":\"loc_add\","; tileJson(o, (std::uint8_t)(0 - b[6]));
-        std::snprintf(t, sizeof(t), ",\"loc\":%u,\"type\":%u,\"rot\":%u,\"extra\":%u,\"a\":%u", id, (k >> 2) & 0x1F, k & 3, k >> 7, (unsigned)(std::uint8_t)(0 - b[5])); o += t; return true;
+        o += "\"kind\":\"loc_anim\","; tileJson(o, (std::uint8_t)(0 - b[6]));
+        std::snprintf(t, sizeof(t), ",\"anim\":%d,\"type\":%u,\"rot\":%u,\"extra\":%u,\"delay\":%u", (int)id, (k >> 2) & 0x1F, k & 3, k >> 7, (unsigned)(std::uint8_t)(0 - b[5])); o += t; return true;
+    }
+    case kSub03:
+    case kSub0E: {           // map object type u32 BE and a slot of its lists; the object's models take every value of that list
+        if (n < 5) return false;
+        std::snprintf(t, sizeof(t), "\"kind\":\"zone_sub\",\"sub\":%d,\"loc\":%u,\"slot\":%u", sub, u32be(b), (unsigned)b[4]); o += t; return true;
     }
     case kProjectile29: {    // real handler 0x140115E70 (instruction listing): position b0, flags b1, i8 b2, i8 b3, 24-bit offset pairs at 4 and 7 (11-bit x/y, flag), graphic u16 BE at 10, start height i16 BE at 12 (x4), end height i16 BE at 14 (x4), start u16 at 16, end u16 at 18, b20, u16 at 21 (x4), 24-bit at 23 and 26 (passed shifted left 8; meaning not pinned)
         const auto off = [](const std::uint8_t* q) { const std::uint32_t v = ((std::uint32_t)q[0] << 16) | ((std::uint32_t)q[1] << 8) | q[2]; return std::make_pair((int)(v & 0x7FF) - 0x3FF, (int)((v >> 11) & 0x7FF) - 0x3FF); };
@@ -303,7 +308,7 @@ inline int subForOpcode(int op) {   // -1 = not a zone item opcode
     // Subs 1 and 9 have no top-level opcode; 0xB5 (5 bytes) and 0x90 (var-byte) carry subs 3 and 14, whose bodies are not decoded.
     switch (op) { case 0x33: return kObjAdd; case 0x6D: return kObjDel; case 0x46: return kObjCount; case 0x0E: return kSpotAnim;
                   case 0xBC: return kSpotAnim2; case 0x9A: return kProjectile; case 0xA4: return kAreaSound; case 0x1A: return kLocDel;
-                  case 0x4B: return kLocAdd; case 0x72: return kProjectile20; case 0xA9: return kProjectile28; case 0xC4: return kProjectile29;
+                  case 0x4B: return kLocAnim; case 0x72: return kProjectile20; case 0xA9: return kProjectile28; case 0xC4: return kProjectile29;
                   case 0xB5: return kSub03; case 0x90: return kSub0E; default: return -1; }
 }
 

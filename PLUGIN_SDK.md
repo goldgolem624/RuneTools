@@ -273,6 +273,7 @@ RuneTools events in the same style.
 | `ObjStackEntityChanged` | `objType, oldCount, newCount, isOwner, ownerIndex, coordGrid` | a ground stack changed quantity |
 | `LocAdded` | `config, shapeType, shapeTypeName, rotationType, rotationTypeName, coordGrid` | a map object was placed or replaced |
 | `LocRemoved` | `shapeType, shapeTypeName, rotationType, rotationTypeName, coordGrid` | a map object was removed |
+| `LocAnimation` | `animation, animationDelay, shapeType, shapeTypeName, rotationType, rotationTypeName, coordGrid` | a map object played an animation |
 | `GrandExchangeOfferUpdated` | `market, slot, listing {stage, stageName, type, typeName, item, price, itemCount, soldCount, goldFromSale}` | a Grand Exchange offer changed; `slot` counts from 0; `listing` is `null` when the slot was cleared |
 | `ServerLogic` | `tick, dtMs` | one per 600 ms server tick |
 | `ZoneCleared` | `coordGrid` | an 8x8 zone dropped its ground items |
@@ -295,7 +296,7 @@ RuneTools events in the same style.
 | `MiniMapStateChanged` | `value, mode, shown` | the minimap mode changed |
 | `ServerPing` | `a, b` | a server ping |
 | `UnknownZoneItem` | `sub, hex` | a zone item whose body has no decoder yet |
-| `UnknownPacket` | `op, len, hex` | any other captured packet |
+| `UnknownPacket` | `op, len, hex, name?, values?, unverified?` | any other captured packet; `name` and `values` when the packet is in `state.packetKinds()` |
 | `*` | the event | every kind |
 
 `state.events(sinceSeq)` returns the same events: `{seq, tick, events}`, the 512 newest after `sinceSeq`.
@@ -414,12 +415,42 @@ await rtx.plugin.state.social();
 //      friends:[ { name, world, worldName, rank, prev, notes }, ... ],
 //      ignores:[ { name, prev, notes, temporary }, ... ],
 //      friendsChat: { name, owner, rank, kickRank, count, users:[ { name, world, rank } ] } | null,
-//      group: { name, maxSize, ownerSlot, count, members:[ { name, online, rank, status, team } ] } | null }
+//      clanChannel: { name, talkRank, kickRank, count, users:[ { name, world, rank } ] } | null,
+//      group: { name, maxSize, ownerSlot, count, members:[ { name, online, rank, status, team, lifepoints?, maxLifepoints? } ] } | null }
 ```
 
 - `world` 0 on a friend means offline; `prev` is the previous name.
-- `friendsChat` is null outside a channel; `group` is null without a player group.
+- `friendsChat` is null outside a channel; `group` is null without a player group. A member has `lifepoints` while it is on your world.
 - Names are display names.
+
+#### state.worlds()
+
+| Scope | Arguments | Returns |
+|---|---|---|
+| `state.read` | none | object below; `null` when the client is not running |
+
+```js
+await rtx.plugin.state.worlds();
+// -> { in:true, world, count,
+//      worlds:[ { world, flags, members, activity, country, location, players, ping }, ... ] }
+```
+
+- The game's own world list, in its order; empty until the client has fetched it.
+- `players` is -1 for a world that is offline; `ping` is 0 until the game has measured it.
+
+#### state.packetKinds()
+
+| Scope | Arguments | Returns |
+|---|---|---|
+| `state.read` | none | array below |
+
+```js
+await rtx.plugin.state.packetKinds();
+// -> [ { kind, op, len, sure, values:[ 'name', ... ] }, ... ]
+```
+
+- Server packets with a name but no event of their own; they arrive as `UnknownPacket` with `name` and `values`.
+- `sure` false: the name or a value name is not confirmed in game.
 
 #### state.walkable(x, y, plane, r)
 
@@ -1129,6 +1160,27 @@ await rtx.plugin.cache.dbRows(388);
 - One entry per row: `f` row id, `i` int columns, `s` string columns, keyed by column number.
 - A column with several values per row lists them in order.
 - Static: fetch once.
+
+#### cache.ifaceGroup(group)
+
+| Scope | Arguments | Returns |
+|---|---|---|
+| `cache.read` | `group` int: interface id | object below |
+
+```js
+await rtx.plugin.cache.ifaceGroup(1477);
+// -> { group, comps:[ { id, t, tn?, par, x, y, w, h, ct?, hid?, text?, sprite?, model?, sw?, sh?, col?,
+//        ops?:[ 'Option', ... ], opBase?, targetVerb?, pauseText?, events?, stylesheet?,
+//        keys?:[ { op, code, held }, ... ], params?:{ paramId: value, ... },
+//        hooks?:[ { slot, on?, script, args:[ ... ] } ],
+//        watch?:{ varps?, invs?, stats?, varcs?, varcstrs? } }, ... ] }
+```
+
+- Component definitions as the cache holds them: `t` type id, `tn` its name (`layer`, `text`, `graphic`, `button`, `input`, `list`, ...), `par` parent, `hid` hidden by default.
+- `ops` are the right-click options in slot order, `keys` the keys that run them; `events` is the component's event mask, `pauseText` a dialog button's text.
+- `hooks` are the scripts a component runs, `on` the event (`onLoad`, `onOp`, `onClick`, `onDrag`, `onTimer`, `onVarTransmit`, ...); absent for the text input hook, which has no known name.
+- `watch` lists what each transmit hook listens for.
+- Static: fetch once per group.
 
 #### cache.abilityConfigs(), abilityTips()
 

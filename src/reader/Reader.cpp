@@ -4,6 +4,7 @@
 #include "Hitmarks.h"
 #include "BuffVars.h"
 #include "EventZone.h"
+#include "PacketShapes.h"
 #include "../cache/CacheReader.h"
 #include "../shared/Log.h"
 #include "../../companion/SceneOffsets.h" // client memory offsets shared with the companion
@@ -23,6 +24,7 @@
 #include "../../companion/VarStoreCode.h"
 #include "../../companion/ActorCode.h"
 #include "../../companion/PacketRefTable.h"  // server packets by identity (PacketIds.h)  // var store hash maps read off the stores' own lookups
+#include "../../companion/PacketNames.h"     // every server packet's kind and the names of a fixed-length one's values
 #include "../../companion/PacketReadsRef.h"  // fixed-length packet layouts read from the handlers (PacketReads.h)
 #include "HealthRun.h"
 #include "CodeScan.h"
@@ -87,6 +89,9 @@ constexpr int       kMainAnchorAdjust  = -32;
 // below when the client cannot prove them, so a game update moves them without a rebuild.
 std::uint32_t kOffClientClock = 0x528;
 std::uint32_t kOffWorld   = 0x199C8;   // root + this -> ptr -> +0x20 -> +0x8 = world(int)
+// The world list (rules wl.*): the manager's vector of record pointers in list order, and a record.
+std::uint32_t kWlSorted = 0x120, kWlNumber = 0x48, kWlFlags = 0x28, kWlActivity = 0x50, kWlCountry = 0x08,
+              kWlLocation = 0x10, kWlPlayers = 0x80, kWlPing = 0x84;
 std::uint32_t kOffStatus  = 0x19FC0;   // root + this = status(int8)
 std::uint32_t kOffStats   = 0x19930;   // root + this -> stats container
 std::uint32_t kStatsInner = 0x72E8;    // stats container + this -> skill block
@@ -1035,6 +1040,14 @@ struct CalibratedOffset { const char* name; std::uint32_t* at; std::uint32_t com
 const CalibratedOffset kCalibrated[] = {
     { "kOffClientClock", &kOffClientClock, kOffClientClock },
     { "kOffWorld",       &kOffWorld,       kOffWorld },
+    { "wl.sorted",       &kWlSorted,       kWlSorted },
+    { "wl.number",       &kWlNumber,       kWlNumber },
+    { "wl.flags",        &kWlFlags,        kWlFlags },
+    { "wl.activity",     &kWlActivity,     kWlActivity },
+    { "wl.country",      &kWlCountry,      kWlCountry },
+    { "wl.location",     &kWlLocation,     kWlLocation },
+    { "wl.players",      &kWlPlayers,      kWlPlayers },
+    { "wl.ping",         &kWlPing,         kWlPing },
     { "kOffStatus",      &kOffStatus,      kOffStatus },
     { "kOffStats",       &kOffStats,       kOffStats },
     { "kStatsInner",     &kStatsInner,     kStatsInner },
@@ -1245,6 +1258,8 @@ void calibrate_offsets(HANDLE h) {
         // the fixed-length packets' field layouts from their handlers, paired with the reference build's
         if (P.ok) rtx::preads::Derive(file.data(), file.size(), rtx::preads::kRefReads, rtx::preads::kRefReadsCount, P.invoke, sizeof(P.invoke) / sizeof(P.invoke[0]));
         else rtx::preads::Current() = rtx::preads::Layouts{};
+        if (P.ok) rtx::shapes::Derive(file.data(), file.size(), P.invoke, sizeof(P.invoke) / sizeof(P.invoke[0]));
+        else rtx::shapes::Current().clear();
         const auto& PL = rtx::preads::Current();
         int same = 0, off = 0;
         for (const auto& kv : PL.byRef) { if (kv.second.state == rtx::preads::kSame) ++same; else if (kv.second.state == rtx::preads::kOff) ++off; }
@@ -3156,6 +3171,21 @@ static bool dom_table(HANDLE h, std::uint64_t table, int& div, int& count) {
 
 static void append_json_str(std::string& out, const std::string& s);
 
+// One int var of a domain store; nullopt when the store holds no such var.
+static std::optional<int> dom_int(HANDLE h, std::uint64_t table, int id) {
+    int div = 0, count = 0;
+    if (!dom_table(h, table, div, count)) return std::nullopt;
+    const std::uint64_t ba = rpm<std::uint64_t>(h, table + 0x10).value_or(0);
+    std::uint64_t node = rpm<std::uint64_t>(h, ba + (std::uint64_t)((unsigned)id % (unsigned)div) * 8).value_or(0);
+    for (int steps = 0; steps < 512 && node > 0x10000; ++steps) {
+        std::uint8_t nb[0x30];
+        if (!rpm_bytes(h, node, nb, sizeof(nb))) break;
+        if (*reinterpret_cast<const std::int32_t*>(nb) == id) return nb[0x20] == 0 ? std::optional<int>(*reinterpret_cast<const std::int32_t*>(nb + 8)) : std::nullopt;
+        node = *reinterpret_cast<const std::uint64_t*>(nb + kVarNodeNext);
+    }
+    return std::nullopt;
+}
+
 static void dom_dump(HANDLE h, std::uint64_t table, int domain, std::string& out, bool& first) {
     int div = 0, count = 0;
     if (!dom_table(h, table, div, count)) return;
@@ -3869,7 +3899,42 @@ static bool ev_item_vars(const std::uint8_t* b, std::uint32_t n, std::uint32_t& 
     return true;
 }
 
-bool ev_decode(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, int len, const TrackerDefs* trk = nullptr) {
+// A fixed-length packet with no decoder of its own, by the name table: its named values, read
+// through its reference fields. `b` is in the reference form here (ev_known translated it).
+bool ev_named_values(std::string& o, int op, const std::uint8_t* b, std::uint32_t n) {
+    struct Named { const rtx::pktnames::Row* row = nullptr; std::vector<rtx::preads::Field> fields; std::vector<std::string> names; };
+    static const std::map<int, Named> all = [] {
+        std::map<int, Named> m;
+        for (const rtx::pktnames::Row& r : rtx::pktnames::kRows) {
+            if (r.len <= 0 || !r.fields[0]) continue;
+            const rtx::preads::RefProgram* prog = nullptr; int rows = 0;
+            for (const rtx::preads::RefProgram& p : rtx::preads::kRefReads) if (p.op == r.op) { prog = &p; ++rows; }
+            if (rows != 1 || prog->len != r.len || prog->fields[0] == '[') continue;
+            Named nm; nm.row = &r;
+            rtx::preads::ParseRef(prog->fields, nullptr, &nm.fields);
+            std::string s = r.fields; std::size_t at = 0;
+            for (;;) { const std::size_t c = s.find(',', at); nm.names.push_back(s.substr(at, c == std::string::npos ? c : c - at)); if (c == std::string::npos) break; at = c + 1; }
+            if (nm.names.size() == nm.fields.size()) m.emplace(r.op, std::move(nm));
+        }
+        return m;
+    }();
+    const auto it = all.find(op);
+    if (it == all.end() || (int)n != it->second.row->len) return false;
+    const rtx::preads::State st = rtx::preads::StateOf(op);
+    if (st != rtx::preads::kPaired && st != rtx::preads::kSame) return false;
+    std::string v = "\"kind\":\""; v += it->second.row->kind; v += "\"";
+    for (std::size_t i = 0; i < it->second.fields.size(); ++i) {
+        if (it->second.names[i].empty()) continue;
+        std::int64_t x = 0;
+        if (!rtx::preads::Value(it->second.fields[i], b, n, x)) return false;
+        v += ",\"" + it->second.names[i] + "\":" + std::to_string(x);
+    }
+    if (!it->second.row->sure) v += ",\"unverified\":true";
+    o += v;
+    return true;
+}
+
+bool ev_known(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, int len, const TrackerDefs* trk = nullptr) {
     char t[128];
     // a fixed-length packet goes back into the reference build's wire form, the one the decoders
     // below are written for; one whose layout was not read from its handler stays raw. A packet read
@@ -4185,8 +4250,31 @@ bool ev_decode(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, i
         std::snprintf(t, sizeof(t), "\"kind\":\"minimap_state\",\"value\":%u,\"mode\":%u,\"shown\":%s", b[0], b[0] % 3, b[0] < 3 ? "true" : "false");
         o += t; return true;
     default:
-        return false;
+        return ev_named_values(o, op, b, n);
     }
+}
+
+// One captured packet as an event. A packet the reader has a decoder for comes out decoded or not
+// at all (false: the caller reports it raw, and the health rows count it); any other packet the
+// name table knows comes out under its kind with its bytes.
+bool ev_decode(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, int len, const TrackerDefs* trk = nullptr) {
+    const std::size_t mark = o.size();
+    const rtx::pktnames::Row* r = rtx::pktnames::Of(op);
+    const bool shaped = r && rtx::shapes::ShapeJson(o, op, r->kind, b, n, len, chat_pkt_escape);   // read from the running exe alone, before a paired layout
+    if (!shaped) {
+        o.resize(mark);
+        if (ev_known(o, op, b, n, len, trk)) return true;
+        o.resize(mark);
+        for (const auto& e : rtx::sops::kExpected) if (e.op == op) return false;
+        if (!r) return false;
+    }
+    if (shaped || rtx::shapes::RecordJson(o, op, r->kind, b, n, len, chat_pkt_escape)) {
+        if (!r->sure) o += ",\"unverified\":true";
+        return true;
+    }
+    o.resize(mark);
+    o += "\"kind\":\""; o += r->kind; o += "\",\"undecoded\":true,\"hex\":\""; ev_hex(o, b, n); o += "\"";
+    return true;
 }
 }  // namespace
 
@@ -11084,6 +11172,41 @@ static std::string social_name(HANDLE h, std::uint64_t str) {
     return o;
 }
 
+// The world list as the client holds it: the records in the game's own list order. Empty until the
+// client has fetched the list (it does at the lobby and when the world switcher opens).
+std::string WorldsJson(std::uint32_t pid) {
+    auto ps = snap_proc(pid);
+    if (!ps) return "{\"in\":false}";
+    HANDLE h = ps.h;
+    auto root = rpm<std::uint64_t>(h, ps.mgva);
+    if (!root || *root <= 0x10000) return "{\"in\":false}";
+    auto heap = [](std::uint64_t p) { return p > 0x10000 && p <= 0x00007FFFFFFFFFFFull; };
+    const std::uint64_t mgr = rpm<std::uint64_t>(h, *root + kOffWorld).value_or(0);
+    if (!heap(mgr)) return "{\"in\":false}";
+    int world = -1;
+    if (const std::uint64_t cur = rpm<std::uint64_t>(h, mgr + 0x20).value_or(0); heap(cur)) world = rpm<std::int32_t>(h, cur + 8).value_or(-1);
+    const std::uint64_t b = rpm<std::uint64_t>(h, mgr + kWlSorted).value_or(0), e = rpm<std::uint64_t>(h, mgr + kWlSorted + 8).value_or(0);
+    std::string rows; int n = 0;
+    if (heap(b) && e >= b && (e - b) % 8 == 0 && (e - b) / 8 <= 2000) {
+        std::vector<std::uint64_t> recs((std::size_t)((e - b) / 8));
+        if (!recs.empty() && !rpm_bytes(h, b, recs.data(), recs.size() * 8)) recs.clear();
+        for (const std::uint64_t rec : recs) {
+            if (!heap(rec)) continue;
+            const int id = rpm<std::int32_t>(h, rec + kWlNumber).value_or(-1);
+            if (id <= 0 || id > 100000) continue;
+            const std::uint32_t flags = rpm<std::uint32_t>(h, rec + kWlFlags).value_or(0);
+            int players = rpm<std::int32_t>(h, rec + kWlPlayers).value_or(-1), ping = rpm<std::int32_t>(h, rec + kWlPing).value_or(0);
+            if (players < -1 || players > 100000) players = -1;
+            if (ping < 0 || ping > 60000) ping = 0;
+            if (n++) rows.push_back(',');
+            rows += "{\"world\":" + std::to_string(id) + ",\"flags\":" + std::to_string(flags) + ",\"members\":" + ((flags & 1) ? "true" : "false") +
+                    ",\"activity\":\"" + json_escape(social_name(h, rec + kWlActivity)) + "\",\"country\":" + std::to_string(rpm<std::int32_t>(h, rec + kWlCountry).value_or(0)) +
+                    ",\"location\":\"" + json_escape(social_name(h, rec + kWlLocation)) + "\",\"players\":" + std::to_string(players) + ",\"ping\":" + std::to_string(ping) + "}";
+        }
+    }
+    return "{\"in\":true,\"world\":" + std::to_string(world) + ",\"count\":" + std::to_string(n) + ",\"worlds\":[" + rows + "]}";
+}
+
 // Social state (951-1).
 // Friends: [MD+0x19988] state i32 +0x10 (2 = loaded), entries +0x18..+0x20 of 0x78: name string +0,
 // previous name +0x18, world i32 +0x30 (0 = offline), world name +0x38, rank i32 +0x50, notes +0x60.
@@ -11092,7 +11215,7 @@ static std::string social_name(HANDLE h, std::uint64_t str) {
 // users +0x40..+0x48 of 0x50: name +0, world i32 +0x30, rank i32 +0x34, display name +0x38.
 // Player group: [[MD+0x19960]+8] name +8, max size i16 +0x22, owner slot i32 +0x90, members
 // +0x60..+0x68 of 0xB0: name +0x18, last seen node i16 +0x32, online u8 +0x34, rank u8 +0x35,
-// status i32 +0x38, team i32 +0x3C.
+// status i32 +0x38, team i32 +0x3C, shared vars +0x40 (a var store).
 std::string SocialJson(std::uint32_t pid) {
     auto ps = snap_proc(pid);
     if (!ps) return "{\"in\":false}";
@@ -11165,6 +11288,29 @@ std::string SocialJson(std::uint32_t pid) {
                    ",\"kickRank\":" + std::to_string(r32(ch + 0x3C)) + ",\"count\":" + std::to_string(nu) + ",\"users\":[" + users + "]}";
         }
     }
+    // clan chat channel: the channel object the clan manager holds while one is listened to; its
+    // users are 0x30 apiece (rank +0, world +4, name +0x10), the clan name sits at +0x38 and the
+    // talk and kick ranks at +0x54 and +0x58. Read from the channel operations, not yet seen in game.
+    std::string clan = "null";
+    if (const std::uint64_t cm = r64(*root + kOffClanSettings); heap(cm)) {
+        if (const std::uint64_t ch = r64(cm + 0x78); heap(ch)) {
+            std::string users; int nu = 0;
+            std::uint64_t u0 = 0;
+            const int n = vec_count(ch, 0x30, 600, u0);
+            for (int i = 0; i < n; ++i) {
+                const std::uint64_t e = u0 + (std::uint64_t)i * 0x30;
+                const std::string name = social_name(h, e + 0x10);
+                if (name.empty()) continue;
+                const int rank = r32(e), cw = r32(e + 4);
+                if (nu++) users.push_back(',');
+                users += "{\"name\":\"" + json_escape(name) + "\",\"world\":" + std::to_string(cw >= 0 && cw <= 2000 ? cw : 0) +
+                         ",\"rank\":" + std::to_string(rank >= -1 && rank < 1000 ? rank : -1) + "}";
+            }
+            if (n >= 0)
+                clan = "{\"name\":\"" + json_escape(social_name(h, ch + 0x38)) + "\",\"talkRank\":" + std::to_string(r32(ch + 0x54)) +
+                       ",\"kickRank\":" + std::to_string(r32(ch + 0x58)) + ",\"count\":" + std::to_string(nu) + ",\"users\":[" + users + "]}";
+        }
+    }
     // player group (group ironman): null without one
     std::string group = "null";
     if (const std::uint64_t pgm = r64(*root + kOffPlayerGroup); heap(pgm)) {
@@ -11178,7 +11324,14 @@ std::string SocialJson(std::uint32_t pid) {
                 if (nm++) members.push_back(',');
                 members += "{\"name\":\"" + json_escape(name) + "\",\"online\":" + (rpm<std::uint8_t>(h, e + 0x34).value_or(0) ? "true" : "false") +
                            ",\"rank\":" + std::to_string((int)rpm<std::uint8_t>(h, e + 0x35).value_or(0)) + ",\"status\":" + std::to_string(r32(e + 0x38)) +
-                           ",\"team\":" + std::to_string(r32(e + 0x3C)) + "}";
+                           ",\"team\":" + std::to_string(r32(e + 0x3C));
+                // the vars a member shares with the group (the store class of the group's own vars):
+                // its life points, sent while it is on the same world
+                const bool here = world > 0 && rpm<std::int16_t>(h, e + 0x32).value_or(-1) == world;
+                const std::uint64_t vars = here ? store_table(h, e + 0x40) : 0;
+                const auto lp = vars ? dom_int(h, vars, 13537) : std::nullopt, lpMax = vars ? dom_int(h, vars, 13538) : std::nullopt;
+                if (lp && lpMax && *lpMax > 0) members += ",\"lifepoints\":" + std::to_string(*lp) + ",\"maxLifepoints\":" + std::to_string(*lpMax);
+                members += "}";
             }
             group = "{\"name\":\"" + json_escape(social_name(h, g + 8)) + "\",\"maxSize\":" + std::to_string((int)rpm<std::int16_t>(h, g + 0x22).value_or(0)) +
                     ",\"ownerSlot\":" + std::to_string(r32(g + 0x90)) + ",\"count\":" + std::to_string(nm) + ",\"members\":[" + members + "]}";
@@ -11186,7 +11339,7 @@ std::string SocialJson(std::uint32_t pid) {
     }
     return "{\"in\":true,\"world\":" + std::to_string(world) + ",\"friendsLoaded\":" + (loaded ? "true" : "false") +
            ",\"online\":" + std::to_string(online) + ",\"friends\":[" + friends + "],\"ignores\":[" + ignores + "]" +
-           ",\"friendsChat\":" + chat + ",\"group\":" + group + "}";
+           ",\"friendsChat\":" + chat + ",\"clanChannel\":" + clan + ",\"group\":" + group + "}";
 }
 
 bool PlayerTile(std::uint32_t pid, int& tx, int& ty, int& plane) {
@@ -11385,6 +11538,41 @@ std::string ServerOpsJson() {
     }
     out += ",\"op_max\":" + std::to_string(rtx::sops::kOpMax) + "}";
     return out;
+}
+
+std::string PacketShapesText(const std::wstring& exe) {
+    std::vector<std::uint8_t> file;
+    if (!rtx::calib::ReadFile(exe, file)) return {};
+    rtx::pktid::SetCurrent(file.data(), file.size(), rtx::pktid::kRef, rtx::pktid::kRefCount, rtx::pktid::kZoneRef, rtx::pktid::kZoneRefCount);
+    const auto& P = rtx::pktid::Current();
+    if (!P.ok) return "packets not identified: " + P.why + "\n";
+    rtx::shapes::Derive(file.data(), file.size(), P.invoke, sizeof(P.invoke) / sizeof(P.invoke[0]));
+    std::string o; char t[96];
+    for (const auto& s : rtx::shapes::All()) {
+        const auto it = rtx::shapes::Current().find(s.op);
+        const rtx::pktnames::Row* r = rtx::pktnames::Of(s.op);
+        std::snprintf(t, sizeof(t), "0x%02X %-20s live 0x%02X: ", s.op, r ? r->kind : "?", (unsigned)rtx::pktid::LiveOf(s.op)); o += t;
+        if (it == rtx::shapes::Current().end()) { o += "NOT READ\n"; continue; }
+        if (it->second.textAt >= 0) o += "text at " + std::to_string(it->second.textAt) + "; ";
+        for (const auto& f : it->second.named) o += std::string(f.first) + " = " + rtx::preads::PartsText(f.second) + "; ";
+        for (const auto& f : it->second.list) o += "list " + rtx::preads::PartsText(f) + "; ";
+        o += "\n";
+    }
+    return o;
+}
+
+std::string PacketKindsJson() {
+    std::string out = "["; bool first = true;
+    for (const rtx::pktnames::Row& r : rtx::pktnames::kRows) {
+        bool own = false;
+        for (const auto& e : rtx::sops::kExpected) if (e.op == r.op) own = true;
+        if (own) continue;
+        out += first ? "" : ","; first = false;
+        out += "{\"kind\":\""; out += r.kind; out += "\",\"op\":" + std::to_string(r.op) + ",\"len\":" + std::to_string(r.len);
+        out += r.sure ? ",\"sure\":true" : ",\"sure\":false";
+        out += ",\"values\":\""; const std::string shaped = rtx::shapes::NamesOf(r.op); out += shaped.empty() ? std::string(r.fields) : shaped; out += "\"}";
+    }
+    return out + "]";
 }
 
 namespace {
@@ -11612,7 +11800,7 @@ void health_build(HCtx& c, rtx::health::Run& run) {
     if (!known) {
         ok = kWarn;
         bc.exe = "unvalidated";
-        d += ": exe not in the manifest (new build). Build-pinned features: scene blank, packet table, var table, zone table, sound origin labels";
+        d += ": exe not in the manifest (new build). Build-pinned features: packet table, var table, zone table, sound origin labels";
     } else {
         d += ", validated " + (validated.empty() ? std::string("(no date)") : validated);
     }
@@ -13541,9 +13729,9 @@ void health_packets_live(HCtx& c, rtx::health::Run& run) {
                 else if (op == rtx::sops::kObjCount && j.num("from", -1) == j.num("qty", -2)) bad(s, "count change with equal quantities");
                 break;
             }
-            case rtx::sops::kLocAdd: case rtx::sops::kLocDel: {
-                const long long loc = j.num("loc", 0), type = j.num("type", -1), rot = j.num("rot", -1);
-                if ((locCap && loc >= locCap) || type < 0 || type > 22 || rot < 0 || rot > 3) bad(s, "loc " + std::to_string(loc) + " type " + std::to_string(type) + " rot " + std::to_string(rot));
+            case rtx::sops::kLocAnim: case rtx::sops::kLocDel: {
+                const long long type = j.num("type", -1), rot = j.num("rot", -1);
+                if (type < 0 || type > 22 || rot < 0 || rot > 3) bad(s, "map object type " + std::to_string(type) + " rot " + std::to_string(rot));
                 break;
             }
             case rtx::sops::kSpotAnim: case rtx::sops::kSpotAnim2: case rtx::sops::kSpotAnimActor: case rtx::sops::kSpotAnimActor2: {
@@ -14104,7 +14292,7 @@ void health_companion(HCtx& c, rtx::health::Run& run) {
             else if (ok == kPass && hk.via == "sig" && hk.anchor.rfind("0x", 0) == 0) { ok = kWarn; dd = "UNVERIFIED: " + dd + "; its anchor names another routine (" + hk.anchor + "): the signature or the anchor is stale"; }
             else if (ok == kPass && !hk.anchor.empty() && hk.anchor != "agrees" && hk.anchor.rfind("0x", 0) != 0 && hk.anchor != "none" && hk.anchor.rfind("ambiguous", 0) != 0) dd += "; anchor " + hk.anchor;
             if (ok == kFail) dd = (hk.state == "AMBIGUOUS" ? "NEW: " : "GONE: ") + dd + (hk.state == "AMBIGUOUS" ? " (more than one hit, the hook refuses to guess)" : hk.state == "FAILED" ? " (the detour did not take)" : " (the signature and its anchor found nothing)");
-            if (ok == kUnchecked) { dd = "UNVERIFIED: " + dd; need = "a validated build (the companion holds this hook back until then)"; }
+            if (ok == kUnchecked) { dd = "UNVERIFIED: " + dd; need = "a build whose code the companion recognises (it holds this hook back until then)"; }
             if (ok == kFail && sig == kPass) dd += "; this build's signature finds it (the companion running now predates it; a companion built from this source attaches it)";
             if (ok == kPass && sig == kFail) { ok = kWarn; dd = "MOVED: " + dd + "; its signature row fails for this exe (see Signature " + hk.name + ")"; }
             run.Fact("hook." + hk.name, hk.state + (hk.rva ? "@" + hx(hk.rva) : std::string()) + (hk.via.empty() ? "" : " via " + hk.via));
@@ -14246,20 +14434,32 @@ void health_companion(HCtx& c, rtx::health::Run& run) {
         run.Add(G, "comp.netprobe", "Packet capture", ok, d, "Chat capture|Events channel|Packet feed", "framer hooked, nothing above the bound", d.substr(d.find(": ") == std::string::npos ? 0 : d.find(": ") + 2), "comp.boot");
     }
     {   // runtime scenery the companion publishes: loc ids on a cache placement of that id and tile
+        // A loc the game draws nothing for is not judged: until it is first drawn its entity stays on
+        // the corner of its 16 x 16 block (hunter trails, dormant decor), whatever tile it belongs to.
         std::vector<RuntimeObj> objs;
-        int ok = kUnchecked, matched = 0, total = 0, rendered = 0; std::string d = "no runtime objects published yet";
+        int ok = kUnchecked, matched = 0, total = 0, rendered = 0, noId = 0, hidden = 0; std::string d = "no runtime objects published yet";
         if (ReadRuntimeObjects(c.pid, objs) && !objs.empty()) {
-            PlacementIndex places; places.pid = c.pid;
-            for (std::size_t i = 0; i < objs.size() && total < 300; ++i) {
-                const auto& r = objs[i];
-                if (r.config_id <= 0) continue;
+            PlacementIndex places; places.pid = c.pid; places.tol = 2;   // the live tile is the model's centre
+            std::vector<const RuntimeObj*> shown;
+            for (const auto& r : objs) {
+                if (r.hidden) ++hidden;
+                else if (r.config_id <= 0) ++noId;
+                else shown.push_back(&r);
+            }
+            // at most 400, spread over the whole list: the list runs container by container, so its
+            // start is one corner of the scene
+            const std::size_t step = shown.size() / 400 + 1;
+            for (std::size_t i = 0; i < shown.size(); i += step) {
+                const auto& r = *shown[i];
                 ++total;
                 if (r.bmax[0] > r.bmin[0]) ++rendered;
                 if (places.Has(r.config_id, r.x, r.y, r.plane)) ++matched;
             }
-            ok = (total == 0 || matched * 10 >= total) ? kPass : kFail;   // 10 % leaves room for dynamic areas
-            d = std::string(ok == kPass ? "" : "MOVED: ") + std::to_string(matched) + "/" + std::to_string(total) + " loc ids sit on a map placement of that id, " +
-                std::to_string(rendered) + " with a live model" + (ok == kPass ? "" : " (companion loc id or tile field moved?)");
+            if (total > 0) ok = matched * 10 >= total ? kPass : kFail;   // 10 % leaves room for dynamic areas
+            else if (noId >= 20) ok = kFail;
+            d = std::string(ok == kFail ? "MOVED: " : "") + std::to_string(matched) + "/" + std::to_string(total) + " shown loc ids sit on a map placement of that id, " +
+                std::to_string(rendered) + " with a live model; " + std::to_string(hidden) + " hidden not judged" + (noId ? ", " + std::to_string(noId) + " without a loc id" : "") +
+                (ok == kFail ? " (companion loc id or tile field moved?)" : "");
         }
         run.Add(G, "comp.objects", "Scene objects", ok, d, "Scene objects|Loc labels|Tree timers|Plugins scene API", "10 % on a placement",
                 std::to_string(matched) + "/" + std::to_string(total), "comp.boot").need = ok == kUnchecked ? "scenery published (in the world with the companion)" : "";

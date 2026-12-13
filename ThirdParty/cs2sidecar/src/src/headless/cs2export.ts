@@ -39,6 +39,7 @@ import { EngineCache, iterateConfigFiles } from "3d/modeltothree";
 import { GameCacheLoader } from "cache/sqlite";
 import { renderClientScript, prepareClientScript } from "clientscript/index";
 import { getOpName } from "clientscript/definitions";
+import { setExeOpNames, setExeOpLabels, exeOpNameOf } from "clientscript/callibrator";
 import { parse } from "opdecoder";
 import { cacheMajors } from "../constants";
 import * as fs from "fs";
@@ -1433,6 +1434,22 @@ function annotate(text: string, cast: CastTables, enumTables: Map<number, Map<nu
     const notes: string[] = [];
     const oi = process.argv.indexOf("--official", 3);
     const official = loadOfficial(oi > 0 && process.argv[oi + 1] ? process.argv[oi + 1] : null);
+    // --opnames <file>: the names the client's own code gives its ops, [{op, name, own}], then the labels of the nameless ones, [{op, label}]
+    const ni = process.argv.indexOf("--opnames", 3);
+    let exeNames = 0;
+    if (ni > 0 && process.argv[ni + 1]) {
+        try {
+            const rows = JSON.parse(fs.readFileSync(process.argv[ni + 1], "utf8"));
+            if (Array.isArray(rows)) {
+                const good = rows.filter(q => q && typeof q.op == "number" && typeof q.name == "string" && /^[A-Z][A-Z0-9_]*$/.test(q.name));
+                setExeOpNames(good);
+                setExeOpLabels(rows.filter(q => q && typeof q.op == "number" && typeof q.label == "string"));
+                exeNames = good.length;
+            }
+        } catch (e) {
+            console.log(`op names file not read: ${e}`);
+        }
+    }
     const offCounts: { [k: string]: number } = {};
     const writeProgress = (stage: string, done: number, total: number) => {
         const tmp = path.join(outdir, "progress.json.tmp");
@@ -1546,11 +1563,20 @@ function annotate(text: string, cast: CastTables, enumTables: Map<number, Map<nu
     // companion to locate engine-op handlers in the client binary.
     try {
         const calli = await prepareClientScript(engine.rawsource);
+        // Two client ops the callibrator bound to one id cannot both be that id's op: the one the
+        // exe names so keeps the name, the other takes the exe's name for it or a placeholder.
+        const sharers = new Map<number, number[]>();
+        for (const o of calli.mappings.values()) { sharers.set(o.id, [...(sharers.get(o.id) ?? []), o.scrambledid]); }
+        const tableName = (o: { id: number, scrambledid: number }) => {
+            const name = getOpName(o.id), ops = sharers.get(o.id)!;
+            if (ops.length < 2 || !ops.some(q => exeOpNameOf(q) == name)) { return name; }
+            return exeOpNameOf(o.scrambledid) ?? `${name}_UNK${o.scrambledid}`;
+        };
         const opcodes = [...calli.mappings.values()]
-            .map(o => ({ op: o.scrambledid, id: o.id, name: getOpName(o.id) }))
+            .map(o => ({ op: o.scrambledid, id: o.id, name: tableName(o) }))
             .sort((a, b) => a.op - b.op);
         fs.writeFileSync(path.join(outdir, "opcodes.json"), JSON.stringify(opcodes));
-        notes.push(`opcode mappings: ${opcodes.length}`);
+        notes.push(`opcode mappings: ${opcodes.length}, exe op names given: ${exeNames}`);
     } catch (e) {
         notes.push(`opcode mappings: FAILED ${e}`);
     }

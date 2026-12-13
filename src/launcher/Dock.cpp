@@ -165,6 +165,8 @@ const char* const kFiles[] = {
     "panel_geprices.js",   // GE Prices (server-relayed real-time prices)
     "panel_mysteries.js",  // Archaeology mysteries (requirements + focused mystery)
     "panel_chatlog.js",
+    "panel_worlds.js",     // Worlds (the game's world list)
+    "panel_advguide.js",   // Adventure Guide (journey tiers, paths, skill training)
     "panel_combatlog.js",  // Combat Log (hitsplat stream from the reader's combat log)
     "panel_fights_stats.js", // Fight Logs statistics (shared with the website; registers no tab)
     "panel_fights.js",     // Fight Logs (recorded fights: summary, damage, health, buffs, casts, events)

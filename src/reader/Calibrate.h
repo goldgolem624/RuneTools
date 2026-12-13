@@ -68,8 +68,13 @@ std::string CheckText(const std::wstring& exePath, const std::wstring& opcodesJs
 // handler has in the given builds (`--name unk11164=1234`), for a handler the shipped rows no longer
 // find: the builds' rows for it go in under that label. Empty when a file cannot be read or an
 // export is not its exe's; `log` says what each build gave.
+// A label that is a real name takes its operation from the export's names (the export's own name
+// for that operation, and the same name on another operation, are left out); `drop` are names
+// whose shipped rows are left out before anything is added (a name the table carries on the wrong
+// handler).
 std::string OpPrintsTable(const std::vector<std::pair<std::wstring, std::wstring>>& builds, const std::wstring& basePath,
-                          const std::vector<std::pair<std::string, std::uint32_t>>& labels, std::string& log);
+                          const std::vector<std::pair<std::string, std::uint32_t>>& labels, std::string& log,
+                          const std::vector<std::string>& drop = {});
 
 // Why nothing was calibrated, empty when the rules ran. Kept with the last Run.
 std::string Why();
@@ -95,6 +100,18 @@ std::map<std::string, std::uint32_t> OpNames();
 // The handlers that name themselves in their error text, checked against the table's numbers.
 struct SpotCheck { std::string text, op; int number = -1; std::string owners; int ok = -1; };   // ok: 1 agrees, 0 disagrees, -1 not checkable
 std::vector<SpotCheck> SpotChecks();
+
+// An operation of the exe on disk with the name its own code gives it. `own`: the handler spells
+// the name itself (the command name in its error text); else the name is the print table's.
+struct ExeOpName { std::uint32_t op = 0; std::string name; bool own = false; };
+// Every operation the exe's code names, no script export involved: the handlers that spell their
+// command, then the print table's real names (a name several operations share when they are one
+// handler). Placeholder labels are left out. Empty when the exe or its registrar cannot be read.
+// `labels`: takes the placeholder labels instead of dropping them.
+std::vector<ExeOpName> ExeOpNames(const std::wstring& exePath, std::vector<ExeOpName>* labels = nullptr);
+// The same as a JSON array for the script exporter: [{"op":N,"name":"X","own":true}, ...], then the
+// nameless operations by the label the print table knows their code by: {"op":N,"label":"unk11190"}.
+std::string ExeOpNamesJson(const std::wstring& exePath);
 
 // Every handler the exe on disk registers, by this build's operation number: number -> handler RVA.
 // Read now, not cached. Empty when the exe or its registrar cannot be read.

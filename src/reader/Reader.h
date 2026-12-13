@@ -254,6 +254,7 @@ bool ReadViewMetrics(std::uint32_t pid, OverlayFrame& out);
 
 std::string PlayerInfoJson(std::uint32_t pid);
 std::string SocialJson(std::uint32_t pid);   // world id + friends list with worlds
+std::string WorldsJson(std::uint32_t pid);   // the world list in the game's order: number, flags, activity, location, players, ping
 
 bool PlayerTile(std::uint32_t pid, int& tx, int& ty, int& plane);
 
@@ -289,6 +290,11 @@ std::string ClientStateJson(std::uint32_t pid);   // typing focus, cutscene id, 
 
 std::string VarpsDumpAllJson(std::uint32_t pid);
 std::string ServerOpsJson();
+// Every server packet the reader has no decoder of its own for: kind, reference opcode, wire length,
+// whether its effect is read and named, and the names of the values a fixed-length one carries.
+std::string PacketKindsJson();
+// The packets read by where their values go, in one exe: a line each (a check of PacketShapes.h).
+std::string PacketShapesText(const std::wstring& exe);
 std::string VarcsDumpAllJson(std::uint32_t pid);
 std::string VarDomainStoresJson(std::uint32_t pid);
 std::string VarcLongsJson(std::uint32_t pid, const std::string& ids_csv);

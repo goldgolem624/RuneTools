@@ -7,7 +7,8 @@
 // run of its straight-line code (forward jumps followed, calls that receive the buffer followed two
 // deep) makes every payload byte read a part (offset, transforms, shift) of a value; the values the
 // reads build are the fields, each with the places it goes: stored at a displacement, passed in an
-// argument register, used as an index, compared, masked, shifted. The places survive an update while
+// argument register or stack argument (itself, or what was computed from it), used as an index,
+// compared, masked, shifted. The places survive an update while
 // the wire order does not, so the fields of two builds pair by width and by where they go (Pair).
 // A handler that branches on a payload byte (a kind, a form tag, a version) reads the bytes after
 // it in one way per branch: a form. The byte is followed at register width (sign, mask, shift,
@@ -180,7 +181,7 @@ inline bool DecodeIns(const std::uint8_t* p, std::size_t n, std::uint32_t rva, I
         else known = false;
     } else if (map == 1) {
         if (op == 0x1F) { o.mn = MNop; Opnd rm; if (!modrm(osz, rm)) return false; }
-        else if (op >= 0x40 && op <= 0x4F) { o.mn = MWrite; o.cc = (std::int8_t)(op & 0xF); Opnd rm; if (!modrm(osz, rm)) return false; o.w1 = (std::int8_t)modReg; }
+        else if (op >= 0x40 && op <= 0x4F) { o.mn = MWrite; o.cc = (std::int8_t)(op & 0xF); Opnd rm; if (!modrm(osz, rm)) return false; o.w1 = (std::int8_t)modReg; o.b = rm; }
         else if (op >= 0x80 && op <= 0x8F) { o.mn = MJcc; o.cc = (std::int8_t)(op & 0xF); if (i + 4 > n) return false; std::int32_t r; std::memcpy(&r, p + i, 4); i += 4; o.target = (std::uint32_t)((std::int64_t)rva + (std::int64_t)i + r); }
         else if (op >= 0x90 && op <= 0x9F) { o.mn = MWrite; o.cc = (std::int8_t)(op & 0xF); Opnd rm; if (!modrm(1, rm)) return false; o.w1 = rm.kind == kReg ? rm.reg : -1; }
         else if (op == 0xAF) { o.mn = MImul; Opnd rm; if (!modrm(osz, rm)) return false; o.a = regOp(modReg, osz); o.b = rm; }
@@ -328,7 +329,12 @@ inline bool Disjoint(const Val& a0, const Val& b0, int bytes = 8) {
 
 // One way through the code: the registers, the stack slots, the buffer position and the values of
 // the payload bytes the way was chosen by.
-struct Path { std::uint32_t pc = 0; SV st[16]; std::int64_t mempos = 0; SV stack[64]; bool stackSet[64] = {}; bool anyVal = false; SelKey sel; };
+// `via`: per register and stack slot, the payload bytes (a mask per value) a number was computed
+// from once it is no longer the value itself (a map base added, two values summed). `fresh`: the
+// stack slots written since the last call, the next call's stack arguments when they lie in a row
+// from rsp+0x20. `frame`: rbp points into the stack here (else it is a register like the others).
+using Via = std::vector<std::uint64_t>;
+struct Path { std::uint32_t pc = 0; SV st[16]; std::int64_t mempos = 0; SV stack[64]; bool stackSet[64] = {}; bool anyVal = false; SelKey sel; Via via[16], stackVia[64]; bool fresh[64] = {}; bool frame = false; };
 
 struct Run {
     const rtx::pktid::detail::Pe* pe = nullptr;
@@ -356,9 +362,9 @@ struct Run {
     std::string* trace = nullptr;   // a line per instruction with the registers after it (diagnostics)
 
     int NewVal(Val v) { vals.push_back(std::move(v)); made.emplace_back(MaskOf(vals.back()), (int)vals.size() - 1); madeRank.push_back(rank); madeKey.push_back(cur ? *cur : SelKey{}); return (int)vals.size() - 1; }
-    void Sink(const SV& s, const std::string& tag) {
-        if (s.k != kVal) return;
-        auto& v = sinks[MaskOf(vals[(std::size_t)s.v])];
+    void Sink(const SV& s, const std::string& tag) { if (s.k == kVal) SinkMask(MaskOf(vals[(std::size_t)s.v]), tag); }
+    void SinkMask(std::uint64_t mask, const std::string& tag) {
+        auto& v = sinks[mask];
         const SelKey& k = cur ? *cur : SelKey{};
         for (const auto& e : v) if (e.second == tag && e.first == k) return;
         v.emplace_back(k, tag);
@@ -402,6 +408,40 @@ struct Run {
                     *r->trace += "\n";
                 }
             } traceLine{ this, st, at, in, depth };
+            if (in.a.kind == kReg && in.a.reg == 5 && (in.mn == MMov || in.mn == MLea)) P.frame = in.mn == MLea ? in.b.base == 4 : in.b.kind == kReg && in.b.reg == 4;
+            // what the instruction's result was computed from, put in its register or slot when the
+            // instruction is done
+            struct ViaStep {
+                Run* r; Path& P; const Ins& in; Via from; bool on = false;
+                static void Join(Via& a, const Via& b) { for (std::uint64_t m : b) if (std::find(a.begin(), a.end(), m) == a.end() && a.size() < 4) a.push_back(m); }
+                static int Slot(const Opnd& m) { return m.kind == kMem && m.base == 4 && m.index < 0 && m.disp >= 0 && !(m.disp & 7) && m.disp / 8 < 64 ? m.disp / 8 : -1; }
+                Via Of(const SV& s, const Via& v) const { return s.k == kVal ? Via{ MaskOf(r->vals[(std::size_t)s.v]) } : s.k == kNone || s.k == kFld ? v : Via{}; }
+                ViaStep(Run* r_, Path& P_, const Ins& in_) : r(r_), P(P_), in(in_) {
+                    const bool move = in.mn == MMov || in.mn == MMovzx || in.mn == MMovsx || in.mn == MLea;
+                    const bool math = in.mn == MAdd || in.mn == MSub || in.mn == MXor || in.mn == MOr || in.mn == MAnd || in.mn == MShl || in.mn == MShr || in.mn == MSar ||
+                                      in.mn == MImul || in.mn == MNeg || in.mn == MNot || in.mn == MInc || in.mn == MDec;
+                    if (in.mn == MWrite && in.cc >= 0 && in.w1 >= 0 && in.b.kind != kNoOp) {   // cmov: either side (65535 read as none)
+                        from = Of(P.st[in.w1], P.via[in.w1]);
+                        if (in.b.kind == kReg) Join(from, Of(P.st[in.b.reg], P.via[in.b.reg]));
+                        return;
+                    }
+                    if (!move && !math) return;
+                    on = true;
+                    if (in.mn == MXor && in.a.kind == kReg && in.b.kind == kReg && in.a.reg == in.b.reg) return;
+                    if (math && in.a.kind == kReg) from = Of(P.st[in.a.reg], P.via[in.a.reg]);
+                    if (in.b.kind == kReg) Join(from, Of(P.st[in.b.reg], P.via[in.b.reg]));
+                    else if (in.mn == MLea) { for (int x : { (int)in.b.base, (int)in.b.index }) if (x >= 0 && x < 16) Join(from, Of(P.st[x], P.via[x])); }
+                    else if (const int s = Slot(in.b); s >= 0) Join(from, Of(P.stackSet[s] ? P.stack[s] : SV{}, P.stackVia[s]));
+                }
+                ~ViaStep() {
+                    if (in.mn == MWrite) { if (in.w2 >= 0) P.via[in.w2].clear(); if (in.w1 >= 0) P.via[in.w1] = from; return; }
+                    if (in.a.kind == kReg) {
+                        if (in.mn == MCmp || in.mn == MTest || in.mn == MPush || in.mn == MCall || in.mn == MJmp || in.mn == MJcc) return;
+                        P.via[in.a.reg] = on && (P.st[in.a.reg].k == kNone || P.st[in.a.reg].k == kFld) ? from : Via{};
+                    }
+                    else if (const int s = Slot(in.a); s >= 0 && in.mn == MMov) { P.stackVia[s] = from; P.fresh[s] = true; if (in.b.kind != kReg) { P.stack[s] = SV{}; P.stackSet[s] = false; } }
+                }
+            } viaStep{ this, P, in };
             auto get = [&](const Opnd& o) -> SV { if (o.kind == kReg && !o.hi8) return st[o.reg]; if (o.kind == kImm) { SV c; c.k = kConst; c.n = o.imm; return c; } return SV{}; };
             auto set = [&](const Opnd& o, SV v) { if (o.kind != kReg) return; if (o.hi8) { st[o.reg] = SV{}; return; } st[o.reg] = v; if (v.k == kVal) anyVal = true; };
             auto memSV = [&](int r) -> SV { return r >= 0 && r < 16 ? st[r] : SV{}; };
@@ -496,6 +536,15 @@ struct Run {
             case MCall: {
                 bool buf = false;
                 for (int a : { 1, 2, 8, 9 }) { if (st[a].k == kBuf) buf = true; Sink(st[a], std::string("arg:") + (a == 1 ? "rcx" : a == 2 ? "rdx" : a == 8 ? "r8" : "r9")); }
+                // a value the argument was computed from, and the stack arguments: the ones written
+                // since the last call, in a row above the four register slots
+                for (int a : { 1, 2, 8, 9 }) if (st[a].k == kNone || st[a].k == kFld) for (std::uint64_t m : P.via[a]) SinkMask(m, std::string("via:") + (a == 1 ? "rcx" : a == 2 ? "rdx" : a == 8 ? "r8" : "r9"));
+                for (int s = 4; s < 64 && P.fresh[s]; ++s) {
+                    char t[24]; std::snprintf(t, sizeof(t), "s%x", s * 8);
+                    if (stackSet[s] && stack[s].k == kVal) Sink(stack[s], std::string("arg:") + t);
+                    else for (std::uint64_t m : P.stackVia[s]) SinkMask(m, std::string("via:") + t);
+                }
+                for (bool& f : P.fresh) f = false;
                 SV r;
                 bool kept[16] = {};   // argument registers the routine followed left as they were
                 if (buf && depth < 2 && in.a.kind == kNoOp && in.target) {
@@ -515,7 +564,7 @@ struct Run {
                     // compiler keeps a caller-saved register across a call it knows does not touch it)
                     for (int a : { 1, 2, 8, 9, 10, 11 }) kept[a] = st[a].k != kNone && st[a].k != kVal && sub.st[a].k == st[a].k && sub.st[a].n == st[a].n && sub.st[a].v == st[a].v;
                 }
-                for (int a : { 0, 1, 2, 8, 9, 10, 11 }) if (!kept[a]) st[a] = SV{};
+                for (int a : { 0, 1, 2, 8, 9, 10, 11 }) { if (!kept[a]) st[a] = SV{}; P.via[a].clear(); }
                 if (r.k == kVal) { st[0] = r; anyVal = true; }
                 continue;
             }
@@ -572,7 +621,7 @@ struct Run {
                         if (in.a.disp >= 0 && s < 64 && !(in.a.disp & 7)) { stack[s] = v; stackSet[s] = true; }
                         Sink(v, "stack");
                     }
-                    else if (in.a.base == 5) Sink(v, "stack");
+                    else if (in.a.base == 5 && P.frame) Sink(v, "stack");
                     else if (in.a.base == kRip) Sink(v, "global");
                     else { char t[24]; std::snprintf(t, sizeof(t), "st:0x%x", (unsigned)in.a.disp); Sink(v, t); }
                 } else if (in.b.kind == kReg) Sink(st[in.b.reg], "arith");
@@ -612,7 +661,7 @@ struct Run {
                     if (in.mn == MMovbe) { Val x = vals[(std::size_t)v.v]; for (auto& p : x.parts) p.shift = (std::uint8_t)(8 * (S.size - 1) - p.shift); v.v = NewVal(std::move(x)); }
                     set(D, v); continue;
                 }
-                if (S.base >= 0 && S.base < 16 && S.index < 0 && st[S.base].k != kBuf && st[S.base].k != kData && st[S.base].k != kPos && st[S.base].k != kPtr && st[S.base].k != kBufPos && st[S.base].k != kBufData && S.base != 4 && S.base != 5) { SV f; f.k = kFld; f.n = S.disp; set(D, f); continue; }
+                if (S.base >= 0 && S.base < 16 && S.index < 0 && st[S.base].k != kBuf && st[S.base].k != kData && st[S.base].k != kPos && st[S.base].k != kPtr && st[S.base].k != kBufPos && st[S.base].k != kBufData && S.base != 4 && !(S.base == 5 && P.frame)) { SV f; f.k = kFld; f.n = S.disp; set(D, f); continue; }
                 set(D, SV{}); continue;
             }
             case MLea: {
@@ -1061,10 +1110,11 @@ inline std::string FieldText(const Field& f) {
 }
 
 // A reference field: width and where it goes, as the reference table keeps it.
-struct RefField { int width; std::set<std::string> sinks; std::int64_t rank; };
+struct RefField { int width; std::set<std::string> sinks; std::int64_t rank; bool sign; };
 
 // Pairs every reference field with a live field of its width, by most places in common (Jaccard),
-// then by the order of the displacements they index with, then by read order. `map[i]` is the live
+// then by the order of the displacements they index with, then by sign and by both being passed on
+// the stack (a build that calls another routine with them numbers the slots anew), then by read order. `map[i]` is the live
 // field of reference field i. False when a field has no partner. `ambiguous` counts reference fields
 // whose partner a swap with another of their width would not make worse.
 inline bool Pair(const std::vector<RefField>& ref, const std::vector<Field>& live, std::vector<int>& map, int* ambiguous, std::string* why) {
@@ -1077,6 +1127,7 @@ inline bool Pair(const std::vector<RefField>& ref, const std::vector<Field>& liv
         std::size_t inter = 0; for (const auto& t : a) inter += b.count(t);
         return (double)inter / (double)(a.size() + b.size() - inter);
     };
+    auto stacked = [](const std::set<std::string>& t) { for (const auto& x : t) if (x.compare(0, 5, "arg:s") == 0 || x.compare(0, 5, "via:s") == 0) return true; return false; };
     // rank order of the indexed displacements inside each side, among fields of the same width
     auto rankPos = [&](auto get, std::size_t cnt, std::size_t i) -> int {
         const std::int64_t r = get(i); if (r == INT64_MIN) return -1;
@@ -1090,6 +1141,8 @@ inline bool Pair(const std::vector<RefField>& ref, const std::vector<Field>& liv
         const int ri = rankPos([&](std::size_t k) { return ref[k].width == ref[i].width ? ref[k].rank : INT64_MIN; }, n, i);
         const int rj = rankPos([&](std::size_t k) { return live[k].width == live[j].width ? live[k].rank : INT64_MIN; }, n, j);
         if (ri >= 0 && rj >= 0) s += ri == rj ? 0.25 : -0.25;
+        if (ref[i].sign == live[j].sign) s += 0.05;
+        if (stacked(ref[i].sinks) && stacked(live[j].sinks)) s += 0.1;
         core[i][j] = s;
         score[i][j] = s + 0.001 * (1.0 - std::abs((double)i - (double)j) / (double)n);
     }
@@ -1221,6 +1274,7 @@ inline std::vector<RefField> ParseRef(const char* text, std::vector<std::string>
         if (shown) shown->push_back(f);
         RefField r{}; r.width = std::atoi(f.c_str()); r.rank = INT64_MIN;
         const std::size_t arrow = f.find("->");
+        { const std::size_t sp = f.find(' '); r.sign = sp != std::string::npos && sp > 0 && f[sp - 1] == 's'; }
         if (full) {
             Field x; x.width = r.width;
             const std::size_t sp = f.find(' ');
