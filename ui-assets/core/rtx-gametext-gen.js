@@ -38,7 +38,8 @@ const gameTextGen = (function () {
     ['STAT_VISIBLE_XP_ACTUAL', 'R.statXp'], ['strcmp', 'R.strcmp'], ['AND', 'R.and'], ['RANDOM', 'R.random'],
     ['WORLDLIST_SPECIFIC', 'R.worldSpecific'], ['ACHIEVEMENT_REQSTATE', 'R.achievementReqState'],
     ['ACHIEVEMENT_GETNAME', 'R.achievementName'], ['STAFFMODLEVEL', 'R.ifZero'], ['STAT_BASE_ACTUAL', 'R.statBase'],
-    ['UNKNOWN_COMMAND_729', 'R.varRef'],     // value of a var named by a var_reference param (domain byte, id)
+    ['VARREF_GET', 'R.varRef'],              // value of a var named by a var_reference param (domain byte, id)
+    ['UNKNOWN_COMMAND_729', 'R.varRef'],     // the same op in exports made before the client named it
     ['OC_UNCERT', 'R.itemUncert'], ['INV_GETNUM', 'R.invNum'], ['INV_FREESPACE', 'R.invFree'],
     ['ENUM_GETOUTPUTCOUNT', 'R.enumCount'], ['enum_getreversecount', 'R.enumCount'], ['CC_CREATE', 'R.ifNoop'],
     ['CC_GETHEIGHT', 'R.ifZero'], ['CC_GETY', 'R.ifZero'], ['DATE_MINUTES_FROMRUNEDAY', 'R.dateMinutesFromRuneday'],

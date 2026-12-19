@@ -473,7 +473,7 @@ inline constexpr Entry kTimer[] = {
 // Not lifted (needs script logic, left to the text fallback):
 //   31989: if ((script6667(7) == 1)) { return 0; return varclient_4982;
 
-// script 11077: struct -> var holding the buff's stack count. 126 entries.
+// script 11077: struct -> var holding the buff's stack count. 125 entries.
 inline constexpr Entry kCount[] = {
     { 516, 3, 30947 },
     { 517, 3, 30948 },
@@ -533,7 +533,6 @@ inline constexpr Entry kCount[] = {
     { 35991, 2, 9307 },
     { 37130, 2, 4574 },
     { 39037, 2, 2735 },
-    { 39140, 3, 38967 },
     { 39440, 3, 39880 },
     { 40124, 3, 40601 },
     { 40525, 3, 41009 },

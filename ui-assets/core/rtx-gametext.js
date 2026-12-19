@@ -17539,7 +17539,7 @@
     }
     return "";
   };
-  V[17663] = { vb: [], vp: [], vc: [], calls: [4583, 5359, 6240, 6244, 6245, 7653, 10159, 10536, 10537, 11216, 11217, 14722, 14723, 15973, 16755, 16756, 17464, 17708, 17717, 18379, 18546, 18547, 18825, 18826, 19638, 19639, 19640, 19641, 19642, 19973, 19974, 19975, 20090, 20091, 20092, 20395, 20396, 20397] };
+  V[17663] = { vb: [], vp: [], vc: [], calls: [4583, 5359, 6240, 6244, 6245, 7653, 10159, 10536, 10537, 11216, 11217, 14722, 14723, 15973, 16755, 16756, 17464, 17708, 17717, 18379, 18546, 18547, 18825, 18826, 19638, 19639, 19640, 19641, 19642, 19973, 19974, 19975, 20090, 20091, 20092, 20395, 20396, 20397, 21812, 21813, 21814, 21815, 21816, 21817, 21818, 21819, 21820, 21821, 21822] };
   S[17663] = function (int0) {
     var int1 = R.itemParam(int0, 8928);
     var string0 = "";
@@ -17732,6 +17732,61 @@
       case 2908:
       {
         string0 = R.call(5359, [string0]);
+        break;
+      }
+      case 39141:
+      {
+        string0 = R.call(21812, [string0]);
+        break;
+      }
+      case 39142:
+      {
+        string0 = R.call(21813, [string0]);
+        break;
+      }
+      case 39143:
+      {
+        string0 = R.call(21814, [string0]);
+        break;
+      }
+      case 39144:
+      {
+        string0 = R.call(21815, [string0]);
+        break;
+      }
+      case 39145:
+      {
+        string0 = R.call(21816, [string0]);
+        break;
+      }
+      case 39146:
+      {
+        string0 = R.call(21817, [string0]);
+        break;
+      }
+      case 39147:
+      {
+        string0 = R.call(21818, [string0]);
+        break;
+      }
+      case 39148:
+      {
+        string0 = R.call(21819, [string0]);
+        break;
+      }
+      case 39149:
+      {
+        string0 = R.call(21820, [string0]);
+        break;
+      }
+      case 39150:
+      {
+        string0 = R.call(21821, [string0]);
+        break;
+      }
+      case 39151:
+      {
+        string0 = R.call(21822, [string0]);
         break;
       }
       case 53445:
@@ -21357,6 +21412,83 @@
       }
     }
     return 0;
+  };
+  V[21811] = { vb: [], vp: [], vc: [], calls: [7653] };
+  S[21811] = function (int0) {
+    return `<col=ffffff>${R.s(R.call(7653, [int0, 1, 1, 0, 1]))}%</col>`;
+  };
+  V[21812] = { vb: [], vp: [], vc: [], calls: [17709, 17720, 18561, 21811] };
+  S[21812] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [50]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Deals an additional <col=ffffff>${R.s(R.str(45, 10))}-${R.s(R.str(((45) + (10) | 0), 10))}%</col> ability damage.`;
+    string0 = `${R.s(string0)}<br>${R.s(R.call(17720, [49543, 45, ((45) + (10) | 0), 0, 0]))} to up to ${R.s(R.call(18561, [2]))} within ${R.s(R.call(17709, [5]))} of the target.`;
+    return string0;
+  };
+  V[21813] = { vb: [], vp: [], vc: [], calls: [17724, 21811] };
+  S[21813] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [50]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>${R.s(R.call(17724, [8, 8]))}.`;
+    return string0;
+  };
+  V[21814] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21814] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [100]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>- Increases the <col=ffffff>Critical Strike Chance</col> of your next <col=25AD37>Ranged attack</col> by <col=ffffff>${R.s(R.str(25, 10))}%</col>.`;
+    return string0;
+  };
+  V[21815] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21815] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [100]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Deals <col=ffffff>${R.s(R.str(125, 10))}%</col> more damage against targets weak to <col=3366FF>Magic</col>.`;
+    return string0;
+  };
+  V[21816] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21816] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [50]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Restores (<col=ffffff>PvP: Steals) <col=ffffff>${R.s(R.str(10, 10))}%</col> of your maximum <sprite=18857><nbsp><col=967AC0>Prayer<nbsp>Points</col>.`;
+    string0 = `${R.s(string0)}<br>Deals <col=ffffff>${R.s(R.str(50, 10))}%</col> more damage.`;
+    return string0;
+  };
+  V[21817] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21817] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [250]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Deals an additional hit for <col=ffffff>${R.s(R.str(6, 10))}-${R.s(R.str(((6) + (2) | 0), 10))}%</col> ability damage as <col=ffffff>Poison damage</col>.`;
+    return string0;
+  };
+  V[21818] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21818] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [50]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Deals an additional <col=ffffff>${R.s(R.str(1, 10))}%-${R.s(R.str(400, 10))}%</col> (<col=ffffff>PvP: ${R.s(R.str(5, 10))}%-${R.s(R.str(20, 10))}%) ability damage, increasing with the target's remaining <sprite=18851><nbsp><col=ED705A>Life<nbsp>Points</col>.`;
+    string0 = `${R.s(string0)}<br>Costs <col=ffffff>${R.s(R.str(5, 10))}%</col> of your current <sprite=18851><nbsp><col=ED705A>Life<nbsp>Points</col>.`;
+    return string0;
+  };
+  V[21819] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21819] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [50]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Increases <col=ffffff>Hit Chance</col> to <col=ffffff>100%</col>.`;
+    string0 = `${R.s(string0)}<br>Deals <col=ffffff>${R.s(R.str(125, 10))}%</col> more damage.`;
+    return string0;
+  };
+  V[21820] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21820] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [50]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Deals an additional <col=ffffff>Dragonfire</col> hit for <col=ffffff>${R.s(R.str(200, 10))}%</col> of the attack's damage.`;
+    string0 = `${R.s(string0)}<br>Dragons are immune to the additional hit.`;
+    return string0;
+  };
+  V[21821] = { vb: [], vp: [], vc: [], calls: [21811] };
+  S[21821] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [100]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>Deals <col=ffffff>${R.s(R.str(50, 10))}%</col> more damage.`;
+    string0 = `${R.s(string0)}<br>Heals you for <col=ffffff>${R.s(R.str(25, 10))}%</col> of the attack's maximum damage before this bonus, up to <col=ffffff>${R.s(R.strLoc(2500, 1))}</col> <sprite=18851><nbsp><col=ED705A>Life<nbsp>Points</col>.`;
+    return string0;
+  };
+  V[21822] = { vb: [], vp: [], vc: [], calls: [11570, 15973, 18555, 21811] };
+  S[21822] = function (string0) {
+    var string0 = `${R.s(string0)}${R.s(R.call(21811, [100]))} chance to activate on hit:`;
+    string0 = `${R.s(string0)}<br>${R.s(R.call(18555, [100]))}.`;
+    string0 = `${R.s(string0)}<br>Basic abilities generate an additional ${R.s(R.call(11570, [10]))} for <col=ffffff>${R.s(R.call(15973, [25, 1]))}</col>.`;
+    return string0;
   };
   const PARAMS = [3, 4, 13, 14, 21, 258, 277, 368, 369, 396, 485, 641, 642, 643, 667, 686, 741, 742, 743, 744, 745, 746, 747, 748, 749, 750, 751, 752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 770, 771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 823, 963, 965, 972, 1047, 1079, 1324, 1326, 2212, 2231, 2281, 2500, 2524, 2533, 2640, 2645, 2655, 2656, 2657, 2658, 2659, 2660, 2661, 2662, 2663, 2664, 2665, 2666, 2667, 2668, 2669, 2670, 2671, 2672, 2673, 2674, 2675, 2676, 2793, 2794, 2795, 2799, 2800, 2806, 2807, 2821, 2822, 2823, 2824, 2825, 2826, 2827, 2832, 2842, 2853, 2869, 2870, 2879, 2880, 2881, 2946, 2970, 2972, 2976, 3109, 3112, 3200, 3203, 3205, 3206, 3207, 3208, 3209, 3210, 3211, 3212, 3213, 3214, 3215, 3216, 3217, 3218, 3219, 3220, 3221, 3222, 3223, 3224, 3225, 3226, 3227, 3228, 3229, 3248, 3267, 3382, 3384, 3385, 3527, 3674, 3675, 3683, 3697, 3698, 3699, 3702, 3740, 3793, 3824, 3825, 3826, 3827, 3828, 3829, 3830, 3831, 3832, 3999, 4029, 4079, 4080, 4081, 4085, 4205, 4244, 4245, 4328, 4329, 4333, 4338, 4342, 4347, 4351, 4363, 4367, 4371, 4397, 4535, 4552, 4563, 4596, 4653, 4688, 4689, 4690, 4744, 4797, 4798, 4910, 4911, 4943, 4944, 4945, 4946, 4947, 4949, 5094, 5095, 5117, 5118, 5119, 5124, 5125, 5126, 5127, 5128, 5129, 5130, 5131, 5132, 5133, 5134, 5135, 5136, 5137, 5138, 5155, 5196, 5385, 5386, 5387, 5416, 5439, 5451, 5452, 5453, 5454, 5455, 5456, 5457, 5458, 5459, 5460, 5461, 5462, 5463, 5464, 5465, 5466, 5467, 5468, 5469, 5470, 5471, 5472, 5473, 5474, 5475, 5505, 5506, 5507, 5508, 5509, 5510, 5511, 5512, 5513, 5514, 5515, 5524, 5527, 5541, 5542, 5550, 5551, 5553, 5559, 5560, 5561, 5562, 5563, 5564, 5565, 5566, 5567, 5568, 5569, 5570, 5571, 5572, 5573, 5665, 5683, 5684, 5685, 5716, 5722, 5772, 5777, 5778, 5814, 5815, 5816, 5817, 5818, 5819, 5820, 5821, 5822, 5823, 5824, 5825, 5826, 6046, 6047, 6048, 6049, 6050, 6051, 6052, 6053, 6054, 6055, 6170, 6186, 6295, 6296, 6390, 6527, 6528, 6599, 6600, 6608, 6616, 6620, 6621, 6622, 6623, 6624, 6625, 6626, 6627, 6663, 6810, 6833, 6834, 6835, 6845, 6846, 6847, 6848, 6880, 6894, 6924, 7176, 7226, 7382, 7393, 7452, 7456, 7487, 7489, 7595, 7596, 7601, 7602, 7603, 7604, 7605, 7606, 7607, 7608, 7609, 7610, 7611, 7612, 7613, 7614, 7615, 7616, 7617, 7618, 7619, 7620, 7621, 7622, 7623, 7624, 7625, 7626, 7628, 7629, 7630, 7631, 7632, 7633, 7634, 7635, 7636, 7637, 7638, 7639, 7640, 7641, 7642, 7643, 7644, 7645, 7646, 7647, 7648, 7649, 7650, 7651, 7652, 7653, 7654, 7656, 7657, 7658, 7659, 7660, 7661, 7662, 7663, 7664, 7665, 7666, 7667, 7668, 7669, 7670, 7671, 7672, 7673, 7674, 7675, 7676, 7677, 7678, 7679, 7680, 7681, 7682, 7683, 7684, 7685, 7686, 7706, 7710, 7711, 7712, 7713, 7714, 7715, 7716, 7717, 7718, 7719, 7720, 7721, 7722, 7723, 7724, 7725, 7726, 7727, 7728, 7729, 7730, 7731, 7732, 7733, 7735, 7736, 7796, 7801, 7802, 7804, 7806, 7807, 7828, 7863, 7864, 7897, 7998, 8116, 8119, 8161, 8162, 8163, 8284, 8367, 8368, 8369, 8370, 8371, 8372, 8373, 8374, 8375, 8376, 8377, 8378, 8379, 8380, 8381, 8382, 8383, 8384, 8385, 8386, 8387, 8388, 8389, 8390, 8391, 8392, 8393, 8394, 8395, 8396, 8397, 8398, 8399, 8400, 8401, 8402, 8403, 8404, 8405, 8406, 8407, 8408, 8409, 8410, 8411, 8412, 8413, 8414, 8415, 8416, 8417, 8418, 8419, 8420, 8421, 8422, 8423, 8424, 8425, 8426, 8427, 8428, 8429, 8430, 8431, 8432, 8433, 8434, 8435, 8436, 8437, 8438, 8439, 8440, 8441, 8442, 8443, 8444, 8445, 8446, 8447, 8448, 8449, 8450, 8451, 8452, 8453, 8454, 8455, 8456, 8457, 8458, 8459, 8460, 8461, 8462, 8463, 8464, 8465, 8466, 8467, 8468, 8469, 8470, 8471, 8472, 8473, 8474, 8475, 8476, 8477, 8478, 8479, 8480, 8481, 8482, 8483, 8484, 8485, 8486, 8487, 8488, 8489, 8490, 8491, 8492, 8493, 8494, 8495, 8496, 8497, 8498, 8499, 8500, 8501, 8502, 8503, 8504, 8505, 8506, 8507, 8508, 8509, 8510, 8511, 8512, 8513, 8514, 8515, 8516, 8517, 8518, 8569, 8571, 8572, 8591, 8592, 8605, 8684, 8695, 8696, 8697, 8727, 8739, 8773, 8774, 8839, 8840, 8879, 8881, 8897, 8898, 8899, 8902, 8906, 8910, 8917, 8928, 8929, 8936, 8937, 8938, 8940, 8941, 8942, 8943, 9001, 9003, 9087, 9089, 9090, 9091, 9092, 9118, 9119, 9122, 9123, 9218, 9241, 9242, 9298, 9300, 9304, 9308, 9345, 9405, 9407, 9432, 9433, 9473, 9487, 9496];
   window.GAME_TEXT = { scripts: S, vars: V, roots: { buff: 11088, item: 5828 }, params: PARAMS, unsupported: { buff: {}, item: {"script 10761": "needs script 13099", "script 12197": "needs script 11024"} }, bind: function (rt) { R = rt; } };
