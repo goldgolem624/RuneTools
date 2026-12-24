@@ -36,7 +36,7 @@ constexpr float kOccludeHeight = 96.0f;       // world height above a marker fro
                                               // Tighter, and the grass on the ground cuts the grid lines.
 constexpr float kOccludedAlpha = 0.5f;         // opacity kept where the scene is in front of a marker
 
-enum Tex { kTexWhite = 0, kTexAtlas = 1, kTexUi = 2, kTexHud = 3, kTexCount = 4 };
+enum Tex { kTexWhite = 0, kTexAtlas = 1, kTexUi = 2, kTexHud = 3, kTexCover = 4, kTexImage = 5, kTexCanvas = 6, kTexCount = 7 };
 enum Mode { kModeStraight = 1, kModeDepth = 2, kModeReversed = 4,
             kModeShowDepth = 8, kModeFlipped = 16, kModeLinear = 32, kModeLine = 64,
             kModeTop = 128,    // not for the shader: keeps a batch out of the game's frame, see SetTopLayer
@@ -564,8 +564,9 @@ void PushRect(int tex, int mode, float x0, float y0, float x1, float y1,
     PushQuad(tex, mode, px, py, pz, u, v, r, g, b, a);
 }
 
-void RoundFill(float x, float y, float w, float h, float rad, float r, float g, float b, float a, float z) {
+void RoundFill(float x, float y, float w, float h, float rad, float r, float g, float b, float a, float z, int mode = -1) {
     if (w <= 0.f || h <= 0.f) return;
+    if (mode < 0) mode = DrawMode(0);
     float maxr = (w < h ? w : h) * 0.5f;
     if (rad > maxr) rad = maxr;
     if (rad < 0.f)  rad = 0.f;
@@ -590,7 +591,45 @@ void RoundFill(float x, float y, float w, float h, float rad, float r, float g, 
         tri[t++] = { ring[i * 2], ring[i * 2 + 1], z, 0.5f, 0.5f, r, g, b, a };
         tri[t++] = { ring[j * 2], ring[j * 2 + 1], z, 0.5f, 0.5f, r, g, b, a };
     }
-    Push(kTexWhite, DrawMode(0), tri, (std::uint32_t)t);
+    Push(kTexWhite, mode, tri, (std::uint32_t)t);
+}
+
+// The band between a rounded rectangle and the same one inset by `bw`: a border that leaves the inside
+// to a fill of its own, so a see-through fill never shows the border colour through it.
+void RoundRing(float x, float y, float w, float h, float rad, float bw, float r, float g, float b, float a, int mode) {
+    if (w <= 0.f || h <= 0.f || bw <= 0.f) return;
+    const float maxr = (w < h ? w : h) * 0.5f;
+    if (rad > maxr) rad = maxr;
+    if (rad < 0.f) rad = 0.f;
+    if (bw > maxr) bw = maxr;
+    const float irad = rad > bw ? rad - bw : 0.f;
+    const int SEG = 5, N = 4 * (SEG + 1);
+    const float ox[4] = { x + rad, x + w - rad, x + w - rad, x + rad };
+    const float oy[4] = { y + rad, y + rad, y + h - rad, y + h - rad };
+    const float ix[4] = { x + bw + irad, x + w - bw - irad, x + w - bw - irad, x + bw + irad };
+    const float iy[4] = { y + bw + irad, y + bw + irad, y + h - bw - irad, y + h - bw - irad };
+    const float a0[4] = { 3.14159265f, 4.71238898f, 0.0f, 1.57079633f };
+    float out[2 * N], in[2 * N];
+    int n = 0;
+    for (int c = 0; c < 4; ++c)
+        for (int s = 0; s <= SEG; ++s, ++n) {
+            const float ang = a0[c] + 1.57079633f * (float)s / (float)SEG;
+            const float cs = (float)std::cos(ang), sn = (float)std::sin(ang);
+            out[n * 2] = ox[c] + rad * cs;  out[n * 2 + 1] = oy[c] + rad * sn;
+            in[n * 2] = ix[c] + irad * cs;  in[n * 2 + 1] = iy[c] + irad * sn;
+        }
+    Vertex tri[6 * N];
+    int t = 0;
+    for (int i = 0; i < N; ++i) {
+        const int j = (i + 1) % N;
+        tri[t++] = { out[i * 2], out[i * 2 + 1], -1.f, 0.5f, 0.5f, r, g, b, a };
+        tri[t++] = { out[j * 2], out[j * 2 + 1], -1.f, 0.5f, 0.5f, r, g, b, a };
+        tri[t++] = { in[i * 2], in[i * 2 + 1], -1.f, 0.5f, 0.5f, r, g, b, a };
+        tri[t++] = { out[j * 2], out[j * 2 + 1], -1.f, 0.5f, 0.5f, r, g, b, a };
+        tri[t++] = { in[j * 2], in[j * 2 + 1], -1.f, 0.5f, 0.5f, r, g, b, a };
+        tri[t++] = { in[i * 2], in[i * 2 + 1], -1.f, 0.5f, 0.5f, r, g, b, a };
+    }
+    Push(kTexWhite, mode, tri, (std::uint32_t)t);
 }
 
 void GlyphRun(const char* s, int len, float penX, float gTop, float scale, float cellH, float track,
@@ -630,6 +669,7 @@ float RunWidth(const char* s, int len, float scale, float track) {
 }  // namespace
 
 void SetLog(void (*log)(const char*, ...)) { g_log = log; }
+void Note(const char* line) { Log("%s", line); }
 void SetCmdHook(void (*hook)(VkCommandBuffer)) { g_cmdHook = hook; }
 void SetAlwaysRecord(bool on) { g_alwaysRecord = on; }
 void SetFeatures(bool depth, bool capture) { g_featDepth = depth; g_featCapture = capture; }
@@ -1684,6 +1724,76 @@ void UploadHud(const void* rgba, int w, int h) {
         if (!CreateTexture(t, VK_FORMAT_R8G8B8A8_UNORM, (std::uint32_t)w, (std::uint32_t)h, false)) return;
     }
     QueueUpload(kTexHud, rgba, 0, 0, (std::uint32_t)w, (std::uint32_t)h, 4, (std::uint32_t)w * 4u);
+}
+
+void UploadCoverage(const void* r8, int texW, int texH, int x, int y, int w, int h, int stride) {
+    if (!Drawing() || !r8 || texW <= 0 || texH <= 0 || texW > 4096 || texH > 4096 || stride < texW) return;
+    Texture& t = g_tex[kTexCover];
+    if (!t.img || t.w != (std::uint32_t)texW || t.h != (std::uint32_t)texH) {
+        WaitAll();
+        if (!CreateTexture(t, VK_FORMAT_R8_UNORM, (std::uint32_t)texW, (std::uint32_t)texH, true)) return;
+        x = 0; y = 0; w = texW; h = texH;
+    }
+    if (x < 0 || y < 0 || x >= texW || y >= texH || w <= 0 || h <= 0) return;
+    if (w > texW - x) w = texW - x;
+    if (h > texH - y) h = texH - y;
+    const std::uint8_t* p = static_cast<const std::uint8_t*>(r8) + (std::size_t)y * (std::size_t)stride + (std::size_t)x;
+    QueueUpload(kTexCover, p, (std::uint32_t)x, (std::uint32_t)y, (std::uint32_t)w, (std::uint32_t)h, 1, (std::uint32_t)stride);
+}
+
+void DrawCoverage(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+                  float r, float g, float b, float a) {
+    if (!Drawing() || !g_tex[kTexCover].img || x1 <= x0 || y1 <= y0) return;
+    PushRect(kTexCover, kModeTop, x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a, -1.f);
+}
+
+void UploadRgba(Tex tex, const void* rgba, int texW, int texH, int x, int y, int w, int h, int stride) {
+    if (!Drawing() || !rgba || texW <= 0 || texH <= 0 || texW > 4096 || texH > 4096 || stride < texW * 4) return;
+    Texture& t = g_tex[tex];
+    if (!t.img || t.w != (std::uint32_t)texW || t.h != (std::uint32_t)texH) {
+        WaitAll();
+        if (!CreateTexture(t, VK_FORMAT_R8G8B8A8_UNORM, (std::uint32_t)texW, (std::uint32_t)texH, false)) return;
+        x = 0; y = 0; w = texW; h = texH;
+    }
+    if (x < 0 || y < 0 || x >= texW || y >= texH || w <= 0 || h <= 0) return;
+    if (w > texW - x) w = texW - x;
+    if (h > texH - y) h = texH - y;
+    const std::uint8_t* p = static_cast<const std::uint8_t*>(rgba) + (std::size_t)y * (std::size_t)stride + (std::size_t)x * 4u;
+    QueueUpload(tex, p, (std::uint32_t)x, (std::uint32_t)y, (std::uint32_t)w, (std::uint32_t)h, 4, (std::uint32_t)stride);
+}
+
+void DrawRgba(Tex tex, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+              float r, float g, float b, float a) {
+    if (!Drawing() || !g_tex[tex].img || x1 <= x0 || y1 <= y0) return;
+    PushRect(tex, kModeTop | kModeStraight, x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a, -1.f);
+}
+
+void UploadImage(const void* rgba, int texW, int texH, int x, int y, int w, int h, int stride) {
+    UploadRgba(kTexImage, rgba, texW, texH, x, y, w, h, stride);
+}
+
+void DrawImage(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+               float r, float g, float b, float a) {
+    DrawRgba(kTexImage, x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a);
+}
+
+void UploadCanvas(const void* rgba, int texW, int texH, int x, int y, int w, int h, int stride) {
+    UploadRgba(kTexCanvas, rgba, texW, texH, x, y, w, h, stride);
+}
+
+void DrawCanvas(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+                float r, float g, float b, float a) {
+    DrawRgba(kTexCanvas, x0, y0, x1, y1, u0, v0, u1, v1, r, g, b, a);
+}
+
+void DrawFlatRoundRect(float x, float y, float w, float h, float rad, float r, float g, float b, float a) {
+    if (!Drawing()) return;
+    RoundFill(x, y, w, h, rad, r, g, b, a, -1.f, kModeTop);
+}
+
+void DrawRoundRing(float x, float y, float w, float h, float rad, float width, float r, float g, float b, float a) {
+    if (!Drawing()) return;
+    RoundRing(x, y, w, h, rad, width, r, g, b, a, kModeTop);
 }
 
 void DrawHud(int dst_x, int dst_y, int dst_w, int dst_h, int fb_w, int fb_h) {

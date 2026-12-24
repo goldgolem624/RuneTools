@@ -317,7 +317,7 @@
     try { rtxData.sync('act.chatMute', 2, names.join('|')); } catch (e) {}
   }
   // the box's status line follows the client: refreshed on the same tick
-  setInterval(() => { const b = $('chatMuteBox'); if (b) chatMutePaint(b); }, 2000);
+  setInterval(chatMuteRepaint, 2000);
   setInterval(chatMuteTick, 1500);
   function chatMuteRepaint() { paneRun('chatlog', () => { const b = $('chatMuteBox'); if (b) chatMutePaint(b); }); }
   function chatMutePaint(box) {

@@ -23,7 +23,7 @@ import { loadParams } from "./util";
 const detectableImmediates = ["byte", "int", "tribyte", "switch"] satisfies ImmediateType[];
 const lastNonObfuscatedBuild = 668;
 //bump whenever opcode recovery changes, so saved callibrations from an older build are not reused
-const callibratorRevision = 3;
+const callibratorRevision = 4;
 const firstModernOpsBuild = 751;
 
 type OpreadInstance = {
@@ -338,6 +338,10 @@ const postReferenceOps: HandCallibratedOp[] = [
     { id: 10400, name: "COORDX_FINE", in: [subtypes.unknown_string], out: [subtypes.unknown_int], witnesses: [3009, 3054] },
     { id: 10402, name: "COORDY_FINE", in: [subtypes.unknown_string], out: [subtypes.unknown_int], witnesses: [3009, 3054] },
     { id: 10403, name: "COORD_GRIDTOFINE", in: [subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.unknown_string], witnesses: [3009, 3054] },
+    //the camera's position as a fine coord: its handler pushes one entry on the string stack
+    { id: 10504, name: "CAM2_GETPOSITIONPOINT_POINT", in: [], out: [subtypes.coordfine], witnesses: [12451, 3010, 12443] },
+    //a stub that fails ("unsupported in this client"); both callers push three ints and read a fine coord
+    { id: 10795, name: "WORLDMAP_3DVIEW_GETCOORDFINE", in: [subtypes.unknown_int, subtypes.unknown_int, subtypes.unknown_int], out: [subtypes.coordfine], witnesses: [7951] },
     { id: 10395, name: "COS_DEG", in: [subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [3009, 7193] },
     { id: 10396, name: "SIN_DEG", in: [subtypes.unknown_int], out: [subtypes.unknown_int], witnesses: [3009, 7193] },
     //long tail arity pins, each shape read off consistent spill patterns at every
@@ -405,6 +409,32 @@ export function setExeOpNames(rows: ExeOpName[]) { exeOpNames = rows; }
 let exeOpLabels = new Map<number, string>();
 export function setExeOpLabels(rows: { op: number, label: string }[]) { exeOpLabels = new Map(rows.map(q => [q.op, q.label])); }
 export function exeOpNameOf(op: number) { return exeOpNames.find(q => q.op == op)?.name; }
+// Operand width in bytes (1 or 4) of every op the client registers, by client op number: the
+// client's script loader reads exactly that many, so it stands over the width guessed from usage.
+// The loader reads the var and constant ops its own way, those keep their decoder types. The
+// widths are the installed client's: the reference caches' builds number their ops differently.
+let exeOpWidths = new Map<number, number>();
+export function setExeOpWidths(rows: { op: number, width: number }[]) { exeOpWidths = new Map(rows.filter(q => q.width == 1 || q.width == 4).map(q => [q.op, q.width])); }
+function exeWidthType(calli: ClientscriptObfuscation, scrambledid: number): ImmediateType | null {
+    if (calli.source instanceof Openrs2CacheSource) { return null; }
+    let w = exeOpWidths.get(scrambledid);
+    return w == 4 ? "int" : w == 1 ? "byte" : null;
+}
+function applyExeOpWidths(calli: ClientscriptObfuscation) {
+    if (exeOpWidths.size == 0 || calli.source instanceof Openrs2CacheSource) { return; }
+    let own = new Set<number>([namedClientScriptOps.pushvar, namedClientScriptOps.popvar, namedClientScriptOps.pushvarbit, namedClientScriptOps.popvarbit, namedClientScriptOps.pushconst]);
+    let changed = 0, same = 0;
+    for (let op of calli.mappings.values()) {
+        if (own.has(op.id) || op.type == "switch" || op.type == "tribyte") { continue; }
+        let t = exeWidthType(calli, op.scrambledid);
+        if (!t) { continue; }
+        if (op.type == t) { same++; continue; }
+        op.type = t;
+        op.possibleTypes = new Set([t]);
+        changed++;
+    }
+    console.log(`exe operand widths: ${changed} ops set, ${same} already so`);
+}
 
 // ids the reference caches fixed carry their names in opnames.ts, every id past them is numbered
 // by this build's calibration alone
@@ -590,18 +620,24 @@ async function applyPreviousBuildSignatures(calli: ClientscriptObfuscation, refO
 // constants (unknownstack guard in ast.ts), leaving their signature unsolved and the
 // decompiler emitting bare stack() lines around every such hook site. The signature
 // is uniform so pin it for every named SETON op.
+// The QUEUESCRIPT ops take the same callback after an int below it and push a long (the queued
+// call's handle; every script discards it with POP_LONG_DISCARD).
 const hookOpNamePattern = /^(CC|IF)_([A-Z0-9]+_)?SETON/;
+const queueOpNamePattern = /^(CC|IF)_QUEUESCRIPT$/;
 function applyHookOpSignatures(calli: ClientscriptObfuscation) {
     for (let op of calli.decodedMappings.values()) {
         let name = knownClientScriptOpNames[op.id];
-        if (!name || !hookOpNamePattern.test(name)) { continue; }
-        let args: StackType[] = ["int", "vararg"];
+        if (!name) { continue; }
+        let queue = queueOpNamePattern.test(name);
+        if (!queue && !hookOpNamePattern.test(name)) { continue; }
+        let args: StackType[] = queue ? ["int", "int", "vararg"] : ["int", "vararg"];
         if (name.startsWith("IF_")) { args.push("int"); }//target component
+        let outs: StackType[] = queue ? ["long"] : [];
         let wanted = new StackList(args).getStackdiff();
         let shapeEqual = op.stackinfo.initializedthrough
             && op.stackinfo.in.getStackdiff().equals(wanted)
-            && op.stackinfo.out.getStackdiff().equals(new StackDiff());
-        if (!shapeEqual) { op.stackinfo = new StackInOut(new StackList(args), new StackList()); }
+            && op.stackinfo.out.getStackdiff().equals(new StackList(outs).getStackdiff());
+        if (!shapeEqual) { op.stackinfo = new StackInOut(new StackList(args), new StackList(outs)); }
         op.pinned = true;
     }
 }
@@ -681,6 +717,7 @@ export class ClientscriptObfuscation {
     varmeta: Map<number, { name: string, maxid: number, vars: Map<number, typeof varInfoParser extends FileParser<infer T> ? T : never> }> = new Map();
     varbitmeta: Map<number, typeof varbitInfoParser extends FileParser<infer T> ? T : never> = new Map();
     parammeta = new Map<number, params>();
+    gamelogevents = new Map<number, number[]>();
     scriptargs = new Map<number, { scriptname: string, stack: StackInOut }>();
     candidates = new Map<number, ScriptCandidate>();
 
@@ -702,6 +739,7 @@ export class ClientscriptObfuscation {
         }
         r.opidcounter = deobjson.opidcounter;
         r.foundEncodings = true;
+        applyExeOpWidths(r);
         //saved callibrations don't carry op names and may predate the hand-callibrated
         //declarations, witnesses can't be checked here since candidates aren't loaded
         applyExeOpNames(r);
@@ -850,6 +888,20 @@ export class ClientscriptObfuscation {
             this.varbitmeta = new Map(varbitarchieve.map(q => [q.fileid, varbitInfoParser.read(q.buffer, this.source)]));
 
             this.parammeta = await loadParams(this.source);
+
+            //an event is a list of 0x67 + type id (smart) entries ended by 0; GAMELOGEVENT
+            //takes one argument of each type, then the event id
+            let events = await this.source.getArchiveById(cacheMajors.config, cacheConfigPages.gamelogevents).catch(() => []);
+            this.gamelogevents = new Map();
+            for (let file of events) {
+                let b = file.buffer, types: number[] = [], i = 0;
+                while (i < b.length && b[i] == 0x67 && i + 1 < b.length) {
+                    let t = b[i + 1];
+                    if (t >= 0x80) { t = ((t << 8) | b[i + 2]) - 0x8000; i += 3; } else { i += 2; }
+                    types.push(t);
+                }
+                if (i == b.length - 1 && b[i] == 0) { this.gamelogevents.set(file.fileid, types); }
+            }
         }
     }
     async loadCandidates(idstart = 0, idend = 0xffffff) {
@@ -929,6 +981,7 @@ export class ClientscriptObfuscation {
         console.log(`callibrating buildnr ${this.source.getBuildNr()}`);
         copyOpcodesFrom(this, refscript);
         findOpcodeImmidiates(this);
+        applyExeOpWidths(this);
         this.parseCandidateContents();
         //pin known signatures before operant solving, both to name the ops and to stop
         //their unknown signatures from poisoning neighbouring ops that share stack
@@ -1015,15 +1068,15 @@ export class ClientscriptObfuscation {
                 this.mappings.set(opcode, res);
                 this.decodedMappings.set(opcode, res);
             } else {
-                //TODO do this guess somewhere else
-                // throw new Error("op type not resolved: 0x" + opcode.toString(16));
+                let known = exeWidthType(this, opcode);
+                let type: ImmediateType = known ?? "byte";
                 if (res) {
-                    res.type = "byte";
-                    res.possibleTypes = new Set(res.type as any);
+                    res.type = type;
+                    res.possibleTypes = new Set([type]);
                 } else {
-                    res = this.declareOp(opcode, ["byte"]);
+                    res = this.declareOp(opcode, [type]);
                 }
-                console.log(`op type not resolved: 0x${opcode.toString(16)} (opid:${res.id}), guessing imm type byte`);
+                if (!known) { console.log(`op type not resolved: 0x${opcode.toString(16)} (opid:${res.id}), guessing imm type byte`); }
             }
         }
 

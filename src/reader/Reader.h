@@ -93,6 +93,8 @@ std::vector<ClientPresence> LastPresence();
 HostInfo              ReadHost();
 
 std::string SamplesJson();
+// The same for the page's own refresh, whose pace the sampler follows.
+std::string SamplesForPage();
 std::string HostJson();
 
 // The update check for one live client, as JSON (see HealthRun.h). `runtimePinsJson`: the ids the
@@ -105,7 +107,10 @@ void SetHealthHeadless(bool headless);
 
 std::string AccountKey(std::uint32_t pid);
 
-std::string ReadAsync(const std::string& key, std::function<std::string()> build);
+// The value last built for `key`, kept fresh on the reader's own threads while someone keeps asking.
+// When none is held yet: with `pending` given, the build is handed to a reader thread, *pending is set
+// and the result is empty (ask again shortly); without it the build runs on the calling thread.
+std::string ReadAsync(const std::string& key, std::function<std::string()> build, bool* pending = nullptr);
 
 std::string SceneJson(std::uint32_t pid, int obj_range = 20);
 
@@ -169,6 +174,10 @@ bool CombatRead(std::uint32_t pid, bool bars, CombatSample& out);
 // Every actor's entity vars (the per-entity var map at +0x148 the sync packets fill: id, int value, type), as JSON
 // rows {type, uid, id, name, self, target, kind, vars: [[id, value, type], ...]}. Read only; diagnostics.
 std::string EntityVarsJson(std::uint32_t pid);
+// --path-peek: the bytes at the end of each path from the client root, as --getter-paths writes them
+// ("ROOT +0x19890 +0x78 +0x0 :96": every step but the last is a pointer followed; :n is how many bytes).
+// Read only; diagnostics.
+std::string PathPeekText(std::uint32_t pid, const std::vector<std::string>& specs);
 // Three reads for the local player between passes: the clock, its animation and its target uid.
 bool CombatReadLocal(std::uint32_t pid, std::uint32_t& clock, int& anim, int& targetUid);
 // The game's own tracker grid (groups 1..3: skills, combat, loot) as (group, row, column, value) cells.
@@ -295,6 +304,9 @@ std::string ServerOpsJson();
 std::string PacketKindsJson();
 // The packets read by where their values go, in one exe: a line each (a check of PacketShapes.h).
 std::string PacketShapesText(const std::wstring& exe);
+// A recorded session's server packets through the decoders (a check of the event feed), per kind.
+// `every`: a kind whose packets are all listed after the summary, each with its time in the recording (seconds).
+std::string PacketReplayText(const std::wstring& exe, const std::wstring& recording, const std::string& every = {});
 std::string VarcsDumpAllJson(std::uint32_t pid);
 std::string VarDomainStoresJson(std::uint32_t pid);
 std::string VarcLongsJson(std::uint32_t pid, const std::string& ids_csv);

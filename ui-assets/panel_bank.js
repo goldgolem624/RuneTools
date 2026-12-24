@@ -971,5 +971,5 @@ Object.assign(window, { paintBankPage });
 registerTab({ id: 'bank', render: renderBank, open: function () { bankFetchKey = ''; fetchBank(); } });
 // Prices and the name mapping arrive from the relay after the first paint; repaint while the tab is showing
 // (a no-op when nothing changed) so values fill in without waiting for the bank itself to change.
-setInterval(function () { try { if (paneVisible('bank')) paintBankPage(); } catch (e) {} }, 2000);
+setInterval(function () { try { if (paneVisible('bank')) paneLater('bank', paintBankPage); } catch (e) {} }, 2000);
 })();

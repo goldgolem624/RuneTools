@@ -311,7 +311,7 @@
     if (vis) { mnuNoteRecent(); mnuReconcileRecent(); }
     const ctx = (mnuData.seq | 0) + '|' + (mnuData.locId | 0) + '|' + (mnuData.handle | 0);
     if (ctx !== mnuPinCtx) { mnuPinCtx = ctx; mnuPush(); }
-    if (vis) renderMenuSwap();
+    if (vis) paneLater('menuswap', renderMenuSwap);
     } finally { mnuBusy = false; }
   }
 

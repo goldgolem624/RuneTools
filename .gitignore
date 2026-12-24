@@ -95,3 +95,7 @@ ZygomitesPluginX/
 
 # Standalone developer tests: kept on disk, not in the repo.
 /tests/
+
+# Health reports written by the reader switches
+/health.txt
+/health-summary.txt

@@ -1,5 +1,6 @@
 #include "NpcType.h"
 #include "Probe.h"
+#include "GameFormat.h"
 
 namespace rtx::cache {
 
@@ -269,7 +270,12 @@ NpcDef DecodeNpc(int id, std::vector<std::uint8_t> file_bytes, int* stop_op, int
     if (file_bytes.empty()) return d;
     InputStream s(std::move(file_bytes));
     int last = -1, misfit = 0;
-    int st = WalkOps(s, last, [&](int op) { probe::note(op); return ReadOne(s, d, op, misfit); });
+    // an opcode this decoder does not know is stepped over the way the game's own decoder reads it
+    static gamefmt::Site site("npcs");
+    int st = WalkOps(s, last, [&](int op) {
+        probe::note(op);
+        return (op != probe::g_hide && ReadOne(s, d, op, misfit)) || site.StepOver(s, op, [](int o) { InputStream none(std::vector<std::uint8_t>{}); NpcDef x; int m = 0; return ReadOne(none, x, o, m); });
+    });
     if (misfit) { st = kStopMisfit; last = misfit; }   // the earlier anomaly outranks what followed it
     if (st) probe::g_stop = s.offset();
     probe::g_tail = s.remaining();

@@ -91,6 +91,19 @@ std::vector<CacheOpCount> CacheUnknownOps();
 bool          CheckCacheUpdate();
 std::uint64_t CacheGeneration();
 std::string CacheProbeUnknownOps();
+// The game's own record shapes (GameFormat.h) against every NPC, scenery and item record of the cache.
+std::string CacheFormatCheck();
+// Every config set in the cache (each archive of the config index, and each config index) matched to
+// the game's record kind whose shapes read its records cleanly, with how many records fit.
+std::string CacheKindsMap();
+// Animations (index 20): what each one is made of and how long it runs. One animation, or with
+// id < 0 a summary of every animation.
+std::string SeqJson(int seq_id);
+// How long an animation runs in ms (frame-by-frame ones; skeletal ones and unknown ids give -1).
+// Cheap to call every frame: remembered per id, and -1 for now when the cache is busy.
+int SeqLengthMs(int seq_id);
+// The extra worn models an item has (ItemDef::wear_extra); -1 when unknown or the cache is busy.
+int ItemWearExtra(int item_id);
 
 // Update check. What the code relies on about one cache entry, as "k=v;k=v" in a fixed order:
 // empty when the entry is gone, "?" when the cache cannot be read. `want` selects the parts a
@@ -284,6 +297,8 @@ std::string NpcFileHex(int npc_id);
 std::string ConfigArchiveInfo(int archive);
 std::string VarbitDomainsJson();
 std::string VarbitDomainMapJson();
+// The var domain a varbit's base var is in (0 player, 2 client, ...); -1 when the varbit is unknown.
+int VarbitDomain(int varbit_id);
 std::string VarDefsJson(int archive);
 
 std::string GetBuffName(int id);

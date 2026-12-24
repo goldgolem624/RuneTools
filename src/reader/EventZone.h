@@ -309,7 +309,9 @@ inline int subForOpcode(int op) {   // -1 = not a zone item opcode
     switch (op) { case 0x33: return kObjAdd; case 0x6D: return kObjDel; case 0x46: return kObjCount; case 0x0E: return kSpotAnim;
                   case 0xBC: return kSpotAnim2; case 0x9A: return kProjectile; case 0xA4: return kAreaSound; case 0x1A: return kLocDel;
                   case 0x4B: return kLocAnim; case 0x72: return kProjectile20; case 0xA9: return kProjectile28; case 0xC4: return kProjectile29;
-                  case 0xB5: return kSub03; case 0x90: return kSub0E; default: return -1; }
+                  case 0xB5: return kSub03; case 0x90: return kSub0E;
+                  case 0xE0: return kObjAddBig; case 0xE1: return kObjCountBig;   // added in 951 (PacketIds.h kTopAdded)
+                  default: return -1; }
 }
 
 // Standalone packets with their own layouts.

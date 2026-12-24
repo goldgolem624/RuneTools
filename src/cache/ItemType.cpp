@@ -1,5 +1,6 @@
 #include "ItemType.h"
 #include "Probe.h"
+#include "GameFormat.h"
 
 namespace rtx::cache {
 
@@ -24,7 +25,8 @@ bool ReadOne(InputStream& s, ItemDef& d, int opcode) {
         case 15:                                              return true;
         case 16: d.members = true;                            return true;
         case 18: s.ReadUnsignedShort();                       return true;
-        case 23: case 24: case 25: case 26: s.ReadBigSmart(); return true;
+        case 23: case 25: s.ReadBigSmart(); return true;
+        case 24: case 26: if (s.ReadBigSmart() >= 0) d.wear_extra |= 1; return true;
         case 27: s.ReadUnsignedByte();                        return true;
         case 30: case 31: case 32: case 33: case 34:
                  d.options[opcode - 30] = s.ReadString();         return true;
@@ -48,7 +50,9 @@ bool ReadOne(InputStream& s, ItemDef& d, int opcode) {
         case 44: case 45: s.ReadUnsignedShort();              return true;
         case 65: d.tradeable = true;                          return true;
         case 69: d.ge_limit = s.ReadInt();                    return true;
-        case 78: case 79: case 90: case 91: case 92: case 93:
+        case 78: case 79: if (s.ReadBigSmart() >= 0) d.wear_extra |= 2; return true;
+        case 92: case 93: if (s.ReadBigSmart() >= 0) d.wear_extra |= 4; return true;
+        case 90: case 91:
                  s.ReadBigSmart();                            return true;
         case 94: d.category = s.ReadUnsignedShort();          return true;
         case 95: s.ReadUnsignedShort();                       return true;
@@ -124,7 +128,12 @@ ItemDef DecodeItem(int id, std::vector<std::uint8_t> file_bytes, int* stop_op, i
     if (file_bytes.empty()) return def;
     InputStream s(std::move(file_bytes));
     int last = -1;
-    const int st = WalkOps(s, last, [&](int op) { probe::note(op); return ReadOne(s, def, op); });
+    // an opcode this decoder does not know is stepped over the way the game's own decoder reads it
+    static gamefmt::Site site("items");
+    const int st = WalkOps(s, last, [&](int op) {
+        probe::note(op);
+        return (op != probe::g_hide && ReadOne(s, def, op)) || site.StepOver(s, op, [](int o) { InputStream none(std::vector<std::uint8_t>{}); ItemDef d; return ReadOne(none, d, o); });
+    });
     if (st) probe::g_stop = s.offset();
     probe::g_tail = s.remaining();
     if (stop_op) *stop_op = st;

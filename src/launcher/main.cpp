@@ -23,6 +23,7 @@
 #include "../../companion/PacketIds.h"
 #include "../../companion/PacketRefTable.h"
 #include "../../companion/PacketReads.h"
+#include "../../companion/PacketNames.h"
 #include "../cache/CacheReader.h"
 #include "../cache/Names.h"
 #include "WinNotify.h"
@@ -594,6 +595,63 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << json; }
             return headless_exit(json.size() > 2 ? 0 : 1);
         }
+        // --getter-paths <out.txt> <exe>: what every operation's results read, from the exe's code.
+        // --getter-history <out.txt> <exe> <exe> ...: builds in order, what each update moved, by operation.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--getter-paths") {
+            const std::string t = rtx::calib::PathsText(argv[3]);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(t.size() > 80 ? 0 : 1);
+        }
+        // --format-map <out.txt> <exe>: the game's cache record shapes, read from its decoders.
+        // --format-check <out.txt> <exe>: those shapes against every NPC, scenery and item record of the cache.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--format-map") {
+            const std::string t = rtx::calib::FormatsText(argv[3]);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(t.size() > 80 ? 0 : 1);
+        }
+        // --seq-dump <out.txt> <exe> [id...]: animations from the cache, or a summary of all of them.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--seq-dump") {
+            rtx::calib::LearnGameFormats(argv[3]);
+            std::ofstream f(argv[2], std::ios::binary | std::ios::trunc);
+            if (argc == 4) f << rtx::cache::SeqJson(-1) << "\n";
+            for (int k = 4; k < argc; ++k) f << rtx::cache::SeqJson(_wtoi(argv[k])) << "\n";
+            f.close();
+            return headless_exit(0);
+        }
+        // --cache-kinds <out.txt> <exe>: every config set in the cache matched to the game's record kind.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--cache-kinds") {
+            const int n = rtx::calib::LearnGameFormats(argv[3]);
+            const std::string t = rtx::cache::CacheKindsMap();
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(n ? 0 : 1);
+        }
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--format-check") {
+            // "cold" in place of the exe: nothing is loaded up front, as when the client starts
+            const bool cold = std::wstring(argv[3]) == L"cold";
+            const int n = cold ? 1 : rtx::calib::LearnGameFormats(argv[3]);
+            const std::string t = rtx::cache::CacheFormatCheck();
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(n ? 0 : 1);
+        }
+        // --api-map <out.txt> <exe>: the scripting interface's property names with what each reads.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--api-map") {
+            const std::string t = rtx::calib::BindingsText(argv[3]);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(t.size() > 200 ? 0 : 1);
+        }
+        // --fill-test <out.txt> <old exe> <new exe>: what the paths recover on the new build with no rule working.
+        if (argv && argc >= 5 && std::wstring(argv[1]) == L"--fill-test") {
+            const std::string t = rtx::calib::FillTest(argv[3], argv[4], std::wstring(argv[2]) + L".paths");
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(0);
+        }
+        if (argv && argc >= 5 && std::wstring(argv[1]) == L"--getter-history") {
+            std::vector<std::wstring> exes;
+            for (int i = 3; i < argc; ++i) exes.push_back(argv[i]);
+            const std::string t = rtx::calib::PathsHistory(exes);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(0);
+        }
         // --pkt-ref <out.h> <exe>: the reference packet table (companion/PacketRefTable.h) from that
         // exe, the build ServerOps.h numbers packets by; log to pkt-ref.txt.
         if (argv && argc >= 4 && std::wstring(argv[1]) == L"--pkt-ref") {
@@ -606,6 +664,40 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             if (ok) { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << rtx::pktid::RefTableText(t, std::string("the client exe with stamp ") + stamp, &zt); }
             { std::ofstream f("pkt-ref.txt", std::ios::binary | std::ios::trunc); f << (ok ? std::to_string(t.size()) + " packets, " + std::to_string(zt.size()) + " zone sub-packets\n" : "nothing written: " + why + "\n"); }
             return headless_exit(ok ? 0 : 1);
+        }
+        // --pkt-list <out.txt> <exe>: every server packet of that exe: live opcode, wire length, the
+        // reference opcode it carries as, its kind, and the routine its callback runs (rva).
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--pkt-list") {
+            std::ifstream in(argv[3], std::ios::binary);
+            std::vector<std::uint8_t> file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            std::vector<rtx::pktid::Row> t; std::vector<rtx::pktid::ZoneRow> zt; std::string why;
+            const bool ok = rtx::pktid::Table(file.data(), file.size(), t, &why, &zt);
+            if (ok) rtx::pktid::SetCurrent(file.data(), file.size(), rtx::pktid::kRef, rtx::pktid::kRefCount, rtx::pktid::kZoneRef, rtx::pktid::kZoneRefCount);
+            std::string o = ok ? "" : "no table: " + why + "\n";
+            char line[256];
+            for (const auto& r : t) {
+                const int ref = rtx::pktid::RefOf(r.op);
+                const char* kind = "?";
+                for (const auto& n : rtx::pktnames::kRows) if (n.op == ref) kind = n.kind;
+                std::snprintf(line, sizeof(line), "live 0x%02X len %4d ref 0x%03X %-34s invoke 0x%08X\n", r.op, r.len, ref, kind, r.invoke);
+                o += line;
+            }
+            for (const auto& z : zt) {
+                std::snprintf(line, sizeof(line), "zone %2d len %4d twin %3d invoke 0x%08X callee 0x%08X %s\n", z.sub, z.len, z.twin, z.invoke, z.callee, z.name.c_str());
+                o += line;
+            }
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << o; }
+            return headless_exit(ok ? 0 : 1);
+        }
+        // --pkt-replay <out.txt> <exe> <recording.jsonl> [kind]: a recorded session's server packets through
+        // the decoders of the event feed, per kind: how many decode, and the first one decoded; with a
+        // kind, every packet of it.
+        if (argv && argc >= 5 && std::wstring(argv[1]) == L"--pkt-replay") {
+            std::string every;
+            if (argc >= 6) for (const wchar_t* p = argv[5]; *p; ++p) every += (char)*p;
+            const std::string t = rtx::reader::PacketReplayText(argv[3], argv[4], every);
+            { std::ofstream f(argv[2], std::ios::binary | std::ios::trunc); f << t; }
+            return headless_exit(t.empty() ? 1 : 0);
         }
         // --pkt-shapes <out.txt> <exe>: the packets read by where their values go (PacketShapes.h), in that exe
         if (argv && argc >= 4 && std::wstring(argv[1]) == L"--pkt-shapes") {
@@ -827,6 +919,12 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             return 0;
         }
         // --item-extra <pid> <container> <slot>: the per-instance ints of one container slot (varobj keys) to item-extra.txt.
+        // --container <pid> <id>: one container's items as the plugin API gives them, to container.txt.
+        if (argv && argc >= 4 && std::wstring(argv[1]) == L"--container") {
+            rtx::reader::SampleAll();
+            { std::ofstream f("container.txt", std::ios::binary | std::ios::trunc); f << rtx::reader::ContainerItemsJson((std::uint32_t)_wtoi(argv[2]), _wtoi(argv[3])); }
+            return headless_exit(0);
+        }
         if (argv && argc >= 5 && std::wstring(argv[1]) == L"--item-extra") {
             std::uint32_t pid = (std::uint32_t)_wtoi(argv[2]);
             int cont = _wtoi(argv[3]), slot = _wtoi(argv[4]);
@@ -862,6 +960,26 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             rtx::reader::SampleAll();
             std::ofstream f("entity-vars.txt", std::ios::binary | std::ios::trunc);
             f << rtx::reader::EntityVarsJson(pid);
+            f.close();   // headless_exit ends the process without running destructors
+            return headless_exit(0);
+        }
+        // --client-state <pid>: the client options and state the settings panel shows, to client-state.txt.
+        if (argv && argc >= 3 && std::wstring(argv[1]) == L"--client-state") {
+            std::uint32_t pid = (std::uint32_t)_wtoi(argv[2]);
+            rtx::reader::SampleAll();
+            std::ofstream f("client-state.txt", std::ios::binary | std::ios::trunc);
+            f << rtx::reader::ClientStateJson(pid);
+            f.close();   // headless_exit ends the process without running destructors
+            return headless_exit(0);
+        }
+        // --path-peek <pid> <out.txt> <path> [path...]: the live bytes at the end of paths from the client root.
+        if (argv && argc >= 5 && std::wstring(argv[1]) == L"--path-peek") {
+            std::uint32_t pid = (std::uint32_t)_wtoi(argv[2]);
+            rtx::reader::SampleAll();
+            std::vector<std::string> specs;
+            for (int k = 4; k < argc; ++k) { std::string a; for (const wchar_t* c = argv[k]; *c; ++c) a += (char)*c; specs.push_back(a); }
+            std::ofstream f(argv[3], std::ios::binary | std::ios::trunc);
+            f << rtx::reader::PathPeekText(pid, specs);
             f.close();   // headless_exit ends the process without running destructors
             return headless_exit(0);
         }
@@ -1122,8 +1240,7 @@ int APIENTRY wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
             } catch (...) {
                 boot_log("companion scan: non-std exception");
             }
-            // A process snapshot per pass: 2 Hz while looking for a client, 1 Hz once one is attached.
-            Sleep(any_loaded ? 1000 : 500);
+            Sleep(rtx::launcher::companion::ScanDelay(any_loaded));
         }
     }).detach();
 

@@ -113,6 +113,28 @@ std::vector<ExeOpName> ExeOpNames(const std::wstring& exePath, std::vector<ExeOp
 // nameless operations by the label the print table knows their code by: {"op":N,"label":"unk11190"}.
 std::string ExeOpNamesJson(const std::wstring& exePath);
 
+// --getter-paths: every operation of an exe with what each result reads, as text (name, number,
+// result slot, value); root chains are what the history compares.
+std::string PathsText(const std::wstring& exePath);
+// --api-map: the game's scripting interface as a map of its data, class by class: each property
+// name with the member, getter or in-place routine it is bound to and what that reads.
+std::string BindingsText(const std::wstring& exePath);
+// Where the game's own world-to-screen routine keeps its matrix, viewport and camera position
+// (-1: not read). Worked out once per exe and remembered on this PC.
+struct GameView { long long matrix = -1, viewport = -1, camera = -1, tickGlobal = -1, tickCounter = -1; };
+GameView GameProjection(const std::wstring& exePath);
+// The plugin API's published enum values against the ones the game registers: "" when they agree,
+// else "Enum.NAME published X, the game Y; ..." (also "not checked" when the exe could not be read).
+std::string EnumCheck(const std::wstring& exePath);
+// The game's cache record shapes, read from its decoders: as text, and handed to the cache decoders.
+std::string FormatsText(const std::wstring& exePath);
+int LearnGameFormats(const std::wstring& exePath);
+// --getter-history: builds in order, each compared with the one before by operation name: which
+// results kept their root chain, which moved a root field or an inner one, which changed shape.
+std::string PathsHistory(const std::vector<std::wstring>& exes);
+// --fill-test: the first build is remembered (in `scratchFile`, not the user's own), then on the second
+// every rule result is dropped and the paths and the layout place them again: how many come back right.
+std::string FillTest(const std::wstring& oldExe, const std::wstring& newExe, const std::wstring& scratchFile);
 // Every handler the exe on disk registers, by this build's operation number: number -> handler RVA.
 // Read now, not cached. Empty when the exe or its registrar cannot be read.
 std::map<std::uint32_t, std::uint32_t> ExeHandlers(const std::wstring& exePath);

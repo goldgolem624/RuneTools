@@ -85,7 +85,7 @@ bool Load() {
         if (file.size() > 0x40) std::memcpy(&lf, file.data() + 0x3C, 4);
         if (lf && file.size() > (std::size_t)lf + 12) std::memcpy(&st, file.data() + lf + 8, 4);
         if (st != nt->FileHeader.TimeDateStamp) file.clear();
-        if (!file.empty()) rtx::pktid::SetCurrent(file.data(), file.size(), rtx::pktid::kRef, rtx::pktid::kRefCount);
+        if (!file.empty()) rtx::pktid::SetCurrent(file.data(), file.size(), rtx::pktid::kRef, rtx::pktid::kRefCount, rtx::pktid::kZoneRef, rtx::pktid::kZoneRefCount);
         const auto& P = rtx::pktid::Current();
         char pl[200];
         if (P.ok) std::snprintf(pl, sizeof(pl), "packets: %d in this exe, %d of %d reference packets found (%d by name, %d by order, %d by length)",

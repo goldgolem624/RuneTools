@@ -41,6 +41,7 @@
 #include <algorithm>
 #include <fstream>
 #include <atomic>
+#include <condition_variable>
 #include <deque>
 #include <tuple>
 #include <chrono>
@@ -63,6 +64,8 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include <sstream>
+#include "ReadPace.h"
 
 #pragma comment(lib, "psapi.lib")
 #pragma comment(lib, "ntdll.lib")
@@ -141,6 +144,7 @@ std::uint32_t kStampNext       = 0x50;     // change-stamp node -> next
 std::uint32_t kVarcMouseX      = 0x43A8;
 std::uint32_t kVarcMouseY      = 0x43AC;
 std::uint32_t kVarcButtons     = 0x43B8;
+std::uint32_t kVarcKeys        = 0x188;    // held modifier keys: bit 0 shift, bit 1 alt, bit 2 control (rule varcKeys)
 std::uint32_t kVarcClan        = 0x7480;   // input state -> the clan var store pointer
 
 // The other MainData stores the reader walks, each the companion table's value until the client
@@ -177,6 +181,11 @@ std::uint64_t kScnLocalUid   = rtx::scn::kLocalUid;
 // Root and actor fields named by the calibration rules of the same name; the ones after them follow
 // from them inside one record (the current NPC type sits beside the base one, life points are stat 3).
 std::uint32_t kScnContainer  = (std::uint32_t)rtx::scn::kContainer;   // md::kSceneViews
+// From the game's own world-to-screen routine, read from its code at attach (0: not read): the
+// matrix it multiplies by, the camera position beside it, the viewport it scales into.
+std::atomic<std::uint32_t> g_gameMatrixOff{ 0 };
+std::atomic<std::int32_t>  g_gameCamRel{ 0x80 };
+std::atomic<std::uint32_t> g_gameViewportOff{ 0 };
 std::uint32_t kScnMiniMap    = (std::uint32_t)rtx::scn::kMiniMap;     // md::kMiniMap
 std::uint32_t kScnConfig     = (std::uint32_t)rtx::scn::kConfig;      // scn::kConfig
 std::uint32_t kScnCombat     = (std::uint32_t)rtx::scn::kCombat;      // scn::kCombat
@@ -229,6 +238,11 @@ std::uint32_t kOffCountry       = rtx::md::kCountry;        // 0x19AE4 i32 in th
 constexpr const auto& kTickIncBytes = rtx::sig::kTickInc;
 const std::size_t   kTickIncLen     = sizeof(kTickIncBytes);
 constexpr std::uint32_t kTickCounterOff = 0xDBF0;  // u32 at owner + this
+// The same, as the routine that raises the plugin ServerLogic event counts the tick: owner global
+// (image offset) and counter offset, read from the code at attach; 0 when not found.
+std::atomic<std::uint64_t> g_gameTickGlobal{0};
+static std::atomic<int> g_npcHeadIconsOff{ -1 };   // NPC head icon object field, from the setter's code
+std::atomic<std::uint32_t> g_tickCounterOff{kTickCounterOff};
 
 
 std::string last_error_msg(DWORD err) {
@@ -804,9 +818,17 @@ static void var_layout_for(HANDLE h, DWORD pid, std::uint64_t mgva, std::uint64_
         L.why = "the player var store's lookup (vtable slot 1) is not recognised";
         L.varpBuckets = 0;
     } else {
-        // the client store: the one object in the input state whose class is a var store
+        // the client store: the one object in the input state whose class is a var store. The state is
+        // read a page at a time up to where its memory ends: the block can stop short of the span.
         std::vector<std::uint64_t> q(0x10000 / 8);
-        if (read(state, q.data(), q.size() * 8)) {
+        std::size_t got = 0;
+        while (got < q.size() * 8) {
+            const std::size_t n = (std::min)(q.size() * 8 - got, (std::size_t)(0x1000 - ((state + got) & 0xFFF)));
+            if (!read(state + got, (std::uint8_t*)q.data() + got, n)) break;
+            got += n;
+        }
+        if (got >= 8) {
+            q.resize(got / 8);
             for (std::size_t i = 0; i < q.size(); ++i) {
                 const std::uint64_t v = q[i];
                 if (v < modBase || v >= modBase + modSize || v == vt) continue;
@@ -1023,11 +1045,13 @@ std::uint64_t resolve_main_global(HANDLE h, std::uint64_t base, std::uint64_t si
 
 std::uint64_t resolve_tick_owner_global(HANDLE h,
                                         std::uint64_t base, std::uint64_t size) {
+    const std::uint64_t game = g_gameTickGlobal.load();
+    if (game && game + 8 <= size) return base + game;
     auto incs = scan_text(h, base, size, kTickIncBytes, kTickIncLen);
     for (auto inc_rva : incs) {
         if (inc_rva >= size) continue;
         auto g = decode_preceding_mov_rcx_rip(h, base, inc_rva);
-        if (g) return *g;
+        if (g) { g_tickCounterOff.store(kTickCounterOff); return *g; }
     }
     return 0;
 }
@@ -1080,6 +1104,7 @@ const CalibratedOffset kCalibrated[] = {
     { "varcMouseX",      &kVarcMouseX,     kVarcMouseX },
     { "varcMouseY",      &kVarcMouseY,     kVarcMouseY },
     { "varcButtons",     &kVarcButtons,    kVarcButtons },
+    { "varcKeys",        &kVarcKeys,       kVarcKeys },
     { "varcClan",        &kVarcClan,       kVarcClan },
     { "md::kSceneViews", &kScnContainer,   kScnContainer },
     { "md::kMiniMap",    &kScnMiniMap,     kScnMiniMap },
@@ -1272,6 +1297,34 @@ void calibrate_offsets(HANDLE h) {
     // its compiled value
     rtx::calib::Run(path, opcodes);
     for (const auto& c : kCalibrated) *c.at = rtx::calib::Use(c.name, c.compiled);
+    {
+        const rtx::calib::GameView gv = rtx::calib::GameProjection(path);
+        g_gameMatrixOff.store(gv.matrix > 0 ? (std::uint32_t)gv.matrix : 0);
+        g_gameCamRel.store(gv.matrix > 0 && gv.camera > 0 ? (std::int32_t)(gv.camera - gv.matrix) : 0x80);
+        g_gameViewportOff.store(gv.viewport > 0 ? (std::uint32_t)gv.viewport : 0);
+        const bool tick = gv.tickGlobal > 0 && gv.tickCounter > 0 && gv.tickCounter < 0x100000;
+        g_gameTickGlobal.store(tick ? (std::uint64_t)gv.tickGlobal : 0);
+        if (tick) g_tickCounterOff.store((std::uint32_t)gv.tickCounter);
+    }
+    {
+        // NPC head icons: the setter the NPC sync's head icon block calls starts `lea rdi,[rcx+field]` and
+        // makes the 0x98-byte icon object (`mov ecx,0x98; mov edx,0x10`) when the field is empty.
+        std::vector<std::uint8_t> f;
+        int at = -1, hits = 0;
+        if (rtx::calib::ReadFile(path, f))
+            for (std::size_t i = 0; i + 0x50 <= f.size(); ++i) {
+                if (f[i] != 0x48 || f[i + 1] != 0x8D || f[i + 2] != 0xB9) continue;
+                bool size = false, align = false;
+                for (std::size_t k = i + 7; k + 5 <= i + 0x50; ++k) {
+                    if (f[k] == 0xB9 && f[k + 1] == 0x98 && !f[k + 2] && !f[k + 3] && !f[k + 4]) size = true;
+                    if (f[k] == 0xBA && f[k + 1] == 0x10 && !f[k + 2] && !f[k + 3] && !f[k + 4]) align = true;
+                }
+                if (!size || !align) continue;
+                std::int32_t d; std::memcpy(&d, &f[i + 3], 4);
+                if (d > 0 && d < 0x4000) { at = d; ++hits; }
+            }
+        g_npcHeadIconsOff.store(hits == 1 ? at : -1);
+    }
     g_mapRuleProved = false;
     for (const auto& f : rtx::calib::Results()) if (std::string(f.name) == "map.loadA" && f.found) g_mapRuleProved = true;
     derive_record_fields();
@@ -1372,7 +1425,7 @@ void fast_tick_loop() {
         for (const auto& p : probes) {
             auto owner = rpm<std::uint64_t>(p.dup, p.owner_va);
             if (!owner || !*owner) continue;
-            auto t = rpm<std::uint32_t>(p.dup, *owner + kTickCounterOff);
+            auto t = rpm<std::uint32_t>(p.dup, *owner + g_tickCounterOff.load());
             if (!t) continue;
             Result r{p.pid, p.proc, *t, qpc_now_ms(), false, false, 0.0};
             if (p.last_qpc_ms == 0.0)      r.reset = true;          // first observation
@@ -1783,6 +1836,7 @@ std::string json_escape(const std::string& v) {
 namespace {
 std::mutex        s_samples_mu;
 std::string       s_samples_json;
+ReadPace          s_samples_pace;
 std::vector<ClientPresence> s_presence;
 bool              s_presence_set = false;
 std::atomic<bool> s_sampler_started{false};
@@ -1963,13 +2017,23 @@ void drain_chat_rings() {
 }
 
 void sample_loop() {
+    using namespace std::chrono;
     std::uint64_t lastChatDrain = 0;
     while (true) {
+        const auto began = steady_clock::now();
         std::string j = BuildSamplesJson();
         { std::lock_guard<std::mutex> lk(s_samples_mu); s_samples_json.swap(j); }
         const std::uint64_t t = GetTickCount64();
         if (t - lastChatDrain >= 1000) { lastChatDrain = t; drain_chat_rings(); }
-        Sleep(200);   // the page refreshes at 250 ms; sampling faster than that is wasted
+        const auto built = steady_clock::now();
+        { std::lock_guard<std::mutex> lk(s_samples_mu); s_samples_pace.Built(built, built - began); }
+        // Built again just before the page's next read, or after 300 ms when no page is reading.
+        for (;;) {
+            Sleep(20);
+            const auto now = steady_clock::now();
+            std::lock_guard<std::mutex> lk(s_samples_mu);
+            if (now - built >= milliseconds(300) || s_samples_pace.Due(now)) break;
+        }
     }
 }
 
@@ -1977,15 +2041,48 @@ struct AsyncEntry {
     std::function<std::string()>          build;
     std::string                           value;
     bool                                  has_value = false;
-    bool                                  read_since_build = true;   // someone took the value since it was built
+    ReadPace                              pace;
+    bool                                  queued = false;            // its first build waits for, or is on, first_build_loop
     std::chrono::steady_clock::time_point last_used;
 };
 std::mutex                                  s_async_mu;
 std::unordered_map<std::string, AsyncEntry> s_async;
+std::deque<std::string>                     s_first;      // keys whose first build was asked for; s_async_mu
+std::condition_variable                     s_first_cv;
+
+// Builds the first value of a key for callers that do not wait for it. On a thread of its own: a first
+// build can be a long cache read, and the panels already open keep being refreshed by panel_loop.
+void first_build_loop() {
+    while (true) {
+        std::string key;
+        std::function<std::string()> build;
+        {
+            std::unique_lock<std::mutex> lk(s_async_mu);
+            s_first_cv.wait(lk, [] { return !s_first.empty(); });
+            key = std::move(s_first.front());
+            s_first.pop_front();
+            auto it = s_async.find(key);
+            if (it == s_async.end() || it->second.has_value) continue;   // given up on, or built meanwhile
+            build = it->second.build;
+        }
+        std::string v;
+        try { v = build(); }
+        catch (const std::exception& ex) { rtx::log::Launcher("[reader] " + key + ": " + ex.what()); v.clear(); }
+        catch (...) { rtx::log::Launcher("[reader] " + key + ": unknown error"); v.clear(); }
+        std::lock_guard<std::mutex> lk(s_async_mu);
+        auto it = s_async.find(key);
+        if (it == s_async.end()) continue;
+        it->second.value = std::move(v);
+        it->second.has_value = true;
+        it->second.queued = false;
+        it->second.pace.Built(std::chrono::steady_clock::now(), {});
+    }
+}
 
 void panel_loop() {
     using namespace std::chrono;
     std::vector<std::pair<std::string, std::function<std::string()>>> jobs;
+    steady_clock::duration batch{};   // how long the last round of builds took
     while (true) {
         jobs.clear();
         {
@@ -1993,15 +2090,17 @@ void panel_loop() {
             auto now = steady_clock::now();
             for (auto it = s_async.begin(); it != s_async.end(); ) {
                 if (now - it->second.last_used > seconds(2)) { it = s_async.erase(it); continue; }   // a closed panel stops costing reads within 2 s
-                // Only a value someone has taken since it was built is built again: a panel polling every
-                // 250 ms costs one build per poll, not the 2.5 a fixed 100 ms rebuild would.
-                if (it->second.read_since_build) {
-                    it->second.read_since_build = false;
+                // Only a value someone has taken since it was built is built again, just before it is likely
+                // to be read next: a panel polling every 250 ms costs one build per poll.
+                // A key with no value yet is being built by whoever asked first, or by first_build_loop.
+                if (it->second.has_value && it->second.pace.Due(now)) {
+                    it->second.pace.Built(now, batch);
                     jobs.emplace_back(it->first, it->second.build);
                 }
                 ++it;
             }
         }
+        const auto began = steady_clock::now();
         for (auto& [key, build] : jobs) {
             std::string v;
             try { v = build(); } catch (const std::exception& ex) { rtx::log::Launcher("[reader] refresh: " + std::string(ex.what())); }
@@ -2009,9 +2108,10 @@ void panel_loop() {
             auto it = s_async.find(key);
             if (it != s_async.end()) { it->second.value = std::move(v); it->second.has_value = true; }
         }
+        if (!jobs.empty()) batch = steady_clock::now() - began;
         bool any = false;
         { std::lock_guard<std::mutex> lk(s_async_mu); any = !s_async.empty(); }
-        Sleep(!jobs.empty() ? 100 : any ? 50 : 250);   // with panels open, come back soon for the next read
+        Sleep(any ? 20 : 250);   // with panels open, come back soon: values are due at their own times
     }
 }
 
@@ -2020,19 +2120,26 @@ void ensure_sampler_started() {
     if (s_sampler_started.compare_exchange_strong(expected, true)) {
         std::thread(sample_loop).detach();
         std::thread(panel_loop).detach();
+        std::thread(first_build_loop).detach();
     }
 }
 }  // namespace
 
-std::string ReadAsync(const std::string& key, std::function<std::string()> build) {
+std::string ReadAsync(const std::string& key, std::function<std::string()> build, bool* pending) {
     ensure_sampler_started();
+    if (pending) *pending = false;
     {
         std::lock_guard<std::mutex> lk(s_async_mu);
         auto& e = s_async[key];
         e.build = build;
         e.last_used = std::chrono::steady_clock::now();
-        e.read_since_build = true;
+        e.pace.Read(e.last_used);
         if (e.has_value) return e.value;
+        if (pending) {
+            *pending = true;
+            if (!e.queued) { e.queued = true; s_first.push_back(key); s_first_cv.notify_one(); }
+            return {};
+        }
     }
     std::string v;
     try { v = build(); }
@@ -2053,6 +2160,14 @@ std::vector<ClientPresence> LastPresence() {
     BuildSamplesJson();   // first call before the background loop has run
     std::lock_guard<std::mutex> lk(s_samples_mu);
     return s_presence;
+}
+
+std::string SamplesForPage() {
+    {
+        std::lock_guard<std::mutex> lk(s_samples_mu);
+        s_samples_pace.Read(std::chrono::steady_clock::now());
+    }
+    return SamplesJson();
 }
 
 std::string SamplesJson() {
@@ -2489,6 +2604,305 @@ std::string ItemExtraIntsJson(std::uint32_t pid, int container_id, int item_id, 
 }
 std::string EquipmentJson(std::uint32_t pid) { return container_json_for(pid, 94); }
 
+std::string PathPeekText(std::uint32_t pid, const std::vector<std::string>& specs) {
+    auto ps = snap_proc(pid);
+    if (!ps) return "not attached\n";
+    HANDLE h = ps.h;
+    const std::uint64_t root = rpm<std::uint64_t>(h, ps.mgva).value_or(0);
+    std::string o;
+    char b[96];
+    for (const std::string& spec : specs) {
+        std::vector<std::string> t;
+        { std::istringstream in(spec); std::string w; while (in >> w) t.push_back(w); }
+        o += spec + "\n";
+        if (t.size() < 2 || t[0] != "ROOT") { o += "  not a path from the root\n"; continue; }
+        int size = 8;
+        if (t.back()[0] == ':') { size = std::atoi(t.back().c_str() + 1); t.pop_back(); }
+        if (size < 1 || size > 0x4000) size = 8;
+        std::uint64_t at = root;
+        bool ok = at > 0x10000;
+        for (std::size_t i = 1; ok && i < t.size(); ++i) {
+            const std::uint64_t d = std::strtoull(t[i].c_str() + (t[i][0] == '+' ? 1 : 0), nullptr, 16);
+            if (i + 1 == t.size()) { at += d; break; }
+            at = rpm<std::uint64_t>(h, at + d).value_or(0);
+            ok = at > 0x10000;
+        }
+        std::vector<std::uint8_t> buf((std::size_t)size);
+        if (!ok || !rpm_bytes(h, at, buf.data(), buf.size())) { o += "  not readable\n"; continue; }
+        for (int r = 0; r < size; r += 16) {
+            std::snprintf(b, sizeof(b), "  +0x%03x ", r); o += b;
+            for (int k = r; k < r + 16 && k < size; ++k) { std::snprintf(b, sizeof(b), "%02x%s", buf[(std::size_t)k], (k & 3) == 3 ? " " : ""); o += b; }
+            o += " ";
+            for (int k = r; k < r + 16 && k < size; ++k) o += (buf[(std::size_t)k] >= 32 && buf[(std::size_t)k] < 127) ? (char)buf[(std::size_t)k] : '.';
+            o += "\n";
+        }
+    }
+    return o;
+}
+// Each actor's own vars (the entity var map NPC and player sync packets fill: mask blocks "vars set" and
+// "vars reset"). The map is a hash table object: vtable +0, buckets +0x10, bucket count +0x18, entries
+// +0x20, load factors 1.0 and 2.0 at +0x28. Found per actor by that shape near the build's place
+// (+0x150 on 951 and 952); nodes of 0x30: id +0, value +8, value type +0x20 (0 int, 1 long, 2 text,
+// 3 coord), next +0x28.
+static std::atomic<int> g_actorVarsOff[3] = { -1, -1, -1 };   // by actor type: 1 NPC, 2 player
+// The NPC's server-set head icons (NPC sync mask block "head icons"): a 0x98-byte object, sprites in a
+// vector at +0, slots in one at +0x48; empty until the server sets icons (the type's own show then).
+static std::string npc_head_icons_json(HANDLE h, std::uint64_t npc) {
+    const int off = g_npcHeadIconsOff.load();
+    if (off <= 0) return std::string();
+    const std::uint64_t obj = rpm<std::uint64_t>(h, npc + (std::uint64_t)off).value_or(0);
+    if (obj <= 0x10000) return std::string();
+    std::uint64_t v[11];
+    if (!rpm_bytes(h, obj, v, sizeof(v))) return std::string();
+    const std::uint64_t sb = v[0], se = v[1], ib = v[9], ie = v[10];
+    if (se < sb || se - sb > 64 || ie < ib || ie - ib > 64 || (se - sb) != (ie - ib)) return std::string();
+    const int n = (int)((se - sb) / 4);
+    std::int32_t sp[16] = {}, ix[16] = {};
+    if (n <= 0 || !rpm_bytes(h, sb, sp, (std::size_t)n * 4) || !rpm_bytes(h, ib, ix, (std::size_t)n * 4)) return std::string();
+    std::string o;
+    for (int k = 0; k < n; ++k)
+        if (sp[k] >= 0) o += (o.empty() ? "" : ",") + std::string("{\"slot\":") + std::to_string(k) + ",\"sprite\":" + std::to_string(sp[k]) + ",\"index\":" + std::to_string(ix[k]) + "}";
+    return "[" + o + "]";
+}
+static bool actor_vars_shape(const std::uint8_t* b) {
+    std::uint64_t vt, buckets; std::uint32_t n, lo, hi; std::uint64_t cnt;
+    std::memcpy(&vt, b, 8); std::memcpy(&buckets, b + 0x10, 8); std::memcpy(&n, b + 0x18, 4); std::memcpy(&cnt, b + 0x20, 8);
+    std::memcpy(&lo, b + 0x28, 4); std::memcpy(&hi, b + 0x2C, 4);
+    return vt > 0x10000 && buckets > 0x10000 && n >= 1 && n <= 0x10000 && cnt <= 0x10000 && lo == 0x3F800000u && hi == 0x40000000u;
+}
+static std::uint64_t actor_vars_map(HANDLE h, std::uint64_t actor, int type) {
+    if (type < 1 || type > 2) return 0;
+    std::uint8_t b[0x30];
+    const int known = g_actorVarsOff[type].load();
+    if (known >= 0) return rpm_bytes(h, actor + (std::uint64_t)known, b, sizeof(b)) && actor_vars_shape(b) ? actor + (std::uint64_t)known : 0;
+    std::uint8_t big[0x400];
+    if (!rpm_bytes(h, actor, big, sizeof(big))) return 0;
+    for (int off : { 0x150, 0x148, 0x158, 0x140, 0x160 })
+        if (actor_vars_shape(big + off)) { g_actorVarsOff[type].store(off); return actor + (std::uint64_t)off; }
+    for (int off = 0x80; off + 0x30 <= (int)sizeof(big); off += 8)
+        if (actor_vars_shape(big + off)) { g_actorVarsOff[type].store(off); return actor + (std::uint64_t)off; }
+    return 0;
+}
+// {"id":value,...} of the actor's vars; "" when it has none. Texts are left out.
+static std::string actor_vars_json(HANDLE h, std::uint64_t actor, int type) {
+    const std::uint64_t m = actor_vars_map(h, actor, type);
+    if (!m) return std::string();
+    std::uint8_t b[0x30];
+    if (!rpm_bytes(h, m, b, sizeof(b))) return std::string();
+    std::uint64_t buckets, cnt; std::uint32_t n;
+    std::memcpy(&buckets, b + 0x10, 8); std::memcpy(&n, b + 0x18, 4); std::memcpy(&cnt, b + 0x20, 8);
+    if (!cnt || n > 4096) return std::string();
+    std::vector<std::uint64_t> heads(n);
+    if (!rpm_bytes(h, buckets, heads.data(), n * 8)) return std::string();
+    std::string o;
+    int seen = 0;
+    for (std::uint64_t node : heads) {
+        for (int k = 0; k < 64 && node > 0x10000 && seen < 512; ++k, ++seen) {
+            std::uint8_t nb[0x30];
+            if (!rpm_bytes(h, node, nb, sizeof(nb))) break;
+            std::int32_t id; std::int64_t v; std::memcpy(&id, nb, 4); std::memcpy(&v, nb + 8, 8);
+            const int type = nb[0x20];
+            if (id >= 0 && id < 0x10000 && type != 2) {
+                if (type == 0 || type == 3) v = (std::int32_t)v;
+                o += (o.empty() ? "" : ",") + std::string("\"") + std::to_string(id) + "\":" + std::to_string(v);
+            }
+            std::memcpy(&node, nb + 0x28, 8);
+        }
+    }
+    return o.empty() ? o : "{" + o + "}";
+}
+
+// Players' appearance as the server sends it (player sync mask block "appearance"): the game keeps the
+// last bytes in the player list slot of each index, beside the slot's pointer to the player. The list is
+// found once from the root by that link (a pointer whose slot array holds, at a player's index, a slot
+// pointing at that player), then read for every player.
+// Body: flags (bit 0 gender, 0x40 title, 0x02 sprite list, 0x04 level form), [title], [sprites], icon,
+// 16 wear positions as 7-bit varints (0 none, 1 an NPC body, < 0x800 kit + 2, else item + 0x800), a
+// customisation mask and blocks, 10 + 10 colours, the stance set, the name, the levels, a transform.
+struct AppearanceList { std::int64_t listOff = -1; int playerAt = -1; };
+static std::mutex g_appMu;
+static AppearanceList g_appList;
+static std::unordered_map<int, std::pair<std::uint64_t, std::string>> g_appCache;   // index -> (bytes hash, json)
+
+static bool appearance_list_find(HANDLE h, std::uint64_t root, int index, std::uint64_t player, AppearanceList& out) {
+    if (!root || index < 0 || index >= 4096 || !player) return false;
+    for (std::uint64_t off = 0x19000; off < 0x1A400; off += 8) {
+        const std::uint64_t list = rpm<std::uint64_t>(h, root + off).value_or(0);
+        if (list <= 0x10000) continue;
+        for (std::uint64_t so : { 0x10ull, 0x8ull, 0x18ull }) {
+            const std::uint64_t slots = rpm<std::uint64_t>(h, list + so).value_or(0);
+            if (slots <= 0x10000) continue;
+            const std::uint64_t slot = rpm<std::uint64_t>(h, slots + (std::uint64_t)index * 8).value_or(0);
+            if (slot <= 0x10000) continue;
+            std::uint64_t w[16];
+            if (!rpm_bytes(h, slot, w, sizeof(w))) continue;
+            for (int k = 0; k < 13; ++k) {
+                if (w[k] != player) continue;
+                const std::uint64_t n = w[k + 2], data = w[k + 3];
+                if (n < 8 || n > 4096 || data <= 0x10000) continue;
+                out.listOff = (std::int64_t)(off << 8 | so);
+                out.playerAt = k * 8;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool app_varint(const std::vector<std::uint8_t>& b, std::size_t& p, int& v) {
+    v = 0;
+    for (int shift = 0; shift < 35; shift += 7) {
+        if (p >= b.size()) return false;
+        const std::uint8_t c = b[p++];
+        v |= (c & 0x7F) << shift;
+        if (c < 0x80) return true;
+    }
+    return false;
+}
+static bool app_bigsmart(const std::vector<std::uint8_t>& b, std::size_t& p, int& v) {
+    if (p + 2 > b.size()) return false;
+    if (b[p] >= 0x80) {
+        if (p + 4 > b.size()) return false;
+        v = (int)(((std::uint32_t)b[p] << 24 | (std::uint32_t)b[p + 1] << 16 | (std::uint32_t)b[p + 2] << 8 | b[p + 3]) & 0x7FFFFFFFu);
+        p += 4;
+        return true;
+    }
+    v = b[p] << 8 | b[p + 1];
+    if (v == 0x7FFF) v = -1;
+    p += 2;
+    return true;
+}
+// "" when the bytes do not read to their end (or an item the customisation needs is not known yet).
+static std::string appearance_decode(const std::vector<std::uint8_t>& b) {
+    static const int kPos[16] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 18 };
+    std::size_t p = 0;
+    auto u8 = [&](int& v) { if (p >= b.size()) return false; v = b[p++]; return true; };
+    int flags, title = -1, v;
+    if (!u8(flags)) return std::string();
+    if (flags & 0x40) {
+        if (p >= b.size()) return std::string();
+        if (b[p] < 0x80) title = b[p++];
+        else { if (p + 2 > b.size()) return std::string(); title = (((b[p] << 8 | b[p + 1]) + 0x8000) & 0xFFFF); p += 2; }
+    }
+    if (flags & 0x02) { int n; if (!u8(n)) return std::string(); p += (std::size_t)n * 3; }
+    if (!u8(v)) return std::string();
+    int item[16], kit[16], npc = -1;
+    for (int k = 0; k < 16; ++k) { item[k] = -1; kit[k] = -1; }
+    for (int k = 0; k < 16; ++k) {
+        int s;
+        if (!app_varint(b, p, s)) return std::string();
+        if (s == 0) continue;
+        if (k == 0 && s == 1) { if (!app_bigsmart(b, p, npc)) return std::string(); ++p; break; }
+        if (s < 0x800) kit[k] = s - 2; else item[k] = s - 0x800;
+    }
+    if (npc < 0) {
+        if (p + 2 > b.size()) return std::string();
+        const int mask = b[p] << 8 | b[p + 1];
+        p += 2;
+        for (int k = 0; k < 16; ++k) {
+            if (!(mask >> k & 1)) continue;
+            if (item[k] < 0) return std::string();
+            const int extra = rtx::cache::ItemWearExtra(item[k]);
+            if (extra < 0) return std::string();
+            int f;
+            if (!u8(f)) return std::string();
+            if (f & 1) for (int m = 0; m < 1 + (extra & 1 ? 1 : 0) + (extra & 2 ? 1 : 0); ++m) { int a, c; if (!app_bigsmart(b, p, a) || !app_bigsmart(b, p, c)) return std::string(); }
+            if (f & 2) for (int m = 0; m < 1 + (extra & 4 ? 1 : 0); ++m) { int a, c; if (!app_bigsmart(b, p, a) || !app_bigsmart(b, p, c)) return std::string(); }
+            if (f & 4) { if (p + 2 > b.size()) return std::string(); const int b0 = b[p], b1 = b[p + 1]; p += 2;
+                         for (int i : { b1 & 0xF, b1 >> 4, b0 & 0xF, b0 >> 4 }) if (i != 0xF) p += 2; }
+            if (f & 8) { int n; if (!u8(n)) return std::string(); for (int i : { n & 0xF, n >> 4 }) if (i != 0xF) p += 2; }
+        }
+    }
+    if (p + 22 > b.size()) return std::string();
+    std::string colours;
+    for (int i = 0; i < 10; ++i) colours += (i ? "," : "") + std::to_string(b[p + i]);
+    p += 20;
+    const int stance = (std::int16_t)(b[p] << 8 | b[p + 1]);
+    p += 2;
+    std::size_t end = p;
+    while (end < b.size() && b[end]) ++end;
+    if (end >= b.size()) return std::string();
+    p = end + 1;
+    if (p + 4 > b.size()) return std::string();
+    const int combat = b[p];
+    p += 3;
+    if (b[p]) p += 9;
+    ++p;
+    if (p != b.size()) return std::string();
+    std::string worn, kits;
+    for (int k = 0; k < 16; ++k) {
+        if (item[k] >= 0) worn += (worn.empty() ? "" : ",") + std::string("\"") + std::to_string(kPos[k]) + "\":" + std::to_string(item[k]);
+        if (kit[k] >= 0) kits += (kits.empty() ? "" : ",") + std::string("\"") + std::to_string(kPos[k]) + "\":" + std::to_string(kit[k]);
+    }
+    std::string o = "{\"gender\":" + std::to_string(flags & 1) + ",\"title\":" + std::to_string(title) +
+                    ",\"worn\":{" + worn + "},\"kits\":{" + kits + "},\"colours\":[" + colours + "],\"stance\":" + std::to_string(stance) +
+                    ",\"combat\":" + std::to_string(combat);
+    if (npc >= 0) o += ",\"npc\":" + std::to_string(npc);
+    return o + "}";
+}
+
+// The appearance JSON of the player at `index`; "" when there is none to read yet.
+static std::string player_appearance_json(HANDLE h, std::uint64_t root, int index, std::uint64_t player) {
+    if (index < 0 || index >= 4096 || !root) return std::string();
+    AppearanceList L;
+    {
+        std::lock_guard<std::mutex> lk(g_appMu);
+        if (g_appList.listOff < 0 && !appearance_list_find(h, root, index, player, g_appList)) return std::string();
+        L = g_appList;
+    }
+    const std::uint64_t list = rpm<std::uint64_t>(h, root + ((std::uint64_t)L.listOff >> 8)).value_or(0);
+    const std::uint64_t slots = list > 0x10000 ? rpm<std::uint64_t>(h, list + ((std::uint64_t)L.listOff & 0xFF)).value_or(0) : 0;
+    const std::uint64_t slot = slots > 0x10000 ? rpm<std::uint64_t>(h, slots + (std::uint64_t)index * 8).value_or(0) : 0;
+    if (slot <= 0x10000) return std::string();
+    std::uint64_t nd[2];
+    if (!rpm_bytes(h, slot + (std::uint64_t)L.playerAt + 0x10, nd, sizeof(nd)) || nd[0] < 8 || nd[0] > 4096 || nd[1] <= 0x10000) return std::string();
+    std::vector<std::uint8_t> b((std::size_t)nd[0]);
+    if (!rpm_bytes(h, nd[1], b.data(), b.size())) return std::string();
+    std::uint64_t hash = 1469598103934665603ull;
+    for (std::uint8_t c : b) hash = (hash ^ c) * 1099511628211ull;
+    {
+        std::lock_guard<std::mutex> lk(g_appMu);
+        auto it = g_appCache.find(index);
+        if (it != g_appCache.end() && it->second.first == hash) return it->second.second;
+    }
+    std::string j = appearance_decode(b);
+    if (j.empty()) return j;
+    std::lock_guard<std::mutex> lk(g_appMu);
+    if (g_appCache.size() > 4096) g_appCache.clear();
+    g_appCache[index] = { hash, j };
+    return j;
+}
+
+// The player's overhead icons (player sync mask block "head icons"), kept raw beside the appearance in
+// the player's slot: u8 present mask, then per set slot 0..7: u8 frame, u16 sprite (0xFFFF none; 440 is
+// the prayer icons) and four big smarts (flags, fade in, fade out, one more). [] when there are none.
+static std::string player_head_icons_json(HANDLE h, std::uint64_t root, int index) {
+    if (index < 0 || index >= 4096 || !root) return std::string();
+    AppearanceList L;
+    { std::lock_guard<std::mutex> lk(g_appMu); L = g_appList; }
+    if (L.listOff < 0) return std::string();
+    const std::uint64_t list = rpm<std::uint64_t>(h, root + ((std::uint64_t)L.listOff >> 8)).value_or(0);
+    const std::uint64_t slots = list > 0x10000 ? rpm<std::uint64_t>(h, list + ((std::uint64_t)L.listOff & 0xFF)).value_or(0) : 0;
+    const std::uint64_t slot = slots > 0x10000 ? rpm<std::uint64_t>(h, slots + (std::uint64_t)index * 8).value_or(0) : 0;
+    if (slot <= 0x10000) return std::string();
+    std::uint64_t nd[2];
+    if (!rpm_bytes(h, slot + (std::uint64_t)L.playerAt + 0x30, nd, sizeof(nd)) || nd[0] > 256) return std::string();
+    if (nd[0] == 0 || nd[1] <= 0x10000) return std::string();
+    std::vector<std::uint8_t> b((std::size_t)nd[0]);
+    if (!rpm_bytes(h, nd[1], b.data(), b.size())) return std::string();
+    std::size_t p = 1;
+    std::string o;
+    for (int k = 0; k < 8; ++k) {
+        if (!(b[0] >> k & 1)) continue;
+        if (p + 3 > b.size()) return std::string();
+        const int idx = b[p], sprite = b[p + 1] << 8 | b[p + 2];
+        p += 3;
+        for (int m = 0; m < 4; ++m) { int v; if (!app_bigsmart(b, p, v)) return std::string(); }
+        if (sprite != 0xFFFF) o += (o.empty() ? "" : ",") + std::string("{\"slot\":") + std::to_string(k) + ",\"sprite\":" + std::to_string(sprite) + ",\"index\":" + std::to_string(idx) + "}";
+    }
+    return "[" + o + "]";   // live servers pad the block; the game reads only this far
+}
+
 std::string EntityVarsJson(std::uint32_t pid) {
     CombatSample s;
     if (!CombatRead(pid, false, s)) return "[]";
@@ -2499,28 +2913,14 @@ std::string EntityVarsJson(std::uint32_t pid) {
     bool first = true;
     for (const auto& a : s.actors) {
         if (!a.addr) continue;
-        // the map: bucket array +8, divisor +0x10, count +0x18; nodes of 0x30: id +0, value +8, type +0x20, next +0x28
-        const std::uint64_t m = a.addr + 0x148;
-        const std::uint64_t ba = rpm<std::uint64_t>(h, m + 8).value_or(0);
-        const int div = rpm<std::int32_t>(h, m + 0x10).value_or(0);
-        const int cnt = rpm<std::int32_t>(h, m + 0x18).value_or(0);
-        std::string vars;
-        if (ba > 0x10000 && div > 0 && div <= 4096 && cnt > 0 && cnt <= 4096) {
-            for (int b = 0; b < div; ++b) {
-                std::uint64_t node = rpm<std::uint64_t>(h, ba + (std::uint64_t)b * 8).value_or(0);
-                for (int k = 0; k < 64 && node > 0x10000; ++k) {
-                    std::uint8_t nb[0x30];
-                    if (!rpm_bytes(h, node, nb, sizeof(nb))) break;
-                    const int id = *reinterpret_cast<const std::int32_t*>(nb), v = *reinterpret_cast<const std::int32_t*>(nb + 8);
-                    vars += (vars.empty() ? "" : ",") + std::string("[") + std::to_string(id) + "," + std::to_string(v) + "," + std::to_string(nb[0x20]) + "]";
-                    std::memcpy(&node, nb + 0x28, 8);
-                }
-            }
-        }
+        const std::string vj = actor_vars_json(h, a.addr, a.type);
+        const std::string vars = vj.empty() ? "" : vj.substr(1, vj.size() - 2);
+        const int cnt = (int)std::count(vars.begin(), vars.end(), ':');
         o += first ? "" : ","; first = false;
-        o += "{\"type\":" + std::to_string(a.type) + ",\"uid\":" + std::to_string(a.uid) + ",\"id\":" + std::to_string(a.id) + ",\"name\":\"" + a.name +
+        char ad[24]; std::snprintf(ad, sizeof(ad), "%llx", (unsigned long long)a.addr);
+        o += "{\"addr\":\"" + std::string(ad) + "\",\"type\":" + std::to_string(a.type) + ",\"uid\":" + std::to_string(a.uid) + ",\"id\":" + std::to_string(a.id) + ",\"name\":\"" + a.name +
              "\",\"self\":" + (a.self ? "true" : "false") + ",\"target\":" + std::to_string(a.targetUid) + ",\"kind\":" + std::to_string(a.targetKind) +
-             ",\"count\":" + std::to_string(cnt) + ",\"vars\":[" + vars + "]}";
+             ",\"count\":" + std::to_string(cnt) + ",\"at\":" + std::to_string(a.type == 1 || a.type == 2 ? g_actorVarsOff[a.type].load() : -1) + ",\"vars\":{" + vars + "}}";
     }
     return o + "]";
 }
@@ -2780,61 +3180,64 @@ constexpr std::uint32_t kOffRepKeyboard   = 0x2858;   // u64 ms, last key batch 
 // +0x18 (option 39 is a byte), 44 options; the op adds 1 to option 28. Each object also holds its name
 // (char* +0x10, a literal in the client image) and range (i32 +0x1C min, +0x20 max; not on 39). Ids 16
 // and 17 share the name RemoveRoof: key by id, as the settings scripts do with CLIENTOPTION_GET/SET.
-// The value lists the options' own classes carry (their GetValueNames slot) are kept here by name;
+// Each option's class hands out its own value names (an array of text and its length, from one slot
+// of the class's routine table); the name for a value is entry value - min. Read from the game, once
+// per class.
 // the client-side preset (AutoSetup) object sits at ClientOptions+0 and the window mode object at
 // +0x12D0 (value +0x12E8, 1 Small, 2 Resizable, 3 Fullscreen), both outside the 44; fullscreen
 // width/height i32 at +0x13C8/+0x13CC.
 // (The op the export calls TEXTINPUT_ISFOCUSED reads [[MainData+0x19FC8]+0x14], which client script
 // 14944 feeds to DATE_RUNEDAY_TODATE for an age check: that field is the account's date of birth, not
 // a focus flag.)
-struct OptionLabels { const char* name; const char* labels; int base; };   // '|' separated, index = value - base
-static const OptionLabels kOptionLabels[] = {
-    { "AmbientOcclusion",       "Off|SSAO|HBAO|HBAO Ultra|Nvidia HBAO+", 0 },
-    { "AnisotropicFiltering",   "Off|2x|4x|8x|16x", 0 },
-    { "AntialiasingMode",       "Off|FXAA|MSAA|MSAA + FXAA", 0 },
-    { "AntialiasingQuality",    "Low|Medium|High|Ultra|Ultra+", 0 },
-    { "Bloom",                  "Off|Low|Medium|High", 0 },
-    { "CustomCursors",          "Off|On", 0 },
-    { "DOF",                    "Off|On", 0 },
-    { "DrawDistance",           "Low|Medium|High|Ultra|Ultra+", 0 },
-    { "GroundBlending",         "Off|On", 0 },
-    { "GroundDecor",            "Off|On", 0 },
-    { "LightingQuality",        "Low|Medium|High|Ultra|Ultra+", 0 },
-    { "Reflections",            "Low|Medium|High|Ultra|Ultra+", 0 },
-    { "RemoveRoof",             "None|Always|Selective|All", 0 },
-    { "Shadows",                "Off|On", 0 },
-    { "ShadowQuality",          "Low|Medium|High|Ultra|Ultra+", 0 },
-    { "Texturing",              "Off|Compressed|Uncompressed", 0 },
-    { "VolumetricLighting",     "Off|Low|Medium|High|Ultra|Ultra+", 0 },
-    { "VSync",                  "Adaptive|Off|On|Half|Quarter", -1 },   // value -1..3 (the options[] entry is value + 1)
-    { "EntityHighlights",       "Off|On", 0 },
-    { "SmoothClipFade",         "Off|On", 0 },
-    { "CanopyCutout",           "Off|On", 0 },
-    { "Diagnostics",            "Off|On", 0 },
-    { "RichPresence",           "Off|On", 0 },
-    { "Language",               "English|German|French|Portuguese (BR)|Dutch|Spanish|Spanish (MX)", 0 },
-    { "HapticFeedback",         "Off|On", 0 },
-    { "ParticleQuality",        "Min|Low|Medium|High", 0 },
-    { "CustomPlayerModelCount", "Low|Medium|High|Ultra|Ultra+", 0 },
-    { "CutsceneSubtitles",      "Off|On", 0 },
-    { "ConsoleKey",             "Default|Alternate", 0 },
-    { "CursorScale",            "X1|X2|X3", 0 },
-    { "AnimationQuality",       "Low|High", 0 },
-    { "WindowMode",             "|Small|Resizable|Fullscreen", 0 },
-    { "AutoSetup",              "Custom|Minimum|Low|Medium|High|Ultra|Ultra+|Powersave", 0 },
-};
-static std::string option_label(const std::string& name, long long value) {
-    for (const auto& o : kOptionLabels) {
-        if (name != o.name) continue;
-        long long idx = value - o.base;
-        const char* p = o.labels;
-        while (idx > 0 && *p) { if (*p == '|') --idx; ++p; }
-        if (idx != 0) return {};
-        std::string s;
-        while (*p && *p != '|') s.push_back(*p++);
-        return s;
+static std::mutex g_optNamesMu;
+static std::map<std::uint64_t, std::vector<std::string>> g_optNames;   // class table -> value names
+static std::string option_text(HANDLE h, const ProcSnap& ps, std::uint64_t p) {
+    if (!ps.mod_base || p < ps.mod_base || p + 48 > ps.mod_base + ps.mod_size) return {};
+    char buf[48] = {};
+    if (!rpm_bytes(h, p, buf, sizeof(buf) - 1)) return {};
+    std::string s;
+    for (int i = 0; i < (int)sizeof(buf) && buf[i]; ++i) {
+        if ((unsigned char)buf[i] < 0x20 || (unsigned char)buf[i] > 0x7E) return {};
+        s.push_back(buf[i]);
     }
-    return {};
+    return s;
+}
+// The routine in the class's table that fills a (count, array) pair from a fixed array of text:
+// lea reg, [rip+array]; mov qword [rdx], count; mov [rdx+8], reg.
+static const std::vector<std::string>& option_value_names(HANDLE h, const ProcSnap& ps, std::uint64_t obj) {
+    static const std::vector<std::string> none;
+    const std::uint64_t vt = rpm<std::uint64_t>(h, obj).value_or(0);
+    const auto inImage = [&](std::uint64_t p) { return ps.mod_base && p >= ps.mod_base && p < ps.mod_base + ps.mod_size; };
+    if (!inImage(vt)) return none;
+    std::lock_guard<std::mutex> lk(g_optNamesMu);
+    auto it = g_optNames.find(vt);
+    if (it != g_optNames.end()) return it->second;
+    std::vector<std::string> names;
+    for (int slot = 0; slot < 16 && names.empty(); ++slot) {
+        const std::uint64_t f = rpm<std::uint64_t>(h, vt + (std::uint64_t)slot * 8).value_or(0);
+        std::uint8_t c[24] = {};
+        if (!inImage(f) || !rpm_bytes(h, f, c, sizeof(c))) continue;
+        if ((c[0] & 0xFB) != 0x48 || c[1] != 0x8D || (c[2] & 0xC7) != 0x05) continue;
+        if (c[7] != 0x48 || c[8] != 0xC7 || c[9] != 0x02) continue;
+        if ((c[14] & 0xFB) != 0x48 || c[15] != 0x89 || c[16] != (0x42 | (c[2] & 0x38)) || c[17] != 0x08) continue;
+        std::int32_t disp = 0, count = 0;
+        std::memcpy(&disp, c + 3, 4); std::memcpy(&count, c + 10, 4);
+        if (count < 1 || count > 64) continue;
+        const std::uint64_t arr = f + 7 + (std::int64_t)disp;
+        std::vector<std::string> got;
+        for (int i = 0; i < count; ++i) {
+            const std::string t = option_text(h, ps, rpm<std::uint64_t>(h, arr + (std::uint64_t)i * 8).value_or(0));
+            if (t.empty()) { got.clear(); break; }
+            got.push_back(t);
+        }
+        names = std::move(got);
+    }
+    return g_optNames.emplace(vt, std::move(names)).first->second;
+}
+static std::string option_label(HANDLE h, const ProcSnap& ps, std::uint64_t obj, long long value, long long min) {
+    const std::vector<std::string>& n = option_value_names(h, ps, obj);
+    const long long i = value - min;
+    return i >= 0 && i < (long long)n.size() ? n[(size_t)i] : std::string();
 }
 // The option's name: a literal in the client image, read by its pointer at +0x10.
 static std::string option_name(HANDLE h, const ProcSnap& ps, std::uint64_t obj) {
@@ -2923,7 +3326,7 @@ std::string ClientStateJson(std::uint32_t pid) {
             out += (i ? "," : "") + std::to_string(v);
             if (name.empty()) continue;
             named += (named.empty() ? "" : ",") + std::string("{\"id\":") + std::to_string(i) + ",\"name\":\"" + name + "\",\"value\":" + std::to_string(raw);
-            const std::string label = option_label(name, raw);
+            const std::string label = i == 39 ? std::string() : option_label(h, ps, *o, raw, mn);
             if (!label.empty()) named += ",\"label\":\"" + label + "\"";
             if (i != 39) named += ",\"min\":" + std::to_string(mn) + ",\"max\":" + std::to_string(mx);
             named += "}";
@@ -2934,9 +3337,9 @@ std::string ClientStateJson(std::uint32_t pid) {
         const int wm = rpm<std::int32_t>(h, opt + 0x12E8).value_or(-1), preset = rpm<std::int32_t>(h, opt + 0x18).value_or(-1);
         const int fw = rpm<std::int32_t>(h, opt + 0x13C8).value_or(0), fh = rpm<std::int32_t>(h, opt + 0x13CC).value_or(0);
         const std::string wmName = option_name(h, ps, opt + 0x12D0);   // "WindowMode" when the object is where the reader expects it
-        out += ",\"windowMode\":" + std::to_string(wmName == "WindowMode" ? wm : -1) + ",\"windowModeLabel\":\"" + (wmName == "WindowMode" ? option_label("WindowMode", wm) : std::string()) + "\"";
+        out += ",\"windowMode\":" + std::to_string(wmName == "WindowMode" ? wm : -1) + ",\"windowModeLabel\":\"" + (wmName == "WindowMode" ? option_label(h, ps, opt + 0x12D0, wm, rpm<std::int32_t>(h, opt + 0x12D0 + 0x1C).value_or(0)) : std::string()) + "\"";
         out += ",\"fullscreenSize\":[" + std::to_string(fw) + "," + std::to_string(fh) + "]";
-        out += ",\"preset\":" + std::to_string(preset >= 0 && preset <= 7 ? preset : -1) + ",\"presetLabel\":\"" + (preset >= 0 && preset <= 7 ? option_label("AutoSetup", preset) : std::string()) + "\"";
+        out += ",\"preset\":" + std::to_string(preset >= 0 && preset <= 7 ? preset : -1) + ",\"presetLabel\":\"" + (preset >= 0 && preset <= 7 ? option_label(h, ps, opt, preset, rpm<std::int32_t>(h, opt + 0x1C).value_or(0)) : std::string()) + "\"";
     }
     out += "}";
     return out;
@@ -3946,6 +4349,22 @@ bool ev_known(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, in
     case rtx::preads::kOff: if (!bySink) return false; break;
     default: break;
     }
+    if (op == rtx::sops::kLocAdd || op == rtx::sops::kLocAddCustom) {   // a loc add sent on its own: the zone item's body, its fixed head in this build's form (PacketReads kHeads)
+        static thread_local std::uint8_t hb[rtx::events::kPayload];
+        const std::uint8_t* q = b;
+        const int prog = rtx::pktid::kHead + op;
+        const rtx::preads::State st = rtx::preads::StateOf(prog);
+        if (st == rtx::preads::kOff) return false;
+        if (st == rtx::preads::kPaired) {
+            const rtx::preads::Layout* L = rtx::preads::Of(prog);
+            const std::uint32_t fixed = L && !L->forms.empty() ? (std::uint32_t)L->forms[0].prog.len : 0;
+            if (!fixed || fixed > n || n > sizeof(hb)) return false;
+            std::memcpy(hb, b, n);
+            if (!rtx::preads::Translate(prog, b, fixed, hb, sizeof(hb))) return false;
+            q = hb;
+        }
+        return rtx::evzone::subJson(o, op == rtx::sops::kLocAdd ? rtx::evzone::kLocVar2 : rtx::evzone::kLocVar1, q, n);
+    }
     {   // zone item bodies; a body without a decoder is tagged with its sub id instead of raw
         const int sub = rtx::evzone::subForOpcode(op);
         if (sub >= 0) {
@@ -4079,6 +4498,7 @@ bool ev_known(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, in
         std::snprintf(t, sizeof(t), "\"kind\":\"varp_set\",\"id\":%d,\"value\":%lld,\"long\":true", (b[8] << 8) | b[9], v);
         o += t; return true;
     }
+    case rtx::sops::kVarcBitSet:       // the same two varints, set on the client var store
     case rtx::sops::kVarbitVarint: {   // two LEB128 varints: varbit id, value  (exe+0x1420D0)
         std::uint32_t p = 0; std::uint64_t vals[2] = { 0, 0 };
         for (int k = 0; k < 2; ++k) {
@@ -4090,7 +4510,7 @@ bool ev_known(std::string& o, int op, const std::uint8_t* b, std::uint32_t n, in
                 if (c < 0x80) break;
             }
         }
-        std::snprintf(t, sizeof(t), "\"kind\":\"varbit_set\",\"id\":%u,\"value\":%d", (unsigned)vals[0], (int)(std::uint32_t)vals[1]);
+        std::snprintf(t, sizeof(t), "\"kind\":\"%s\",\"id\":%u,\"value\":%d", op == rtx::sops::kVarcBitSet ? "varc_bit_set" : "varbit_set", (unsigned)vals[0], (int)(std::uint32_t)vals[1]);
         o += t; return true;
     }
     case rtx::sops::kPingEcho:     // two u32 BE, client echoes back (9-byte reply)
@@ -4948,6 +5368,12 @@ bool read_view_matrix(HANDLE h, std::uint32_t pid, std::uint64_t root,
         std::memcpy(tr.lastM, out, 16 * sizeof(float));
         tr.haveLastM = true;
     };
+    {   // first the matrix the game's own world-to-screen routine uses, then the search
+        const std::uint32_t go = g_gameMatrixOff.load(std::memory_order_relaxed);
+        const std::int32_t gr = g_gameCamRel.load(std::memory_order_relaxed);
+        float m[16];
+        if (go && go != staleOff && rpm_bytes(h, wv + go, m, sizeof(m)) && finite_nonzero_16(m) && validate_view_matrix(h, wv, go, gr, m)) { adopt(go, gr, m); return true; }
+    }
     struct Hit { std::uint32_t off; float m[16]; };
     Hit hits[8]; int nh = 0;
     Hit stale{}; bool haveStale = false;
@@ -5766,7 +6192,7 @@ bool rpm_blocks(HANDLE h, const std::uint64_t* addr, int n, std::size_t size, vo
 // with its displacement left open, must be found exactly once, and the two that both name the plane
 // vector must agree. Nothing found, nothing read: the overlay then has the cache's heights only.
 struct TerrainLayout {
-    std::uint32_t pid = 0; bool tried = false, ok = false;
+    std::uint32_t pid = 0; std::uint64_t base = 0; bool tried = false, ok = false;
     std::uint32_t none = 0;        // byte, non-zero = this terrain has no heights
     std::uint32_t planes = 0;      // vector of planes, 0x10 each, grid pointer at +8
     std::uint32_t adjusted = 0;    // level 0's adjusted grid
@@ -5774,14 +6200,17 @@ struct TerrainLayout {
     int missing = 0;               // how many of the five were not found once
 };
 std::mutex g_terr_layout_mu;
-TerrainLayout g_terr_layout;
+// One per client: the overlay asks for every client every frame, and a single kept layout would be found
+// again from the code each time the client changes.
+std::unordered_map<std::uint32_t, TerrainLayout> g_terr_layouts;
 thread_local const TerrainLayout* t_terr = nullptr;   // the layout the terrain reads below go by, set by their caller
 
 TerrainLayout terrain_layout(HANDLE h, std::uint32_t pid, std::uint64_t base, std::uint64_t size) {
     std::lock_guard<std::mutex> lk(g_terr_layout_mu);
-    TerrainLayout& L = g_terr_layout;
-    if (L.pid == pid && L.tried) return L;
-    L = TerrainLayout{}; L.pid = pid; L.tried = true;
+    if (g_terr_layouts.size() > 16) g_terr_layouts.clear();   // pids of clients long gone
+    TerrainLayout& L = g_terr_layouts[pid];
+    if (L.tried && L.base == base) return L;
+    L = TerrainLayout{}; L.pid = pid; L.base = base; L.tried = true;
     if (!base || size < 0x1000 || size > 0x8000000) { L.missing = 5; return L; }
     // -1 = any byte; a displacement is four of them
     struct Init { int at[2]; std::vector<int> b; };
@@ -6298,12 +6727,12 @@ namespace {
 // table's place on a mapsquare is found by looking at what the mapsquare points at.
 constexpr std::size_t kVecInline = 0x28;
 struct InstLayout {
-    std::uint32_t pid = 0; bool tried = false, ok = false;
+    std::uint32_t pid = 0; std::uint64_t base = 0; bool tried = false, ok = false;
     std::size_t level = 0, column = 0, record = 0, table = 0;   // sizes: one level, one column, one record, the whole table
     std::uint64_t regionOff = 0;                                // mapsquare -> zone table, 0 until one has been seen
     int pairs = 0;                                              // multiply pairs found in the client that fit
 };
-InstLayout g_inst_layout;
+std::unordered_map<std::uint32_t, InstLayout> g_inst_layouts;   // under g_inst_mu
 
 // The two sizes, from the client's code. Every pair that fits must name the same sizes.
 void inst_layout_from_code(HANDLE h, std::uint64_t base, std::uint64_t size, InstLayout& L) {
@@ -6367,7 +6796,8 @@ struct InstSnap {
     InstZone& at(int p, int qx, int qy, int zx, int zy) { return zone[((((std::size_t)p * nx + qx) * ny + qy) * 8 + zx) * 8 + zy]; }
 };
 std::mutex g_inst_mu;
-InstSnap g_inst;
+// One snapshot and one layout per client (see g_terr_layouts). g_inst_mu covers both maps.
+std::unordered_map<std::uint32_t, InstSnap> g_insts;
 std::uint32_t inst_src_key(int level, int zx, int zy) { return ((std::uint32_t)level << 22) | ((std::uint32_t)zx << 11) | (std::uint32_t)zy; }
 
 // The active worldView, 0 when there is none.
@@ -6417,7 +6847,8 @@ bool inst_read_square(HANDLE h, std::uint64_t zm, InstSnap& s, int qx, int qy, c
 
 // The snapshot for this client, brought up to date. Caller holds g_inst_mu.
 InstSnap& inst_snap_locked(std::uint32_t pid) {
-    InstSnap& s = g_inst;
+    if (g_insts.size() > 16) { g_insts.clear(); g_inst_layouts.clear(); }   // pids of clients long gone
+    InstSnap& s = g_insts[pid];
     const ULONGLONG now = GetTickCount64();
     if (s.pid == pid && now - s.checked < 250) return s;
     HANDLE h = nullptr; std::uint64_t mgva = 0, modBase = 0, modSize = 0;
@@ -6430,8 +6861,8 @@ InstSnap& inst_snap_locked(std::uint32_t pid) {
         }
     }
     struct DupGuard { HANDLE h; ~DupGuard() { if (h) CloseHandle(h); } } _dup{ h };
-    InstLayout& L = g_inst_layout;
-    if (L.pid != pid) { L = InstLayout{}; L.pid = pid; }
+    InstLayout& L = g_inst_layouts[pid];
+    if (L.pid != pid || L.base != modBase) { L = InstLayout{}; L.pid = pid; L.base = modBase; }
     if (h && !L.tried) inst_layout_from_code(h, modBase, modSize, L);
     const std::uint64_t wv = (h && mgva && L.ok) ? inst_worldview(h, mgva) : 0;
     const WvGrid G = wv_grid(h, wv);
@@ -6482,9 +6913,9 @@ InstSnap& inst_snap_locked(std::uint32_t pid) {
 struct InstFacts { bool def = false, instanced = false, boxBad = false, layoutBad = false; int squares = 0, tables = 0, zones = 0, rotated = 0; InstLayout layout; };
 InstFacts inst_facts(std::uint32_t pid) {
     std::lock_guard<std::mutex> lk(g_inst_mu);
-    g_inst.checked = 0; g_inst.built = 0;             // the check reads the game now, not a kept copy
+    { InstSnap& k = g_insts[pid]; k.checked = 0; k.built = 0; }   // the check reads the game now, not a kept copy
     const InstSnap& s = inst_snap_locked(pid);
-    return { s.def > 0x10000, s.instanced, s.boxBad, s.layoutBad, s.nx * s.ny, s.tables, s.zones, s.rotated, g_inst_layout };
+    return { s.def > 0x10000, s.instanced, s.boxBad, s.layoutBad, s.nx * s.ny, s.tables, s.zones, s.rotated, g_inst_layouts[pid] };
 }
 }  // namespace
 
@@ -6936,10 +7367,14 @@ std::string SceneJson(std::uint32_t pid, int obj_range) {
                     int plane = rpm<std::int32_t>(h, *sec + kScnPlane).value_or(0);   // shared actor plane
                     if (pc) players.push_back(',');
                     std::snprintf(buf, sizeof(buf),
-                        "{\"uid\":%d,\"x\":%d,\"y\":%d,\"trueTile\":{\"x\":%d,\"y\":%d},\"plane\":%d,\"combat\":%d,\"anim\":%d,\"self\":%s,\"name\":\"",
-                        uid, tx, ty, ttx, tty, plane, combat, anim, self ? "true" : "false");
+                        "{\"uid\":%d,\"x\":%d,\"y\":%d,\"trueTile\":{\"x\":%d,\"y\":%d},\"plane\":%d,\"combat\":%d,\"anim\":%d,\"animMs\":%d,\"self\":%s,\"name\":\"",
+                        uid, tx, ty, ttx, tty, plane, combat, anim, rtx::cache::SeqLengthMs(anim), self ? "true" : "false");
                     players += buf; players += json_escape(name);
-                    players += "\",\"bar\":" + std::to_string(ovBar) + ",\"splats\":" + ovSplats + "}";
+                    players += "\",\"bar\":" + std::to_string(ovBar) + ",\"splats\":" + ovSplats;
+                    { const std::string v = actor_vars_json(h, *sec, 2); if (!v.empty()) players += ",\"vars\":" + v; }
+                    { const std::string a = player_appearance_json(h, root.value_or(0), uid, *sec); if (!a.empty()) players += ",\"appearance\":" + a; }
+                    { const std::string hi = player_head_icons_json(h, root.value_or(0), uid); if (hi.size() > 2) players += ",\"headIcons\":" + hi; }
+                    players += "}";
                     ++pc;
                 } else {                                      // NPC
                     int cfg = rpm<std::int32_t>(h, *sec + kConfig).value_or(-1);
@@ -6984,8 +7419,8 @@ std::string SceneJson(std::uint32_t pid, int obj_range) {
                     }
                     int npcPlane = rpm<std::int32_t>(h, *sec + kScnPlane).value_or(0);   // shared actor plane
                     std::snprintf(buf, sizeof(buf),
-                        "{\"id\":%d,\"cfg\":%d,\"uid\":%d,\"x\":%d,\"y\":%d,\"trueTile\":{\"x\":%d,\"y\":%d},\"plane\":%d,\"combat\":%d,\"anim\":%d,\"face\":%d,\"size\":%d,\"name\":\"",
-                        reportId, cfg, uid, tx, ty, ttx, tty, npcPlane, meta.combat_level, anim, face, meta.size);
+                        "{\"id\":%d,\"cfg\":%d,\"uid\":%d,\"x\":%d,\"y\":%d,\"trueTile\":{\"x\":%d,\"y\":%d},\"plane\":%d,\"combat\":%d,\"anim\":%d,\"animMs\":%d,\"face\":%d,\"size\":%d,\"name\":\"",
+                        reportId, cfg, uid, tx, ty, ttx, tty, npcPlane, meta.combat_level, anim, rtx::cache::SeqLengthMs(anim), face, meta.size);
                     npcs += buf; npcs += json_escape(npcName);
                     int lp = rpm<std::int32_t>(h, *sec + kScnLpCur).value_or(-1);
                     int lpMax = rpm<std::int32_t>(h, *sec + kScnLpMax).value_or(-1);
@@ -6999,7 +7434,10 @@ std::string SceneJson(std::uint32_t pid, int obj_range) {
                     npcs += "],\"lp\":" + std::to_string(lp) + ",\"lpMax\":" + std::to_string(lpMax) +
                             ",\"vis\":" + std::to_string(vis) +
                             ",\"target\":" + std::to_string(npcTarget) +
-                            ",\"bar\":" + std::to_string(ovBar) + ",\"splats\":" + ovSplats + "}";
+                            ",\"bar\":" + std::to_string(ovBar) + ",\"splats\":" + ovSplats;
+                    { const std::string v = actor_vars_json(h, *sec, 1); if (!v.empty()) npcs += ",\"vars\":" + v; }
+                    { const std::string hi = npc_head_icons_json(h, *sec); if (!hi.empty()) npcs += ",\"headIcons\":" + hi; }
+                    npcs += "}";
                     ++nc;
                 }
             }
@@ -7201,6 +7639,19 @@ std::string SceneJson(std::uint32_t pid, int obj_range) {
 constexpr std::uint64_t kIfaceGroupsBegin = 0x50;
 constexpr std::uint64_t kIfaceGroupsEnd   = 0x58;
 
+// The viewport the game's own world-to-screen routine scales into: the fallback when the game
+// frame is open but no longer laid out the way the walk below expects.
+static bool game_viewport(HANDLE h, std::uint64_t mainData, int& gx, int& gy, int& gw, int& gh) {
+    const std::uint32_t vo = g_gameViewportOff.load(std::memory_order_relaxed);
+    if (!vo) return false;
+    const std::uint64_t worlds = rpm<std::uint64_t>(h, mainData + kScnContainer).value_or(0);
+    std::int32_t r[4] = {};
+    if (worlds <= 0x10000 || !rpm_bytes(h, worlds + vo, r, sizeof(r))) return false;
+    if (r[0] < 0 || r[1] < 0 || r[2] < 64 || r[3] < 64 || r[2] > 16384 || r[3] > 16384) return false;
+    gx = r[0]; gy = r[1]; gw = r[2]; gh = r[3];
+    return true;
+}
+
 // Gameview (3D viewport) rect from the interface tree: group 1477 = game frame, 1477:27 -> 1477:28 =
 static bool read_gameview_rect(HANDLE h, std::uint64_t mainData,
                                int& gx, int& gy, int& gw, int& gh,
@@ -7267,9 +7718,9 @@ static bool read_gameview_rect(HANDLE h, std::uint64_t mainData,
                     return true;
                 }
             }
-            return false;                                             // found 1477:27 but no child 28
+            return game_viewport(h, mainData, gx, gy, gw, gh);        // found 1477:27 but no child 28
         }
-        return false;                                                 // group present, no 27 node
+        return game_viewport(h, mainData, gx, gy, gw, gh);            // group present, no 27 node
     }
     return false;                                                     // group 1477 absent (not in-world / login)
 }
@@ -11138,7 +11589,7 @@ std::string PlayerInfoJson(std::uint32_t pid) {
                 if (fx2 && fy2 && *fx2 >= -1.f && *fx2 < 32768.f && *fy2 >= -1.f && *fy2 < 32768.f) { mx = (int)*fx2; my = (int)*fy2; }
                 std::uint8_t btn[3] = {0, 0, 0};
                 if (rpm_bytes(h, *st + kVarcButtons, btn, 3)) mb = (btn[0] ? 1 : 0) | (btn[1] ? 2 : 0) | (btn[2] ? 4 : 0);
-                mods = rpm<std::uint8_t>(h, *st + 0x4F0).value_or(0);
+                mods = rpm<std::uint8_t>(h, *st + kVarcKeys).value_or(0);
             }
             auto cam = rpm<std::uint64_t>(h, *root + kOffMapMgr);
             if (cam && *cam > 0x10000) {
@@ -11559,6 +12010,63 @@ std::string PacketShapesText(const std::wstring& exe) {
         o += "\n";
     }
     return o;
+}
+
+// A recorded session's server packets through the decoders, as the event feed would report them.
+// The recording is lines of JSON with "src": "in", "op" (the opcode of the exe it was made on),
+// "len" and "hex" (an older recording has "ref", the reference opcode, in place of "op", and its
+// payloads end at 1024 bytes). Per kind: packets, decoded, left raw, and the first one decoded.
+std::string PacketReplayText(const std::wstring& exe, const std::wstring& recording, const std::string& every) {
+    std::vector<std::uint8_t> file;
+    if (!rtx::calib::ReadFile(exe, file)) return {};
+    rtx::pktid::SetCurrent(file.data(), file.size(), rtx::pktid::kRef, rtx::pktid::kRefCount, rtx::pktid::kZoneRef, rtx::pktid::kZoneRefCount);
+    const auto& P = rtx::pktid::Current();
+    if (!P.ok) return "packets not identified: " + P.why + "\n";
+    rtx::preads::Derive(file.data(), file.size(), rtx::preads::kRefReads, rtx::preads::kRefReadsCount, P.invoke, sizeof(P.invoke) / sizeof(P.invoke[0]));
+    rtx::shapes::Derive(file.data(), file.size(), P.invoke, sizeof(P.invoke) / sizeof(P.invoke[0]));
+    struct Tally { int n = 0, decoded = 0, raw = 0, bytesOnly = 0, partial = 0, cut = 0; std::string first; std::map<int, int> domains; };
+    std::map<int, Tally> by;
+    std::ifstream in(recording);
+    std::string line, all; int total = 0;
+    auto num = [](const std::string& l, const char* key) -> long {
+        const std::size_t at = l.find(key);
+        return at == std::string::npos ? -1 : std::strtol(l.c_str() + at + std::strlen(key), nullptr, 10);
+    };
+    while (std::getline(in, line)) {
+        if (line.find("\"src\": \"in\"") == std::string::npos) continue;
+        const long op = num(line, "\"op\": "), refOp = num(line, "\"ref\": "), len = num(line, "\"len\": ");   // an older recording names the reference opcode
+        const std::size_t hx = line.find("\"hex\": \"");
+        if ((op < 0 && refOp < 0) || len < 0 || hx == std::string::npos) continue;
+        std::vector<std::uint8_t> b;
+        for (std::size_t i = hx + 8; i + 1 < line.size() && std::isxdigit((unsigned char)line[i]) && std::isxdigit((unsigned char)line[i + 1]); i += 2)
+            b.push_back((std::uint8_t)std::strtol(line.substr(i, 2).c_str(), nullptr, 16));
+        const std::uint32_t n = (std::uint32_t)(b.size() < (std::size_t)rtx::events::kPayload ? b.size() : (std::size_t)rtx::events::kPayload);
+        const int ref = op >= 0 ? rtx::pktid::RefOf((int)op) : (int)refOp;
+        Tally& t = by[ref]; ++t.n; ++total;
+        if (b.size() > n || (long)b.size() < len) ++t.cut;
+        std::string o;
+        static const std::uint8_t none = 0;
+        if (ref == rtx::sops::kMessageGame || !ev_decode(o, ref, b.empty() ? &none : b.data(), n, (int)len)) { ++t.raw; continue; }
+        if (o.find("\"undecoded\":true") != std::string::npos) { ++t.bytesOnly; continue; }
+        ++t.decoded;
+        if (o.find("\"partial\":true") != std::string::npos) ++t.partial;
+        if (t.first.empty()) t.first = o.size() > 300 ? o.substr(0, 300) + "..." : o;
+        if (!every.empty() && o.compare(0, 9 + every.size(), "\"kind\":\"" + every + "\"") == 0) all += std::to_string(num(line, "\"t\": ")) + " " + o + "\n";
+        // a varbit packet: the domain of the var each varbit sits on, from the cache
+        if (o.find("bit_set\"") != std::string::npos) ++t.domains[rtx::cache::VarbitDomain((int)num(o, "\"id\":"))];
+    }
+    std::string out = std::to_string(total) + " server packets, " + std::to_string(by.size()) + " kinds\n"; char t[160];
+    for (const auto& kv : by) {
+        const rtx::pktnames::Row* r = rtx::pktnames::Of(kv.first);
+        const char* name = r ? r->kind : nullptr;
+        if (!name) for (const auto& e : rtx::sops::kExpected) if (e.op == kv.first) name = e.name;
+        std::snprintf(t, sizeof(t), "0x%03X %-26s x%-5d decoded %-5d bytes only %-4d raw %-4d partial %-3d cut %-3d ", kv.first, name ? name : "?", kv.second.n,
+                      kv.second.decoded, kv.second.bytesOnly, kv.second.raw, kv.second.partial, kv.second.cut);
+        out += t; out += kv.second.first;
+        for (const auto& d : kv.second.domains) out += "  [var domain " + std::to_string(d.first) + " x" + std::to_string(d.second) + "]";
+        out += "\n";
+    }
+    return out + all;
 }
 
 std::string PacketKindsJson() {
@@ -12365,7 +12873,7 @@ void health_data(HCtx& c, rtx::health::Run& run) {
         if (st <= 0x10000) { ok = kFail; d = "store not readable at MainData+" + hx(kOffVarcStore); word = "GONE"; }
         else {
             const float mx = rpm<float>(h, st + kVarcMouseX).value_or(-9), my = rpm<float>(h, st + kVarcMouseY).value_or(-9);
-            const std::uint32_t mods = rpm<std::uint32_t>(h, st + 0x4F0).value_or(0xFFFFFFFFu);
+            const std::uint32_t mods = rpm<std::uint32_t>(h, st + kVarcKeys).value_or(0xFFFFFFFFu);
             int lw = 0, lh = 0, gx = 0, gy = 0, gw = 0, gh = 0;
             read_gameview_rect(h, root, gx, gy, gw, gh, &lw, &lh);
             d = "mouse " + std::to_string((int)mx) + "," + std::to_string((int)my) + ", modifiers " + std::to_string(mods);
@@ -12718,14 +13226,24 @@ struct PlacementIndex {
 void health_scene(HCtx& c, rtx::health::Run& run) {
     const char* G = "Scene";
     HANDLE h = c.h;
+    {   // the enum values plugins are given, against the ones this game registers
+        const std::string d = c.exe.empty() ? std::string("not checked: no exe") : rtx::calib::EnumCheck(c.exe);
+        const bool unchecked = d.rfind("not checked", 0) == 0;
+        run.Add("Plugins", "api.enums", "Plugin API enums", unchecked ? kUnchecked : d.empty() ? kPass : kWarn,
+                d.empty() ? "every published value the game registers agrees" : unchecked ? d : "DIFFERS: " + d,
+                "Plugins", "the game's values", d.empty() ? "agree" : d);
+    }
     {
         const std::uint32_t wo = g_workerOff.load(), mo = g_matrixOff.load();
         const std::int32_t cr = g_camPosRel.load();
         std::string d = "worker " + hx(wo) + ", matrix " + hx(mo) + ", camera " + std::to_string(cr);
         int ok = kPass;
         if (wo != rtx::scn::kWorkerOffDefault) { ok = kWarn; d += "; worker moved from " + hx(rtx::scn::kWorkerOffDefault); }
-        if (mo != rtx::scn::kMatrixOffDefault) { ok = kWarn; d += "; matrix moved from " + hx(rtx::scn::kMatrixOffDefault); }
-        if (cr != rtx::scn::kCamPosRelDefault) { ok = kWarn; d += "; camera position moved from " + std::to_string(rtx::scn::kCamPosRelDefault); }
+        // the matrix the game's own world-to-screen routine uses is as good as the compiled one
+        const bool gameOwn = g_gameMatrixOff.load() && mo == g_gameMatrixOff.load() && cr == g_gameCamRel.load();
+        if (mo != rtx::scn::kMatrixOffDefault && !gameOwn) { ok = kWarn; d += "; matrix moved from " + hx(rtx::scn::kMatrixOffDefault); }
+        if (cr != rtx::scn::kCamPosRelDefault && !gameOwn) { ok = kWarn; d += "; camera position moved from " + std::to_string(rtx::scn::kCamPosRelDefault); }
+        run.Fact("scene.gameMatrixOff", hx(g_gameMatrixOff.load())); run.Fact("scene.gameViewportOff", hx(g_gameViewportOff.load()));
         if (ok == kWarn) d = "MOVED: " + d + " (the scan found them, the compiled defaults are behind)";
         if (!c.worker) { ok = c.inWorld ? kFail : kUnchecked; d = c.inWorld ? "GONE: scene worker not found from the worldView (worker offset scan failed)" : "scene worker is read in the world"; }
         run.Fact("scene.workerOff", hx(wo)); run.Fact("scene.matrixOff", hx(mo)); run.Fact("scene.camRel", std::to_string(cr));
@@ -13568,7 +14086,7 @@ void health_packets_live(HCtx& c, rtx::health::Run& run) {
             case rtx::sops::kPingEcho: case rtx::sops::kServerTick: return "Ticks|Tick timers";
             case rtx::sops::kVarpInt: case rtx::sops::kVarpByte: case rtx::sops::kVarpLong: case rtx::sops::kVarcInt: case rtx::sops::kVarcByte: case rtx::sops::kVarbitVarint: return "Var updates|Live variable changes";
             case rtx::sops::kGeOffer: return "GE offers|GE alerts";
-            case rtx::sops::kVarbitByte: case rtx::sops::kVarbitInt: case rtx::sops::kVarcLong: return "Var updates|Live variable changes";
+            case rtx::sops::kVarbitByte: case rtx::sops::kVarbitInt: case rtx::sops::kVarcLong: case rtx::sops::kVarcBitSet: return "Var updates|Live variable changes";
             case rtx::sops::kContainerFull: case rtx::sops::kContainerReset: return "Backpack|Bank|Storages|Events channel";
             case rtx::sops::kTrackerGroup: case rtx::sops::kTrackerValues: case rtx::sops::kTrackerRemove: case rtx::sops::kTrackerClear: case rtx::sops::kTrackerColumn: return "Trackers|Events channel";
             case rtx::sops::kSystemUpdate: case rtx::sops::kCameraTarget: case rtx::sops::kCutscene: case rtx::sops::kFriendsLoaded: case rtx::sops::kPrivateFilter: case rtx::sops::kMinimapState: return "Events channel|State events";
@@ -13640,6 +14158,9 @@ void health_packets_live(HCtx& c, rtx::health::Run& run) {
                 break;
             case rtx::sops::kVarcInt: case rtx::sops::kVarcByte:
                 lastVarc[(int)id] = { value, nm };
+                break;
+            case rtx::sops::kVarcBitSet:   // a varbit on a var outside the player domain
+                if (rtx::cache::VarbitDomain((int)id) < 0) bad(s, "varbit " + std::to_string(id) + " has no definition");
                 break;
             case rtx::sops::kVarbitVarint: case rtx::sops::kVarbitByte: case rtx::sops::kVarbitInt: {
                 int vp = -1, lo = 0, hi = 0;
@@ -13723,10 +14244,10 @@ void health_packets_live(HCtx& c, rtx::health::Run& run) {
                 if (!planeOk() || !zoneOk()) bad(s, "zone " + j.str("x") + "," + j.str("y") + " plane " + j.str("plane") + " off the loaded map");
                 else if (j.str("partial") == "true") bad(s, "item walk did not end at the length (unknown sub id or short body)");
                 break;
-            case rtx::sops::kObjAdd: case rtx::sops::kObjDel: case rtx::sops::kObjCount: {
+            case rtx::sops::kObjAdd: case rtx::sops::kObjDel: case rtx::sops::kObjCount: case rtx::sops::kObjAddBig: case rtx::sops::kObjCountBig: {
                 const long long item = j.num("item", -1);
                 if (item < 0 || (itemCap && item >= itemCap)) bad(s, "item " + std::to_string(item) + " past the item ceiling");
-                else if (op == rtx::sops::kObjCount && j.num("from", -1) == j.num("qty", -2)) bad(s, "count change with equal quantities");
+                else if ((op == rtx::sops::kObjCount || op == rtx::sops::kObjCountBig) && j.num("from", -1) == j.num("qty", -2)) bad(s, "count change with equal quantities");
                 break;
             }
             case rtx::sops::kLocAnim: case rtx::sops::kLocDel: {

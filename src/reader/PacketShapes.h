@@ -219,6 +219,21 @@ inline bool RecordJson(std::string& out, int op, const char* kind, const std::ui
     const bool cut = len > (int)n;
     bool partial = false, done = false;
     switch (op) {
+    case 0x03: {   // friends: the whole list at login, then one entry each time a friend changes world or logs out
+        o.s += ",\"entries\":["; bool first = true;
+        while (c.Left()) {
+            Out e; const std::uint32_t flag = c.U(1);
+            e.Str("name", c.Str()); e.Str("previousName", c.Str());
+            const std::uint32_t world = c.U(2);
+            e.Num("world", world); e.Num("rank", c.U(1)); e.Num("flags", c.U(1));
+            if (world) { e.Str("worldName", c.Str()); e.Num("platform", c.U(1)); e.Num("worldFlags", c.U(4)); }
+            e.Str("note", c.Str()); e.Bool("renamed", flag == 1);   // 1: the entry is found under the previous name
+            if (!c.ok) break;
+            o.s += (first ? "{" : ",{") + e.s.substr(1) + "}"; first = false;
+        }
+        o.s += "]"; done = c.End(); if (!done && cut) done = partial = true;
+        break;
+    }
     case 0x0A: {   // ignore list: entries to the end of the packet
         o.s += ",\"entries\":["; bool first = true;
         while (c.Left()) {

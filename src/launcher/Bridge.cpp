@@ -409,10 +409,28 @@ void ensure_vault_unlocked() {
     });
 }
 
-// Cross-process reads never run on the UI thread; `build` runs on the reader thread, capture by value only.
+// What a read that is still being built answers, to a caller that said it can wait (READ_PENDING in
+// ui-assets/core/rtx-bridge.js).
+constexpr char kReadPending[] = "{\"rtxPending\":1}";
+
+// The page sets window.__rtxMayPend for the length of a call whose answer it is ready to ask for again.
+static bool caller_may_wait(JSContextRef ctx) {
+    static const JSStringRef kName = JSStringCreateWithUTF8CString("__rtxMayPend");
+    JSValueRef v = JSObjectGetProperty(ctx, JSContextGetGlobalObject(ctx), kName, nullptr);
+    return v && JSValueToBoolean(ctx, v);
+}
+
+// `build` runs on the reader's threads, so capture by value only. The one exception: a caller that needs
+// its first answer at once (see caller_may_wait) has that first build run on this thread.
+static std::string read_served(JSContextRef ctx, const std::string& key, std::function<std::string()> build) {
+    bool pending = false;
+    std::string r = rtx::reader::ReadAsync(key, std::move(build), caller_may_wait(ctx) ? &pending : nullptr);
+    return pending ? std::string(kReadPending) : r;
+}
+
 JSValueRef served(JSContextRef ctx, const std::string& key, const char* empty,
                   std::function<std::string()> build) {
-    std::string r = rtx::reader::ReadAsync(key, std::move(build));
+    std::string r = read_served(ctx, key, std::move(build));
     return utf8_to_js(ctx, r.empty() ? std::string(empty) : r);
 }
 
@@ -429,7 +447,7 @@ static bool pid_known(std::uint32_t pid) {
 static JSValueRef served_obj(JSContextRef ctx, std::uint32_t pid, const std::string& key,
                              std::function<std::string()> build) {
     if (!pid_known(pid)) return utf8_to_js(ctx, fail_json("noclient"));
-    std::string r = rtx::reader::ReadAsync(key, std::move(build));
+    std::string r = read_served(ctx, key, std::move(build));
     return utf8_to_js(ctx, r.empty() ? fail_json("error") : r);
 }
 
@@ -587,7 +605,7 @@ JSValueRef ScanProcesses(JSContextRef ctx, JSObjectRef, JSObjectRef,
 
 JSValueRef GameSnapshots(JSContextRef ctx, JSObjectRef, JSObjectRef,
                          size_t, const JSValueRef[], JSValueRef*) {
-    return utf8_to_js(ctx, rtx::reader::SamplesJson());
+    return utf8_to_js(ctx, rtx::reader::SamplesForPage());
 }
 
 // The update check. readerHealth runs it and answers with the run (blocking); the panel uses
@@ -1151,6 +1169,12 @@ JSValueRef NpcInfo(JSContextRef ctx, JSObjectRef, JSObjectRef,
     if (argc < 1) return utf8_to_js(ctx, "{}");
     int id = js_int(ctx, argv[0]);
     return utf8_to_js(ctx, rtx::cache::NpcJson(id));
+}
+
+JSValueRef SeqInfo(JSContextRef ctx, JSObjectRef, JSObjectRef,
+                   size_t argc, const JSValueRef argv[], JSValueRef*) {
+    if (argc < 1) return utf8_to_js(ctx, "{}");
+    return utf8_to_js(ctx, rtx::cache::SeqJson(std::max(0, js_int(ctx, argv[0]))));
 }
 
 JSValueRef ParamDef(JSContextRef ctx, JSObjectRef, JSObjectRef,
@@ -6839,6 +6863,7 @@ void AttachBridge(ultralight::View* view) {
     install_fn(ctx, ns, "mystPages",         MystPages);
     install_fn(ctx, ns, "archResearch",      ArchResearch);
     install_fn(ctx, ns, "npcInfo",           NpcInfo);
+    install_fn(ctx, ns, "seqInfo",           SeqInfo);
     install_fn(ctx, ns, "paramDef",          ParamDef);
     install_fn(ctx, ns, "cacheIfaceGroup",   CacheIfaceGroup);
     install_fn(ctx, ns, "mapWindow",         MapWindow);

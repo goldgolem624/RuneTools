@@ -39,7 +39,7 @@ function rtxGameEventsMake() {
     const newValue = ev.long ? String(ev.value) : ev.value;
     const oldValue = vars.has(k) ? vars.get(k) : null;
     vars.set(k, newValue);
-    const name = contentName(domain === 'VarClient' ? 'varc' : isVarBit ? 'varbit' : 'varp', ev.id) || null;
+    const name = contentName(isVarBit ? 'varbit' : domain === 'VarClient' ? 'varc' : 'varp', ev.id) || null;
     return Object.assign(base(ev, 'VarTransmit'), { var: { domain, id: ev.id, name, isVarBit }, oldValue, newValue });
   }
 
@@ -60,6 +60,7 @@ function rtxGameEventsMake() {
       case 'varp_set':   out.push(varEvent(ev, 'VarPlayer', 'p', false)); return;
       case 'varbit_set': out.push(varEvent(ev, 'VarPlayer', 'b', true)); return;
       case 'varc_set':   out.push(varEvent(ev, 'VarClient', 'c', false)); return;
+      case 'varc_bit_set': out.push(varEvent(ev, 'VarClient', 'cb', true)); return;
       case 'run_energy':
         out.push(Object.assign(base(ev, 'RunEnergyTransmit'), { oldRunEnergy: runEnergy, newRunEnergy: ev.value }));
         runEnergy = ev.value; return;

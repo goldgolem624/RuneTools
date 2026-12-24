@@ -228,6 +228,9 @@ function cache.dbRows(...) end
 ---@param npcId integer
 ---@return table|nil
 function cache.npcInfo(npcId) end
+---@param seqId integer
+---@return table|nil
+function cache.seqInfo(seqId) end
 ---@return table|nil
 function cache.cs2Names() end
 ---@return table|nil

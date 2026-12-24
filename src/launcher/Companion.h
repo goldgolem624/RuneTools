@@ -10,6 +10,11 @@ namespace rtx::launcher::companion {
 // so polling from the UI thread or a render path never blocks on the client.
 bool EnsureLoaded(std::uint32_t pid);
 
+// A client was just started: the scan looks for it more often for the next seconds.
+void ExpectClient();
+// How long the scan waits before its next pass, in ms.
+std::uint32_t ScanDelay(bool anyLive);
+
 // Where a client stands, in words, for the logs: live, what is being waited on, or why it can no
 // longer be served until the game restarts.
 std::string Describe(std::uint32_t pid);

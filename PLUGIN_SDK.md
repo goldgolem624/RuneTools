@@ -262,7 +262,7 @@ RuneTools events in the same style.
 | Kind | Fields | Fires when |
 |---|---|---|
 | `SkillTransmit` | `skill, skillName, oldXP, newXP, oldGameplayLevel, newGameplayLevel` | a skill's level or xp changed |
-| `VarTransmit` | `var {domain, id, name, isVarBit}, oldValue, newValue` | the server set a var; `domain` `VarPlayer` (varps and varbits) or `VarClient`; a 64-bit value is a string |
+| `VarTransmit` | `var {domain, id, name, isVarBit}, oldValue, newValue` | the server set a var; `domain` `VarPlayer` (varps and varbits) or `VarClient` (varcs, and with `isVarBit` the varbits kept on client vars); a 64-bit value is a string |
 | `RunEnergyTransmit` | `oldRunEnergy, newRunEnergy` | run energy changed |
 | `RunWeightTransmit` | `oldRunWeight, newRunWeight` | carried weight changed |
 | `InventoryAdded` | `inv, other, full, slotsUpdated[], slots[] (slot, obj, count), partial` | a whole inventory arrived for the first time this session (login, interface open) |
@@ -537,8 +537,8 @@ await rtx.plugin.state.scene(20);
 
 | Field | Meaning |
 |---|---|
-| `npcs[]` | `id, uid, x, y, trueTile, plane, combat, anim, face, size, name, actions[], lp, lpMax, target, bar, splats[]` |
-| `players[]` | `uid, x, y, trueTile, plane, combat, anim, self, name, bar, splats[]` |
+| `npcs[]` | `id, uid, x, y, trueTile, plane, combat, anim, animMs, face, size, name, actions[], lp, lpMax, vis, target, headIcons, vars, bar, splats[]` |
+| `players[]` | `uid, x, y, trueTile, plane, combat, anim, animMs, appearance, headIcons, vars, self, name, bar, splats[]` |
 | `objects[]` | `id, x, y, plane, type, dist, name, actions[]` |
 | `projectiles[]` | `sx, sy, dx, dy, fsx, fsy, fdx, fdy`: in flight this frame, tiles plus fine units |
 | `effects[]` | `gfx, x, y, fx, fy`: world spot animations this frame |
@@ -547,7 +547,17 @@ await rtx.plugin.state.scene(20);
 - Entities are grouped by kind, not a flat list; `x, y` and `trueTile` follow the same rule as
   `state.info()`.
 - `lp, lpMax` are the NPC's life points (-1 unknown); `target` is the player index the NPC attacks
-  (-1 none); `anim` is the live animation id (-1 none), which is how attack telegraphs are read.
+  (-1 none); `anim` is the live animation id (-1 none), which is how attack telegraphs are read;
+  `animMs` is how long that animation runs (-1 unknown or skeletal), `cache.seqInfo(anim)` the rest of it.
+  `vars` (only on actors that carry some) is the actor's own variables the server sets on it, `{ id: value }`;
+  bosses and minigame NPCs keep phase, stack and timer state there.
+- `appearance` on a player is what the server tells every client to draw:
+  `{ gender, title, worn: { position: itemId }, kits: { position: kitId }, colours[], stance, combat, npc? }`.
+  Cosmetic overrides show in `worn` in place of the real gear; `title` is the title id (-1 none),
+  `stance` the stance animation set, `npc` set while the player is drawn as an NPC.
+- `headIcons` (only while some show) are the overhead icons the server set, `[{ slot, sprite, index }]`:
+  a player's overhead prayers (sprite 440, index = the prayer icon), or the icons a boss switches to
+  (an NPC's own fixed icons are not listed).
 - `bar` is the fill 0..255 of the actor's first head bar (-1 none): health on most NPCs, a lifetime
   timer on helpers such as the Eternal magic tree (config 31500).
 - `splats[]` records are `[hitmark, value, startCycle, durationCycles]`; a record lives
@@ -1066,6 +1076,23 @@ await rtx.plugin.cache.modelIcon(id);   // -> "data:image/png;base64,..."
 - `modelIcon` renders an interface type-6 MODEL component, keyed by model id. Model ids are not
   brokered and `state.interfaceGroup` carries no model field, so it is usable only with a model
   id you already hold (one baked into the plugin), not one looked up at runtime.
+
+#### cache.seqInfo(id)
+
+| Scope | Arguments | Returns |
+|---|---|---|
+| `cache.read` | `id` int, animation id (an entity's `anim`) | object below |
+
+```js
+await rtx.plugin.cache.seqInfo(808);
+// -> { id:808, read:0, frames:24, cycles:120, ms:2400, ... }
+```
+
+- `frames, cycles, ms`: frame-by-frame animations, their frame count and length (a cycle is 20 ms).
+- `skeletal, range`: skeletal animations, which carry no frame list (no `ms`).
+- Other fields carry the game's own names where it has them (`loop`, `priority`, `maxLoop`,
+  `replaceHeldLeft`, `replaceHeldRight`, `postAnimMove`); the rest are `op<n>`.
+- `read` is 0 when the record was read to its end.
 
 #### cache.enumInfo(id)
 

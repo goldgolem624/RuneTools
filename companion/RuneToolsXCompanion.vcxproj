@@ -86,6 +86,7 @@
     <ClCompile Include="VkPresent.cpp" />
     <ClCompile Include="VkProbe.cpp" />
     <ClCompile Include="VkComposite.cpp" />
+    <ClCompile Include="RtxUi.cpp" />
     <ClCompile Include="MenuProbe.cpp" />
     <ClCompile Include="EngineHighlight.cpp" />
     <ClCompile Include="EngineIface.cpp" />
@@ -117,6 +118,8 @@
     <ClInclude Include="GpuTimeShare.h" />
     <ClInclude Include="CaptureShare.h" />
     <ClInclude Include="VkComposite.h" />
+    <ClInclude Include="RtxUi.h" />
+    <ClInclude Include="RtxWire.h" />
     <ClInclude Include="VkShaders.h" />
     <ClInclude Include="MenuProbe.h" />
     <ClInclude Include="EngineHighlight.h" />

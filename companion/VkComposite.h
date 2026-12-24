@@ -78,6 +78,7 @@ void Shutdown();
 bool Ready();
 
 void SetLog(void (*log)(const char*, ...));
+void Note(const char* line);                      // one line into the companion log
 void SetCmdHook(void (*hook)(VkCommandBuffer));   // start of every recorded overlay command buffer
 void SetAlwaysRecord(bool on);                    // record and submit even when nothing is drawn
 void SetFeatures(bool depth, bool capture);       // runtime switches (vk-features.txt)
@@ -164,6 +165,22 @@ void UploadUiLayer(const void* bgra, int w, int h, int stride,
                    int dx, int dy, int dw, int dh);
 void DrawUiLayer(int dst_x, int dst_y, int fb_w, int fb_h);
 void UploadHud(const void* rgba, int w, int h);
+// The native interface (RtxUi): never depth tested and always kept at present time, over everything.
+// UploadCoverage takes the whole coverage atlas `r8` (texW x texH bytes, `stride` per row) and uploads the
+// part x, y, w, h of it; DrawCoverage's texture coordinates are 0 to 1 across that atlas.
+void UploadCoverage(const void* r8, int texW, int texH, int x, int y, int w, int h, int stride);
+void DrawCoverage(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+                  float r, float g, float b, float a);
+void DrawFlatRoundRect(float x, float y, float w, float h, float rad, float r, float g, float b, float a);
+void DrawRoundRing(float x, float y, float w, float h, float rad, float width, float r, float g, float b, float a);
+// The same for colour images: `rgba` is a whole straight-alpha atlas of texW x texH texels, `stride` bytes a row.
+void UploadImage(const void* rgba, int texW, int texH, int x, int y, int w, int h, int stride);
+void DrawImage(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+               float r, float g, float b, float a);
+// A second colour surface for whole-page pictures such as the world map, used the same way.
+void UploadCanvas(const void* rgba, int texW, int texH, int x, int y, int w, int h, int stride);
+void DrawCanvas(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1,
+                float r, float g, float b, float a);
 void DrawHud(int dst_x, int dst_y, int dst_w, int dst_h, int fb_w, int fb_h);
 
 }  // namespace rtx::vkcomposite

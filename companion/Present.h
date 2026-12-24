@@ -34,6 +34,15 @@ struct Backend {
     void (*DrawHud)(int, int, int, int, int, int);
     void (*SetDepth)(const float*);                       // per-command clip depths, nullptr = none
     void (*SetDepthMode)(unsigned, const float*);          // marker share flags + calibration {x,y,z, a,b, x2,y2,z2}
+    // The native interface; null where the backend does not draw it yet.
+    void (*UploadCoverage)(const void*, int, int, int, int, int, int, int);
+    void (*DrawCoverage)(float, float, float, float, float, float, float, float, float, float, float, float);
+    void (*DrawFlatRoundRect)(float, float, float, float, float, float, float, float, float);
+    void (*DrawRoundRing)(float, float, float, float, float, float, float, float, float, float);
+    void (*UploadImage)(const void*, int, int, int, int, int, int, int);
+    void (*DrawImage)(float, float, float, float, float, float, float, float, float, float, float, float);
+    void (*UploadCanvas)(const void*, int, int, int, int, int, int, int);
+    void (*DrawCanvas)(float, float, float, float, float, float, float, float, float, float, float, float);
 };
 
 const Backend& GlBackend();

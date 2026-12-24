@@ -3,9 +3,15 @@
 #include "../../companion/SceneOffsets.h"
 #include "../../companion/Signatures.h"
 #include "../../companion/OpPrintsTable.h"
+#include "Paths.h"
+#include "Bindings.h"
+#include "Configs.h"
+#include "OfficialEnums.h"
+#include "../cache/GameFormat.h"
 
 #include <windows.h>
 #include <algorithm>
+#include <deque>
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -105,6 +111,7 @@ const Rule kRules[] = {
     { "varcMouseX",        "GET_MOUSEX",                       "44 0F 2C 80", kInLo, kInHi, 0, 0x43A8 },   // cvttss2si r8d,[rax+disp], in the store
     { "varcMouseY",        "GET_MOUSEY",                       "44 0F 2C 80", kInLo, kInHi, 0, 0x43AC },
     { "varcButtons",       "GET_MOUSEBUTTONS",                 "44 38 80", kInLo, kInHi, 0, 0x43B8 },
+    { "varcKeys",          "KEYHELD_CTRL",                     "8B 90", 0x100, 0x1000, 0, 0x188 },          // mov edx,[rax+disp]: the held modifier keys
     { "varcClan",          "CLANPROFILE_FIND",                 "48 39 90", kInLo, kInHi, 0, 0x7480 },
     { "stateEntityRef",    "GET_ENTITY_BOUNDING_BOX",          "48 8B 9A", kInLo, kInHi, 0, 0xC3B8 },      // the script state (rdx)
     { "stateEntityObj",    "GET_ENTITY_OVERLAY_HEIGHT",        "48 8B 8A", kInLo, kInHi, 0, 0xC3C0 },
@@ -815,6 +822,8 @@ static bool Placeholder(const std::string& n) {
     };
     if (n.rfind("unk", 0) == 0 && digits_from(3)) return true;
     if (n.rfind("UNKNOWN_COMMAND_", 0) == 0 && digits_from(16)) return true;
+    const std::size_t k = n.rfind("UNKNOWN");
+    if (k != std::string::npos && digits_from(k + 7)) return true;
     const std::size_t u = n.rfind("UNK");
     return u != std::string::npos && digits_from(u + 3);
 }
@@ -871,6 +880,407 @@ std::vector<std::uint32_t> HandlersNaming(const Pe& pe, const std::map<std::uint
     }
     return out;
 }
+
+// ---- read paths ----
+namespace {
+struct BuildPaths {
+    std::string label;
+    std::map<std::string, std::vector<std::string>> pushes;   // name -> "int0 <chain>" lines, chains only
+    std::map<std::string, std::set<std::string>> reads;       // name -> chains of every root read
+    // name -> every chain the operation touches, tagged by where: "int0 <chain>" a result, "int0~ <chain>"
+    // a read inside a result's value, "r <chain>" an address it reads (any origin)
+    std::map<std::string, std::set<std::string>> spots;
+    std::map<std::string, std::uint32_t> ops;
+    int handlers = 0, resolved = 0;
+    std::map<std::uint16_t, int> unknown;   // instructions the trace met and does not follow, by opcode
+    rtx::paths::StackDef stacks[rtx::paths::kStacks] = {};   // the script stacks as the handlers use them
+    int stackVotes[rtx::paths::kStacks] = { 0, 0, 0 };
+};
+bool PathsOfData(const std::vector<std::uint8_t>& f, const Pe& pe, const std::map<std::uint32_t, std::uint32_t>& handlers,
+                 const std::map<std::uint32_t, std::string>& names, BuildPaths& out, std::string* full) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "stamp %08x", pe.stamp);
+    out.label = buf;
+    rtx::paths::Atlas at;
+    rtx::paths::Build(f.data(), f.size(), handlers, at);
+    out.handlers = (int)handlers.size();
+    out.unknown = at.unknown;
+    for (int k = 0; k < rtx::paths::kStacks; ++k) { out.stacks[k] = at.stacks[k]; out.stackVotes[k] = at.stackVotes[k]; }
+    for (const auto& kv : at.byOp) {
+        const auto nm = names.find(kv.first);
+        const std::string name = nm != names.end() ? nm->second : "op" + std::to_string(kv.first);
+        out.ops[name] = kv.first;
+        const rtx::paths::Result& r = kv.second;
+        bool all = !r.pushes.empty();
+        for (const auto& p : r.pushes) {
+            for (const rtx::paths::Lin& v : p.second) {
+                const bool unknown = at.pool.HasUnknown(v);
+                if (unknown) all = false;
+                rtx::paths::Chain c;
+                const std::string slot = std::string(rtx::paths::kStackDefs[p.first.first].name) + std::to_string(p.first.second);
+                if (rtx::paths::ChainOf(at.pool, v, c) && c.origin == rtx::paths::A::Root) out.pushes[name].push_back(slot + " " + rtx::paths::ChainText(c));
+                if (rtx::paths::ChainOf(at.pool, v, c)) out.spots[name].insert(slot + " " + rtx::paths::ChainText(c));
+                std::vector<rtx::paths::Lin> inner;
+                rtx::paths::LoadsIn(at.pool, v, inner);
+                for (const rtx::paths::Lin& l : inner)
+                    if (rtx::paths::ChainOf(at.pool, l, c)) out.spots[name].insert(slot + "~ " + rtx::paths::ChainText(c));
+                if (full) *full += name + "\t" + std::to_string(kv.first) + "\t" + slot + "\t" + at.pool.Text(v) + "\n";
+            }
+        }
+        if (all) ++out.resolved;
+        std::set<std::string> setRows;
+        for (const auto& st : r.sets) {
+            rtx::paths::Chain c;
+            const bool chained = rtx::paths::ChainOf(at.pool, st.first, c, true);
+            // what an operation writes outside its own frame: a field of something it reached
+            if (!chained) continue;
+            out.spots[name].insert("w " + rtx::paths::ChainText(c));
+            if (full) {
+                const std::string row = name + "\t" + std::to_string(kv.first) + "\tset\t" + rtx::paths::ChainText(c) + " = " + at.pool.Text(st.second) + "\n";
+                if (setRows.insert(row).second) *full += row;
+            }
+        }
+        for (const rtx::paths::Lin& a : r.reads) {
+            rtx::paths::Chain c;
+            if (rtx::paths::ChainOf(at.pool, a, c, true) && c.origin == rtx::paths::A::Root) out.reads[name].insert(rtx::paths::ChainText(c));
+            if (rtx::paths::ChainOf(at.pool, a, c, true)) out.spots[name].insert("r " + rtx::paths::ChainText(c));
+        }
+        auto pv = out.pushes.find(name);
+        if (pv != out.pushes.end()) {
+            std::sort(pv->second.begin(), pv->second.end());
+            pv->second.erase(std::unique(pv->second.begin(), pv->second.end()), pv->second.end());
+        }
+    }
+    return true;
+}
+// "ROOT +0x19930 +0x72e8 :4" -> its steps as text, for comparing step by step
+bool PathsOf(const std::wstring& exePath, BuildPaths& out, std::string* full) {
+    std::vector<std::uint8_t> f; Pe pe{};
+    std::map<std::uint32_t, std::uint32_t> handlers;
+    if (!ReadFile(exePath, f) || !ParsePe(f, pe) || !Handlers(pe, handlers)) return false;
+    std::vector<ExeOpName> labels;
+    std::map<std::uint32_t, std::string> names;
+    for (const ExeOpName& n : ExeOpNames(exePath, &labels)) names[n.op] = n.name;
+    for (const ExeOpName& n : labels) if (!names.count(n.op)) names[n.op] = n.name;
+    return PathsOfData(f, pe, handlers, names, out, full);
+}
+std::vector<std::string> StepsOf(const std::string& chain) {
+    std::vector<std::string> v; std::istringstream in(chain); std::string w;
+    while (in >> w) v.push_back(w);
+    return v;
+}
+}  // namespace
+
+namespace {
+// Root offsets of the reference build placed in another build: old -> new for every field an operation
+// of both builds reads, then any offset by the fields around it.
+struct Layout {
+    std::map<std::int64_t, std::int64_t> shift;   // accepted anchors: old field -> new - old
+    int strong = 0, weak = 0, dropped = 0;
+    bool Map(std::int64_t q, std::int64_t& out, std::string* why = nullptr) const {
+        if (shift.empty()) { if (why) *why = "no anchors"; return false; }
+        auto hi = shift.lower_bound(q);
+        if (hi != shift.end() && hi->first == q) { out = q + hi->second; if (why) *why = "read by an operation"; return true; }
+        if (hi == shift.begin() || hi == shift.end()) { if (why) *why = "outside the anchored fields"; return false; }
+        auto lo = std::prev(hi);
+        if (lo->second != hi->second) {
+            if (why) { char b[120]; std::snprintf(b, sizeof(b), "an insertion between 0x%llx and 0x%llx", (unsigned long long)lo->first, (unsigned long long)hi->first); *why = b; }
+            return false;
+        }
+        out = q + lo->second;
+        if (why) { char b[120]; std::snprintf(b, sizeof(b), "between 0x%llx and 0x%llx, both %+lld", (unsigned long long)lo->first, (unsigned long long)hi->first, (long long)lo->second); *why = b; }
+        return true;
+    }
+};
+// The fields of one structure in two builds, keyed by the reference build's path to the structure:
+// "ROOT" for the root's own fields, "ROOT +0x19930" for those of the structure root+0x19930 points to.
+using Layouts = std::map<std::string, Layout>;
+// A chain's steps: the origin, then each displacement as written ("+0x10[i*0x18]"); the result slot
+// and the size are left out.
+std::vector<std::string> PathSteps(const std::string& chain) {
+    std::vector<std::string> v = StepsOf(chain);
+    if (!v.empty() && v[0] != "ROOT" && v[0] != "ST" && v[0] != "G" && v[0] != "CREF" && v[0] != "CTX") v.erase(v.begin());
+    if (!v.empty() && v.back()[0] == ':') v.pop_back();
+    return v;
+}
+std::int64_t StepOff(const std::string& t) { return std::strtoll(t.c_str() + 1, nullptr, 16); }
+std::string StepStride(const std::string& t) { const auto i = t.find('['); return i == std::string::npos ? std::string() : t.substr(i); }
+// The last build this PC ran where every rule found its field: its read paths and the values the rules
+// found. The next build is compared with it, so a rule an update breaks is filled in from the layout.
+// Where a rule's value sits in what its operation reads: the result slot, how many steps the chain
+// has, which step, and whether the value is that step's displacement or its element stride.
+// `rank` of `count`: its order among the chains that differ from it only at that step (the fields of one
+// structure an operation reads side by side); an update keeps the order of fields.
+struct PathSpot { std::string op, slot; int steps = 0, at = 0; bool stride = false; std::string chain; int rank = 0, count = 0; };
+struct Learned {
+    std::string label;
+    std::map<std::string, std::uint32_t> values;
+    std::map<std::string, std::vector<PathSpot>> spots;
+    std::map<std::string, std::vector<std::string>> push;
+    std::map<std::string, std::set<std::string>> read;
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> members;   // the root's members in the order the game makes them: field, size
+};
+std::wstring g_learnedAt;    // FillTest keeps its remembered build in a file of its own
+std::vector<std::pair<std::uint32_t, std::uint32_t>> g_members;   // this build's root members (field, size), when its interface was read
+bool g_blankRules = false;   // FillTest: every rule result is dropped before the paths place them
+std::vector<std::pair<std::string, std::uint32_t>> g_blanked;   // what the rules had found, by name
+std::wstring LearnedPath() {
+    if (!g_learnedAt.empty()) return g_learnedAt;
+    wchar_t up[MAX_PATH] = {};
+    if (!GetEnvironmentVariableW(L"USERPROFILE", up, MAX_PATH)) return {};
+    return std::wstring(up) + L"\\RuneToolsX\\paths-last.txt";
+}
+bool LoadLearned(Learned& L) {
+    const std::wstring path = LearnedPath();
+    std::vector<std::uint8_t> f;
+    if (path.empty() || !ReadFile(path, f)) return false;
+    std::istringstream in(std::string(f.begin(), f.end()));
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        const auto t1 = line.find('\t');
+        if (t1 == std::string::npos) continue;
+        const std::string kind = line.substr(0, t1);
+        const auto t2 = line.find('\t', t1 + 1);
+        const std::string a = line.substr(t1 + 1, t2 == std::string::npos ? std::string::npos : t2 - t1 - 1);
+        const std::string b = t2 == std::string::npos ? std::string() : line.substr(t2 + 1);
+        if (kind == "build") L.label = a;
+        else if (kind == "v") L.values[a] = (std::uint32_t)std::strtoul(b.c_str(), nullptr, 16);
+        else if (kind == "p") L.push[a].push_back(b);
+        else if (kind == "r") L.read[a].insert(b);
+        else if (kind == "m") L.members.push_back({ (std::uint32_t)std::strtoul(a.c_str(), nullptr, 16), (std::uint32_t)std::strtoul(b.c_str(), nullptr, 16) });
+        else if (kind == "q") {
+            std::istringstream q(b);
+            PathSpot sp; std::string stride;
+            const auto tab = b.find('\t');
+            if (tab != std::string::npos) sp.chain = b.substr(tab + 1);
+            if (q >> sp.op >> sp.slot >> sp.steps >> sp.at >> stride >> sp.rank >> sp.count) { sp.stride = stride.rfind("s", 0) == 0; L.spots[a].push_back(sp); }
+        }
+    }
+    return !L.label.empty() && !L.values.empty() && !L.push.empty();
+}
+std::int64_t StrideOf(const std::string& t) {
+    const auto i = t.find("[i*");
+    return i == std::string::npos ? -1 : std::strtoll(t.c_str() + i + 3, nullptr, 16);
+}
+// The chains of `op` that differ from `t` at most at step `at`, ordered by that step.
+std::vector<std::vector<std::string>> Siblings(const BuildPaths& b, const std::string& op, const std::vector<std::string>& t, int at, bool stride) {
+    std::vector<std::vector<std::string>> out;
+    auto it = b.spots.find(op);
+    if (it == b.spots.end()) return out;
+    for (const std::string& c : it->second) {
+        auto u = StepsOf(c);
+        if (u.size() != t.size() || u[at][0] != '+') continue;
+        bool same = true;
+        for (std::size_t i = 0; same && i < u.size(); ++i) if ((int)i != at && u[i] != t[i]) same = false;
+        if (same) out.push_back(std::move(u));
+    }
+    std::sort(out.begin(), out.end(), [&](const auto& x, const auto& y) {
+        return stride ? StrideOf(x[at]) < StrideOf(y[at]) : StepOff(x[at]) < StepOff(y[at]);
+    });
+    return out;
+}
+// Every place `value` sits in the chains `op` touches: a step's displacement or its stride.
+std::vector<PathSpot> SpotsOf(const BuildPaths& b, const std::string& op, std::uint32_t value) {
+    std::vector<PathSpot> out;
+    auto it = b.spots.find(op);
+    if (it == b.spots.end()) return out;
+    for (const std::string& c : it->second) {
+        const auto t = StepsOf(c);
+        for (std::size_t i = 2; i < t.size(); ++i) {
+            if (t[i][0] != '+') continue;
+            for (const bool stride : { false, true }) {
+                if (stride ? StrideOf(t[i]) != (std::int64_t)value : StepOff(t[i]) != value) continue;
+                PathSpot sp{ op, t[0], (int)t.size(), (int)i, stride, c };
+                const auto sib = Siblings(b, op, t, (int)i, stride);
+                sp.count = (int)sib.size();
+                for (std::size_t k = 0; k < sib.size(); ++k) if (sib[k] == t) sp.rank = (int)k;
+                out.push_back(sp);
+            }
+        }
+    }
+    return out;
+}
+void SaveLearned(const BuildPaths& cur, const std::map<std::string, std::uint32_t>& values, const std::vector<Found>& found) {
+    const std::wstring path = LearnedPath();
+    if (path.empty()) return;
+    std::string o = "build\t" + cur.label + "\n";
+    char v[32];
+    for (const auto& kv : values) { std::snprintf(v, sizeof(v), "%X", kv.second); o += "v\t" + kv.first + "\t" + v + "\n"; }
+    for (const Found& fd : found) {
+        if (!fd.found || !fd.op) continue;
+        // a value the paths filled in is learned from the operation that read it
+        std::string op = fd.op;
+        if (op.rfind("paths (", 0) == 0 && op.size() > 8) op = op.substr(7, op.size() - 8);
+        for (const PathSpot& sp : SpotsOf(cur, op, fd.found))
+            o += "q\t" + std::string(fd.name) + "\t" + sp.op + " " + sp.slot + " " + std::to_string(sp.steps) + " " + std::to_string(sp.at) + (sp.stride ? " s " : " d ") + std::to_string(sp.rank) + " " + std::to_string(sp.count) + "\t" + sp.chain + "\n";
+    }
+    for (const auto& m : g_members) { char mb[48]; std::snprintf(mb, sizeof(mb), "m\t%X\t%X\n", m.first, m.second); o += mb; }
+    for (const auto& kv : cur.pushes) for (const auto& c : kv.second) o += "p\t" + kv.first + "\t" + c + "\n";
+    for (const auto& kv : cur.reads) for (const auto& c : kv.second) if (StepsOf(c).size() <= 4) o += "r\t" + kv.first + "\t" + c + "\n";
+    const std::wstring tmp = path + L"." + std::to_wstring(GetCurrentProcessId());
+    { std::ofstream f(tmp, std::ios::binary | std::ios::trunc); if (!f) return; f << o; }
+    if (!MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) DeleteFileW(tmp.c_str());
+}
+Layouts LayoutsFrom(const BuildPaths& cur, const Learned& ref) {
+    const auto& refPush = ref.push;
+    const auto& refRead = ref.read;
+    // votes: structure -> old field -> new field
+    std::map<std::string, std::map<std::int64_t, std::map<std::int64_t, int>>> strong, weak;
+    // two chains of one shape: every step a field of the structure the steps before it lead to
+    auto pair = [](const std::vector<std::string>& x, const std::vector<std::string>& y, std::map<std::string, std::map<std::int64_t, std::map<std::int64_t, int>>>& votes) {
+        if (x.size() != y.size() || x.size() < 2 || x[0] != y[0] || x[0] == "G") return;
+        std::string prefix = x[0];
+        for (std::size_t s = 1; s < x.size(); ++s) {
+            if (x[s][0] == '(' || y[s][0] == '(') {   // a lookup: no field of its own, the structure after it is another
+                if (x[s] != y[s]) return;
+                prefix += " " + x[s];
+                continue;
+            }
+            if (StepStride(x[s]) != StepStride(y[s])) return;
+            ++votes[prefix][StepOff(x[s])][StepOff(y[s])];
+            prefix += " " + x[s];
+        }
+    };
+    for (const auto& kv : refPush) {
+        auto it = cur.pushes.find(kv.first);
+        if (it == cur.pushes.end() || it->second.size() != kv.second.size()) continue;
+        for (std::size_t k = 0; k < kv.second.size(); ++k) {
+            const auto x = StepsOf(kv.second[k]), y = StepsOf(it->second[k]);
+            if (x.empty() || y.empty() || x[0] != y[0]) continue;   // the same result slot
+            pair(PathSteps(kv.second[k]), PathSteps(it->second[k]), strong);
+        }
+    }
+    // reads carry no slot to pair by: an operation's reads of one depth pair in order, when it has as
+    // many in both builds (an insertion keeps the order of fields)
+    for (const auto& kv : refRead) {
+        auto it = cur.reads.find(kv.first);
+        if (it == cur.reads.end()) continue;
+        std::map<std::size_t, std::vector<std::vector<std::string>>> xs, ys;
+        for (const auto& c : kv.second) { auto st = PathSteps(c); xs[st.size()].push_back(st); }
+        for (const auto& c : it->second) { auto st = PathSteps(c); if (st.size() <= 3) ys[st.size()].push_back(st); }
+        auto order = [](std::vector<std::vector<std::string>>& v) {
+            std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) {
+                for (std::size_t i = 0; i < a.size() && i < b.size(); ++i) {
+                    if (a[i] == b[i]) continue;
+                    if (i == 0) return a[i] < b[i];
+                    return StepOff(a[i]) < StepOff(b[i]);
+                }
+                return a.size() < b.size();
+            });
+        };
+        for (auto& d : xs) {
+            auto y = ys.find(d.first);
+            if (y == ys.end() || y->second.size() != d.second.size()) continue;
+            order(d.second); order(y->second);
+            for (std::size_t k = 0; k < d.second.size(); ++k) pair(d.second[k], y->second[k], weak);
+        }
+    }
+    auto pick = [](const std::map<std::int64_t, int>& m, int& support, int& total) {
+        std::int64_t at = -1; support = 0; total = 0;
+        for (const auto& c : m) { total += c.second; if (c.second > support) { support = c.second; at = c.first; } }
+        return at;
+    };
+    std::set<std::string> structs;
+    for (const auto& kv : strong) structs.insert(kv.first);
+    for (const auto& kv : weak) structs.insert(kv.first);
+    Layouts out;
+    for (const std::string& st : structs) {
+        std::map<std::int64_t, std::pair<std::int64_t, bool>> cand;   // old -> (shift, strong)
+    std::map<std::int64_t, int> support;
+        auto sv = strong.find(st);
+        if (sv != strong.end())
+            for (const auto& kv : sv->second) {
+                int sup, tot; const std::int64_t to = pick(kv.second, sup, tot);
+                if (sup * 4 >= tot * 3) { cand[kv.first] = { to - kv.first, true }; support[kv.first] = sup; }
+            }
+        auto wv = weak.find(st);
+        if (wv != weak.end())
+            for (const auto& kv : wv->second) {
+                if (cand.count(kv.first)) continue;
+                int sup, tot; const std::int64_t to = pick(kv.second, sup, tot);
+                if (sup >= 2 && sup * 4 >= tot * 3) { cand[kv.first] = { to - kv.first, false }; support[kv.first] = sup; }
+            }
+        // a weak anchor whose shift neither neighbour shares, while the two agree, is a pairing error
+        Layout L;
+        std::vector<std::pair<std::int64_t, std::pair<std::int64_t, bool>>> v(cand.begin(), cand.end());
+        for (std::size_t k = 0; k < v.size(); ++k) {
+            const bool lone = k > 0 && k + 1 < v.size() && v[k - 1].second.first == v[k + 1].second.first && v[k].second.first != v[k - 1].second.first;
+            // a weak one is a pairing error; a result one is too when few operations vouch for it (an
+            // operation whose code changed between the builds reads something else under the same name)
+            if (lone && (!v[k].second.second || support[v[k].first] < 3)) { ++L.dropped; continue; }
+            L.shift[v[k].first] = v[k].second.first;
+            (v[k].second.second ? L.strong : L.weak)++;
+        }
+        if (!L.shift.empty()) out[st] = std::move(L);
+    }
+    return out;
+}
+// A remembered chain in this build's terms: every step but `at` placed by the layout of the structure it
+// is a field of, where the layouts know it (the prefix keys are the remembered build's).
+std::vector<std::string> Translate(std::vector<std::string> t, int at, const Layouts& layouts, bool* atPlaced = nullptr) {
+    if (atPlaced) *atPlaced = false;
+    std::string prefix = t.size() > 1 ? t[1] : std::string();
+    const std::vector<std::string> orig = t;
+    for (std::size_t i = 2; i < t.size(); ++i) {
+        if (t[i][0] == '(') { prefix += " " + orig[i]; continue; }
+        if (t[i][0] != '+') break;
+        if ((int)i != at || atPlaced) {
+            auto L = layouts.find(prefix);
+            std::int64_t to = 0;
+            if (L != layouts.end() && L->second.Map(StepOff(orig[i]), to)) {
+                char b[40]; std::snprintf(b, sizeof(b), "+0x%llx", (unsigned long long)to);
+                t[i] = b + StepStride(orig[i]);
+                if ((int)i == at && atPlaced) *atPlaced = true;
+            }
+        }
+        prefix += " " + orig[i];
+    }
+    return t;
+}
+// What the spots read in this build: the remembered chain itself when it is still there; else, of the
+// chains that differ from it only at its step, the one of the same rank when there are as many as before.
+// Spots that cannot tell are left out; those that can must agree.
+bool ReadSpots(const BuildPaths& b, const std::vector<PathSpot>& spots, const Layouts& layouts, std::uint32_t& value) {
+    std::set<std::int64_t> seen;
+    for (const PathSpot& sp : spots) {
+        const auto was = Translate(StepsOf(sp.chain), sp.at, layouts);
+        if ((int)was.size() != sp.steps || sp.at >= sp.steps) continue;
+        const auto sib = Siblings(b, sp.op, was, sp.at, sp.stride);
+        const std::vector<std::string>* pick = nullptr;
+        bool placed = false;
+        const auto moved = sp.stride ? was : Translate(StepsOf(sp.chain), sp.at, layouts, &placed);
+        if (placed) for (const auto& u : sib) if (u == moved) pick = &u;
+        if (!pick) for (const auto& u : sib) if (u == was) pick = &u;
+        if (!pick && (int)sib.size() == sp.count && sp.rank < (int)sib.size()) pick = &sib[sp.rank];
+        if (!pick) continue;
+        const std::int64_t v = sp.stride ? StrideOf((*pick)[sp.at]) : StepOff((*pick)[sp.at]);
+        if (v > 0 && v <= 0xFFFFFFFFll) seen.insert(v);
+    }
+    if (seen.size() != 1) return false;
+    value = (std::uint32_t)*seen.begin();
+    return true;
+}
+std::deque<std::string> g_layoutNames;
+Layouts g_layouts;   // of the last run, under g_mu
+std::string g_layoutRef;
+std::vector<std::string> g_layoutNotes;
+// a structure's fields as runs of one shift: "0x0..0x19848 +0, 0x19850..0x198e8 +8"
+std::string ShiftRuns(const Layout& L) {
+    std::string o; std::int64_t from = 0, last = 0, sh = 0; bool open = false;
+    auto close = [&]() {
+        char b[96]; std::snprintf(b, sizeof(b), "%s0x%llx..0x%llx %+lld", o.empty() ? "" : ", ", (unsigned long long)from, (unsigned long long)last, (long long)sh);
+        o += b;
+    };
+    for (const auto& kv : L.shift) {
+        if (open && kv.second == sh) { last = kv.first; continue; }
+        if (open) close();
+        from = last = kv.first; sh = kv.second; open = true;
+    }
+    if (open) close();
+    return o;
+}
+}  // namespace
 
 static const std::vector<Found>& RunLocked(const std::wstring& exePath, const std::wstring& opcodesJson, bool needLabel) {
     // the build label the launcher keeps beside the table
@@ -1101,6 +1511,303 @@ static const std::vector<Found>& RunLocked(const std::wstring& exePath, const st
         }
         g_cache.table.differRuled = open;
     }
+    {   // the rules' fields placed by the layout against the last build this PC ran (Paths.h)
+        BuildPaths cur;
+        std::map<std::uint32_t, std::string> byOp;
+        for (const auto& kv : ops) byOp[kv.second] = kv.first;
+        g_layouts.clear(); g_layoutNotes.clear(); g_layoutRef.clear();
+        Learned ref;
+        // The build this PC remembers is this one: nothing to place and nothing new to remember, so the
+        // handlers are not traced at all. Only the first run on a new build pays for the trace.
+        char label[32];
+        std::snprintf(label, sizeof(label), "stamp %08x", pe.stamp);
+        const bool known = LoadLearned(ref);
+        const bool same = known && ref.label == label;
+        const bool traced = !same && PathsOfData(f, pe, handlers, byOp, cur, nullptr);
+        const bool haveRef = traced && known;
+        int agree = 0, filled = 0, differ = 0, open = 0, missing = 0;
+        char line[300];
+        if (g_blankRules) {
+            g_blanked.clear();
+            for (Found& x : g_cache.found) { g_blanked.push_back({ x.name, x.found }); x.found = 0; x.status = Outcome::NotFound; }
+        }
+        if (traced) {
+            // The script stacks, as the handlers that push one value use them: no earlier build is needed.
+            const struct { const char* rule; int stack; bool count; } kStackRules[] = {
+                { "stringStack", rtx::paths::kStr, false }, { "stringSp", rtx::paths::kStr, true },
+            };
+            for (const auto& sr : kStackRules) {
+                if (!cur.stackVotes[sr.stack]) continue;
+                const std::uint32_t v = (std::uint32_t)(sr.count ? cur.stacks[sr.stack].count : cur.stacks[sr.stack].base);
+                for (Found& fd : g_cache.found) {
+                    if (std::strcmp(fd.name, sr.rule) != 0) continue;
+                    if (fd.found == v) continue;
+                    if (fd.found) {
+                        ++differ;
+                        std::snprintf(line, sizeof(line), "  paths: %s: the rule found 0x%X, %d handlers push to 0x%X; the rule's value in use\n", fd.name, fd.found, cur.stackVotes[sr.stack], v);
+                    } else {
+                        fd.found = v;
+                        fd.status = !fd.compiled || fd.found == fd.compiled ? Outcome::Found : Outcome::Moved;
+                        fd.op = "paths (stack layout)";
+                        std::snprintf(line, sizeof(line), "  paths: %s: the rule found nothing, %d handlers push to 0x%X\n", fd.name, cur.stackVotes[sr.stack], v);
+                    }
+                    rep << line; g_layoutNotes.push_back(line);
+                }
+            }
+            for (int k = 0; k < rtx::paths::kStacks; ++k) {
+                if (cur.stackVotes[k] && cur.stacks[k].base == rtx::paths::kStackDefs[k].base && cur.stacks[k].count == rtx::paths::kStackDefs[k].count) continue;
+                if (cur.stackVotes[k]) std::snprintf(line, sizeof(line), "  paths: the %s stack moved: values at 0x%llX, count at 0x%llX (%d handlers)\n", cur.stacks[k].name,
+                                                     (unsigned long long)cur.stacks[k].base, (unsigned long long)cur.stacks[k].count, cur.stackVotes[k]);
+                else std::snprintf(line, sizeof(line), "  paths: the %s stack could not be read from the handlers; its usual place is assumed\n", cur.stacks[k].name);
+                rep << line; g_layoutNotes.push_back(line);
+            }
+        }
+        if (haveRef) {
+            g_layouts = LayoutsFrom(cur, ref);
+            // Every rule first by where its value sat in its operation's paths in the remembered build:
+            // the same place in this build's paths is the field, whatever value it has now.
+            int pAgree = 0, pFilled = 0, pDiffer = 0, pOpen = 0;
+            for (Found& fd : g_cache.found) {
+                const auto sp = ref.spots.find(fd.name);
+                if (sp == ref.spots.end()) continue;
+                std::uint32_t v = 0;
+                if (!ReadSpots(cur, sp->second, g_layouts, v)) { ++pOpen; continue; }
+                if (fd.found) {
+                    if (fd.found == v) { ++pAgree; continue; }
+                    ++pDiffer;
+                    std::snprintf(line, sizeof(line), "  paths: %s: the rule found 0x%X, %s reads 0x%X where it read the remembered value; the rule's value in use\n", fd.name, fd.found, sp->second[0].op.c_str(), v);
+                    rep << line; g_layoutNotes.push_back(line);
+                    continue;
+                }
+                ++pFilled;
+                fd.found = v;
+                fd.status = !fd.compiled || fd.found == fd.compiled ? Outcome::Found : Outcome::Moved;
+                g_layoutNames.push_back("paths (" + sp->second[0].op + ")");
+                fd.op = g_layoutNames.back().c_str();
+                std::snprintf(line, sizeof(line), "  paths: %s: the rule found nothing, %s reads it at 0x%X\n", fd.name, sp->second[0].op.c_str(), v);
+                rep << line; g_layoutNotes.push_back(line);
+            }
+            std::snprintf(line, sizeof(line), "  paths against %s: %d rule values confirmed, %d filled in, %d disagree, %d not readable\n", ref.label.c_str(), pAgree, pFilled, pDiffer, pOpen);
+            rep << line; g_layoutNotes.push_back(line);
+            differ += pDiffer;
+            g_layoutRef = ref.label;
+            static const Layout none;
+            const auto rootIt = g_layouts.find("ROOT");
+            const Layout& L = rootIt != g_layouts.end() ? rootIt->second : none;
+            // Where its rule found the field the rule stands and the layout checks it; where the rule
+            // found nothing the layout's place is taken.
+            for (const auto& e : rtx::md::kTable) {
+                if (!e.rule) continue;
+                Found* fd = nullptr;
+                for (auto& x : g_cache.found) if (std::strcmp(x.name, e.rule) == 0) fd = &x;
+                const auto was = ref.values.find(e.rule);
+                if (!fd || was == ref.values.end()) continue;
+                std::int64_t to = 0; std::string why;
+                if (!L.Map(was->second, to, &why)) { ++open; continue; }
+                if (fd->found) {
+                    if ((std::int64_t)fd->found == to) { ++agree; continue; }
+                    ++differ;
+                    std::snprintf(line, sizeof(line), "  layout: %s: the rule found 0x%X, the layout places it at 0x%llX (%s); the rule's value in use\n", e.rule, fd->found, (unsigned long long)to, why.c_str());
+                    rep << line; g_layoutNotes.push_back(line);
+                    continue;
+                }
+                ++filled;
+                fd->found = (std::uint32_t)to;
+                fd->status = fd->found == fd->compiled || !fd->compiled ? Outcome::Found : Outcome::Moved;
+                g_layoutNames.push_back(std::string("layout (") + why + ")");
+                fd->op = g_layoutNames.back().c_str();
+                std::snprintf(line, sizeof(line), "  layout: %s: the rule found nothing, placed at 0x%llX (%s)\n", e.rule, (unsigned long long)to, why.c_str());
+                rep << line; g_layoutNotes.push_back(line);
+            }
+            std::snprintf(line, sizeof(line), "  layout against %s: %d rule values confirmed, %d filled in, %d disagree, %d not placed\n", ref.label.c_str(), agree, filled, differ, open);
+        } else {
+            std::snprintf(line, sizeof(line), "  layout: %s\n", same ? "this build is the one remembered" : !traced ? "the handlers could not be traced" : "no earlier build remembered yet");
+        }
+        rep << line; g_layoutNotes.push_back(line);
+        {   // The fields the game's own scripting interface names: read from this build alone, so they
+            // need no earlier build. Worked out on a new build, or when one of their rules found nothing.
+            static const struct { const char* rule; const char* cls; const char* name; int size; } kNamed[] = {
+                { "iface.compX",      "jag::ui::Component", "x",           4 },
+                { "iface.compY",      "jag::ui::Component", "y",           4 },
+                { "iface.compWidth",  "jag::ui::Component", "width",       4 },
+                { "iface.compHeight", "jag::ui::Component", "height",      4 },
+                { "iface.compColour", "jag::ui::Component", "rgb",         4 },
+                { "iface.compGroup",  "jag::ui::Component", "interfaceID", 2 },
+                { "iface.compId",     "jag::ui::Component", "staticID",    2 },
+            };
+            // The root's own fields, by the part of the interface the game hands each one to (the part's
+            // first name, and which argument of its registration routine).
+            static const struct { const char* rule; const char* part; int arg; bool inner; } kHanded[] = {
+                { "md::kIfaceOwner",   "MiniMenu",               1, false },
+                { "md::kInputProc",    "MiniMenu",               2, false },
+                { "kOffVarcStore",     "Mouse",                  1, false },
+                { "md::kChatStore",    "ChatType",               1, false },
+                { "kOffGE",            "GrandExchangeOfferType", 1, false },
+                { "md::kMapMgr",       "World",                  1, false },
+                { "md::kSceneViews",   "World",                  2, false },
+                { "md::kConnection",   "World",                  3, false },
+                { "md::kDisplay",      "ScreenConvert",          1, true  },
+                { "md::kConfigs",      "Component",              2, false },
+                { "md::kSoundCtx",     "SoundInstanceProxy",     1, false },
+                { "md::kEntityLookup", "EntityType",             4, false },
+                { "md::kPlayers",      "EntityType",             5, false },
+            };
+            bool wanted = !same;
+            g_members.clear();
+            // Fields of a record the game hands to plugins whole: where the event's object starts inside
+            // the game's own record, plus the field's place in the object.
+            static const struct { const char* rule; const char* event; const char* cls; const char* name; int size; } kInEvent[] = {
+                { "chat.recordType", "ChatMessage", "jag::ChatLine", "chatType",    4 },
+                { "chat.recordText", "ChatMessage", "jag::ChatLine", "chatMessage", 24 },
+            };
+            // Fields that sit a known distance from one another: the class gives the distance, another
+            // rule's value the place.
+            static const struct { const char* rule; const char* cls; const char* name; int size; const char* anchor; const char* anchorName; } kBeside[] = {
+                { "ge.type",   "jag::StockmarketListing", "type",         4, "ge.status", "stage" },
+                { "ge.price",  "jag::StockmarketListing", "price",        8, "ge.status", "stage" },
+                { "ge.filled", "jag::StockmarketListing", "soldCount",    4, "ge.status", "stage" },
+                { "ge.value",  "jag::StockmarketListing", "goldFromSale", 8, "ge.status", "stage" },
+            };
+            // What a function of the interface reads on its way to the value it hands back: `back` 1 is
+            // the value's own offset, 2 the read before it, and so on.
+            static const struct { const char* rule; const char* function; int back; } kByFunction[] = {
+                { "stats.xp",        "GetXPUncapped",    1 },
+                { "stats.level",     "GetLevelUncapped", 1 },
+                { "stats.boosted",   "GetLevelGameplay", 1 },
+                { "stats.array",     "GetLevelUncapped", 2 },
+                { "stats.runEnergy", "GetRunEnergy",     1 },
+                { "stats.runWeight", "GetWeight",        1 },
+                { "kStatsInner",     "GetRunEnergy",     2 },
+            };
+            for (const auto& n : kNamed) for (const Found& x : g_cache.found) if (std::strcmp(x.name, n.rule) == 0 && !x.found) wanted = true;
+            for (const auto& n : kByFunction) for (const Found& x : g_cache.found) if (std::strcmp(x.name, n.rule) == 0 && !x.found) wanted = true;
+            for (const auto& n : kInEvent) for (const Found& x : g_cache.found) if (std::strcmp(x.name, n.rule) == 0 && !x.found) wanted = true;
+            for (const auto& n : kBeside) for (const Found& x : g_cache.found) if (std::strcmp(x.name, n.rule) == 0 && !x.found) wanted = true;
+            for (const auto& n : kHanded) for (const Found& x : g_cache.found) if (std::strcmp(x.name, n.rule) == 0 && !x.found) wanted = true;
+            rtx::bindings::Map names;
+            if (wanted && rtx::bindings::Build(f.data(), f.size(), names)) {
+                int nAgree = 0, nFilled = 0, nDiffer = 0, nOpen = 0;
+                for (const auto& n : kNamed) {
+                    const rtx::bindings::Prop* pr = rtx::bindings::Find(names, n.cls, n.name);
+                    if (!pr || pr->size != n.size) { ++nOpen; continue; }
+                    for (Found& fd : g_cache.found) {
+                        if (std::strcmp(fd.name, n.rule) != 0) continue;
+                        if (fd.found == (std::uint32_t)pr->off) { ++nAgree; continue; }
+                        if (fd.found) {
+                            ++nDiffer;
+                            std::snprintf(line, sizeof(line), "  names: %s: the rule found 0x%X, the interface reads %s.%s at 0x%llX; the rule's value in use\n", fd.name, fd.found, n.cls, n.name, (unsigned long long)pr->off);
+                        } else {
+                            ++nFilled;
+                            fd.found = (std::uint32_t)pr->off;
+                            fd.status = !fd.compiled || fd.found == fd.compiled ? Outcome::Found : Outcome::Moved;
+                            g_layoutNames.push_back(std::string("names (") + n.cls + "." + n.name + ")");
+                            fd.op = g_layoutNames.back().c_str();
+                            std::snprintf(line, sizeof(line), "  names: %s: the rule found nothing, the interface reads %s.%s at 0x%X\n", fd.name, n.cls, n.name, fd.found);
+                        }
+                        rep << line; g_layoutNotes.push_back(line);
+                    }
+                }
+                for (const auto& n : kHanded) {
+                    const std::int64_t at = rtx::bindings::RootOf(names.handed, n.part, n.arg, n.inner);
+                    if (at < 0) { ++nOpen; continue; }
+                    for (Found& fd : g_cache.found) {
+                        if (std::strcmp(fd.name, n.rule) != 0) continue;
+                        if (fd.found == (std::uint32_t)at) { ++nAgree; continue; }
+                        if (fd.found) {
+                            ++nDiffer;
+                            std::snprintf(line, sizeof(line), "  names: %s: the rule found 0x%X, the game hands %s the root's 0x%llX; the rule's value in use\n", fd.name, fd.found, n.part, (unsigned long long)at);
+                        } else {
+                            ++nFilled;
+                            fd.found = (std::uint32_t)at;
+                            fd.status = !fd.compiled || fd.found == fd.compiled ? Outcome::Found : Outcome::Moved;
+                            g_layoutNames.push_back(std::string("names (handed to ") + n.part + ")");
+                            fd.op = g_layoutNames.back().c_str();
+                            std::snprintf(line, sizeof(line), "  names: %s: the rule found nothing, the game hands %s the root's 0x%X\n", fd.name, n.part, fd.found);
+                        }
+                        rep << line; g_layoutNotes.push_back(line);
+                    }
+                }
+                auto place = [&](const char* rule, std::int64_t at, const std::string& how) {
+                    for (Found& fd : g_cache.found) {
+                        if (std::strcmp(fd.name, rule) != 0) continue;
+                        if (fd.found == (std::uint32_t)at) { ++nAgree; continue; }
+                        if (fd.found) {
+                            ++nDiffer;
+                            std::snprintf(line, sizeof(line), "  names: %s: the rule found 0x%X, %s gives 0x%llX; the rule's value in use\n", fd.name, fd.found, how.c_str(), (unsigned long long)at);
+                        } else {
+                            ++nFilled;
+                            fd.found = (std::uint32_t)at;
+                            fd.status = !fd.compiled || fd.found == fd.compiled ? Outcome::Found : Outcome::Moved;
+                            g_layoutNames.push_back("names (" + how + ")");
+                            fd.op = g_layoutNames.back().c_str();
+                            std::snprintf(line, sizeof(line), "  names: %s: the rule found nothing, %s gives 0x%X\n", fd.name, how.c_str(), fd.found);
+                        }
+                        rep << line; g_layoutNotes.push_back(line);
+                    }
+                };
+                for (const auto& n : kInEvent) {
+                    const rtx::bindings::Prop* pr = rtx::bindings::Find(names, n.cls, n.name);
+                    std::int64_t inside = -1;
+                    for (const rtx::bindings::Event& ev : names.events) if (ev.name == n.event) inside = ev.inside;
+                    if (!pr || pr->size != n.size || inside < 0) { ++nOpen; continue; }
+                    place(n.rule, pr->off + inside, std::string(n.cls) + "." + n.name + " in the " + n.event + " event");
+                }
+                for (const auto& n : kByFunction) {
+                    const rtx::bindings::Prop* pr = rtx::bindings::FindFunction(names, n.function);
+                    if (!pr || (int)pr->path.size() < n.back + 1) { ++nOpen; continue; }
+                    place(n.rule, pr->path[pr->path.size() - n.back], std::string("the ") + n.function + " function");
+                }
+                for (const auto& n : kBeside) {
+                    const rtx::bindings::Prop* pr = rtx::bindings::Find(names, n.cls, n.name);
+                    const rtx::bindings::Prop* an = rtx::bindings::Find(names, n.cls, n.anchorName);
+                    std::uint32_t anchorAt = 0; bool byNames = false;
+                    for (const Found& fd : g_cache.found) if (std::strcmp(fd.name, n.anchor) == 0 && fd.found) { anchorAt = fd.found; byNames = std::strncmp(fd.op, "names", 5) == 0; }
+                    if (!pr || !an || pr->size != n.size || !anchorAt || byNames) continue;
+                    place(n.rule, (std::int64_t)anchorAt + pr->off - an->off, std::string(n.cls) + "." + n.name + " beside " + n.anchor);
+                }
+                // The root's members keep their order from build to build, and most keep their size: a field
+                // this PC remembers is the field of the member in the same place of the order now.
+                for (const rtx::bindings::Member& m : names.members) g_members.push_back({ m.field, m.size });
+                int nOrder = 0, oA = 0, oF = 0, oD = 0;
+                if (known && !ref.members.empty() && !g_members.empty()) {
+                    const auto& A = ref.members; const auto& B = g_members;
+                    auto alike = [](std::uint32_t a, std::uint32_t b) { return a == b ? 3 : (a > b ? a - b : b - a) * 8 <= (std::max)(a, b) ? 1 : 0; };
+                    std::vector<std::vector<int>> len(A.size() + 1, std::vector<int>(B.size() + 1, 0));
+                    for (std::size_t i = A.size(); i-- > 0;) for (std::size_t j = B.size(); j-- > 0;) {
+                        const int a = alike(A[i].second, B[j].second);
+                        len[i][j] = (std::max)((std::max)(len[i + 1][j], len[i][j + 1]), a ? a + len[i + 1][j + 1] : 0);
+                    }
+                    std::map<std::uint32_t, std::uint32_t> now;   // remembered field -> this build's
+                    for (std::size_t i = 0, j = 0; i < A.size() && j < B.size();) {
+                        const int a = alike(A[i].second, B[j].second);
+                        if (a && len[i][j] == a + len[i + 1][j + 1]) { now[A[i].first] = B[j].first; ++i; ++j; }
+                        else if (len[i + 1][j] >= len[i][j + 1]) ++i; else ++j;
+                    }
+                    nOrder = (int)now.size();
+                    oA = nAgree; oF = nFilled; oD = nDiffer;
+                    for (const auto& kv : ref.values) {
+                        auto at = now.find(kv.second);
+                        if (at != now.end()) place(kv.first.c_str(), at->second, "the root's members in the order the game makes them");
+                    }
+                    oA = nAgree - oA; oF = nFilled - oF; oD = nDiffer - oD;
+                }
+                differ += nDiffer;
+                std::snprintf(line, sizeof(line), "  names: %d of the root's members read, %d matched to the build remembered by order: %d root fields confirmed, %d filled in, %d disagree\n", (int)g_members.size(), nOrder, oA, oF, oD);
+                rep << line; g_layoutNotes.push_back(line);
+                std::snprintf(line, sizeof(line), "  names: %d fields and %d numbered names read from the scripting interface; %d rule values confirmed, %d filled in, %d disagree, %d not read\n",
+                              names.kinds[rtx::bindings::Prop::Member] + names.kinds[rtx::bindings::Prop::Field] + names.kinds[rtx::bindings::Prop::Value], names.listed, nAgree, nFilled, nDiffer, nOpen);
+                rep << line; g_layoutNotes.push_back(line);
+            }
+        }
+        // this build is remembered for the next update when every rule found its field and the layout
+        // contradicted none of them
+        std::map<std::string, std::uint32_t> values;
+        for (const auto& e : rtx::md::kTable) {
+            if (!e.rule) continue;
+            for (const auto& x : g_cache.found) if (std::strcmp(x.name, e.rule) == 0) { if (x.found && x.op && std::strncmp(x.op, "layout", 6) != 0 && std::strncmp(x.op, "paths", 5) != 0 && std::strncmp(x.op, "names", 5) != 0) values[e.rule] = x.found; else ++missing; }
+        }
+        if (traced && !missing && !differ && !values.empty() && !g_blankRules) SaveLearned(cur, values, g_cache.found);
+    }
     {   // the varp hash map, derived from the varp manager the QUEST_FINISHED handler names
         static char from[64];
         std::snprintf(from, sizeof(from), "QUEST_FINISHED (varp manager + 0x%X)", kVarpHashFromMgr);
@@ -1117,7 +1824,16 @@ static const std::vector<Found>& RunLocked(const std::wstring& exePath, const st
     return g_cache.found;
 }
 
+// The exe the record shapes come from: the attached game's once one was calibrated, else the
+// launcher's install of the game.
+std::mutex g_formatsMu;
+std::wstring g_formatsExe, g_formatsFrom;
 const std::vector<Found>& Run(const std::wstring& exePath, const std::wstring& opcodesJson) {
+    {   // record shapes already read from another exe are read again from this one
+        bool again = false;
+        { std::lock_guard<std::mutex> fl(g_formatsMu); g_formatsExe = exePath; again = !g_formatsFrom.empty() && g_formatsFrom != FileKey(exePath); }
+        if (again) LearnGameFormats(exePath);
+    }
     std::lock_guard<std::mutex> lk(g_mu);
     return RunLocked(exePath, opcodesJson, true);
 }
@@ -1162,6 +1878,66 @@ std::vector<Found> References() {
     return out;
 }
 
+std::string FillTest(const std::wstring& oldExe, const std::wstring& newExe, const std::wstring& scratchFile) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    g_learnedAt = scratchFile;
+    DeleteFileW(scratchFile.c_str());
+    g_cache = Cache{};
+    RunLocked(oldExe, L"", false);
+    Learned kept;
+    const bool remembered = LoadLearned(kept);
+    g_cache = Cache{};
+    g_blankRules = true;
+    RunLocked(newExe, L"", false);
+    // and with no build remembered at all: what the second build's own names place
+    const auto blankedKept = g_blanked;
+    const auto foundKept = g_cache.found;
+    const auto notesKept = g_layoutNotes;
+    DeleteFileW(scratchFile.c_str());
+    g_cache = Cache{};
+    RunLocked(newExe, L"", false);
+    int aloneRight = 0, aloneWrong = 0;
+    std::string aloneNotes;
+    for (const auto& b : g_blanked) {
+        if (!b.second) continue;
+        for (const Found& fd : g_cache.found) if (b.first == fd.name && fd.found) { if (fd.found == b.second) ++aloneRight; else { ++aloneWrong; aloneNotes += " " + b.first; } }
+    }
+    for (const auto& n : g_layoutNotes) if (n.find("names:") != std::string::npos && n.find("read from") != std::string::npos) aloneNotes += "\n" + n;
+    g_blanked = blankedKept;
+    g_cache.found = foundKept;
+    g_layoutNotes = notesKept;
+    g_blankRules = false;
+    g_learnedAt.clear();
+    DeleteFileW(scratchFile.c_str());
+    std::ostringstream o;
+    if (!remembered) { o << "the first build was not remembered: " << g_cache.why << "\n"; return o.str(); }
+    int right = 0, wrong = 0, open = 0, none = 0;
+    std::string wrongs, opens;
+    for (const auto& b : g_blanked) {
+        if (!b.second) { ++none; continue; }
+        std::uint32_t now = 0;
+        for (const Found& fd : g_cache.found) if (b.first == fd.name) now = fd.found;
+        char t[160];
+        if (!now) { ++open; opens += " " + b.first; }
+        else if (now == b.second) ++right;
+        else { ++wrong; std::snprintf(t, sizeof(t), "  WRONG %s: placed 0x%X, the rule had found 0x%X\n", b.first.c_str(), now, b.second); wrongs += t; }
+    }
+    int byOrder = 0, byOrderRight = 0;
+    for (const Found& fd : g_cache.found) {
+        if (!fd.found || !fd.op || !std::strstr(fd.op, "order the game")) continue;
+        ++byOrder;
+        for (const auto& b : g_blanked) if (b.first == fd.name && b.second == fd.found) ++byOrderRight;
+    }
+    for (const auto& n : g_layoutNotes) if (n.find("root's members read") != std::string::npos) o << n;
+    o << "placed by the order of the root's members alone: " << byOrder << ", right " << byOrderRight << "\n";
+    o << "remembered " << kept.label << ", then every rule result dropped on the second build: " << right << " placed right, " << wrong
+      << " wrong, " << open << " left open, " << none << " the rules had not found either\n" << wrongs;
+    if (!opens.empty()) o << "  open:" << opens << "\n";
+    for (const auto& n : g_layoutNotes) if (n.find("against") != std::string::npos) o << n;
+    o << "with no build remembered: " << aloneRight << " placed right, " << aloneWrong << " wrong" << aloneNotes;
+    return o.str();
+}
+
 std::string CheckText(const std::wstring& exePath, const std::wstring& opcodesJson) {
     std::lock_guard<std::mutex> lk(g_mu);
     g_cache = Cache{};
@@ -1183,6 +1959,16 @@ std::string CheckText(const std::wstring& exePath, const std::wstring& opcodesJs
         if (fd.ref) { std::snprintf(line, sizeof(line), " compiled 0x%X", fd.compiled); o << line; }
         if (fd.what) o << " (" << fd.what << ")";
         o << "\n";
+    }
+    if (g_layouts.empty()) for (const auto& n : g_layoutNotes) o << n;
+    if (!g_layouts.empty()) {
+        o << "\nlayouts against " << g_layoutRef << " (structure: fields as runs of one shift)\n";
+        for (const auto& n : g_layoutNotes) o << n;
+        for (const auto& kv : g_layouts) {
+            bool moved = false;
+            for (const auto& f : kv.second.shift) if (f.second) moved = true;
+            o << (moved ? "* " : "  ") << kv.first << ": " << ShiftRuns(kv.second) << "\n";
+        }
     }
     if (!g_cache.differs.empty()) {
         std::set<std::string> ruled;
@@ -1568,6 +2354,16 @@ std::string ExeOpNamesJson(const std::wstring& exePath) {
         if (o.size() > 1) o += ",";
         o += "{\"op\":" + std::to_string(n.op) + ",\"label\":\"" + n.name + "\"}";
     }
+    // every operation's operand width: the script exporter decodes with the client loader's own
+    std::vector<std::uint8_t> f; Pe pe{};
+    if (ReadFile(exePath, f) && ParsePe(f, pe)) {
+        const std::vector<std::uint8_t> widths = ScriptOperandWidths(pe);
+        for (std::size_t op = 0; op < widths.size(); ++op) {
+            if (!widths[op]) continue;
+            if (o.size() > 1) o += ",";
+            o += "{\"op\":" + std::to_string(op) + ",\"width\":" + std::to_string((int)widths[op]) + "}";
+        }
+    }
     return o + "]";
 }
 
@@ -1576,6 +2372,269 @@ std::map<std::uint32_t, std::uint32_t> ExeHandlers(const std::wstring& exePath) 
     std::vector<std::uint8_t> f; Pe pe{};
     if (!ReadFile(exePath, f) || !ParsePe(f, pe) || !Handlers(pe, out)) out.clear();
     return out;
+}
+
+
+std::string BindingsText(const std::wstring& exePath) {
+    std::vector<std::uint8_t> f;
+    if (!ReadFile(exePath, f)) return "the exe could not be read\n";
+    rtx::bindings::Map m;
+    const ULONGLONG t0 = GetTickCount64();
+    if (!rtx::bindings::Build(f.data(), f.size(), m)) return "the exe is not a client build\n";
+    char head[96];
+    std::snprintf(head, sizeof(head), "# built in %llu ms\n", (unsigned long long)(GetTickCount64() - t0));
+    return head + rtx::bindings::Text(m);
+}
+
+// The values the game's enum registration carries: a constant, or for the values the game fills at
+// start a global whose starting value is in the file.
+std::string EnumCheckOf(const rtx::bindings::Map& m) {
+    std::map<std::string, std::map<std::string, long long>> game;
+    for (const rtx::bindings::Prop& p : m.props) {
+        if (p.cls.compare(0, 5, "enum ") != 0 || p.kind != rtx::bindings::Prop::Constant) continue;
+        if (p.global && !p.constant) continue;   // filled at start from nothing the file holds: not checked
+        game[p.cls.substr(5)][p.name] = p.constant;
+    }
+    std::string out; int checked = 0;
+    for (const rtx::official::Value& v : rtx::official::kAll) {
+        auto e = game.find(v.enumName);
+        if (e == game.end()) continue;   // an enum the game registers under another name, or not at all
+        auto n = e->second.find(v.name);
+        if (n == e->second.end()) continue;
+        ++checked;
+        if (n->second == v.value) continue;
+        out += (out.empty() ? "" : "; ") + std::string(v.enumName) + "." + v.name + " published " + std::to_string(v.value) + ", the game " + std::to_string(n->second);
+    }
+    for (const auto& e : game) {   // a value the game registers in a published enum that the published list lacks
+        bool published = false;
+        for (const rtx::official::Value& v : rtx::official::kAll) if (e.first == v.enumName) published = true;
+        if (!published) continue;
+        for (const auto& n : e.second) {
+            bool have = false;
+            for (const rtx::official::Value& v : rtx::official::kAll) if (e.first == v.enumName && n.first == v.name) have = true;
+            if (!have && !n.first.empty() && n.first[0] != '_') out += (out.empty() ? "" : "; ") + e.first + "." + n.first + " = " + std::to_string(n.second) + " not published";
+        }
+    }
+    return checked ? out : std::string("not checked: no published enum found in the game's registration");
+}
+
+std::mutex g_projMu;
+std::map<std::wstring, std::string> g_enumCheck;   // exe -> EnumCheckOf, kept with the projection
+
+std::string EnumCheck(const std::wstring& exePath) {
+    GameProjection(exePath);
+    std::lock_guard<std::mutex> lk(g_projMu);
+    auto it = g_enumCheck.find(FileKey(exePath));
+    return it == g_enumCheck.end() ? std::string("not checked: the exe could not be read") : it->second;
+}
+
+GameView GameProjection(const std::wstring& exePath) {
+    static std::wstring have; static GameView last;
+    std::lock_guard<std::mutex> lk(g_projMu);
+    const std::wstring key = FileKey(exePath);
+    if (key.empty()) return {};
+    if (key == have) return last;
+    g_enumCheck.erase(key);
+    wchar_t up[MAX_PATH] = {};
+    const std::wstring file = GetEnvironmentVariableW(L"USERPROFILE", up, MAX_PATH) ? std::wstring(up) + L"\\RuneToolsX\\projection-last.txt" : std::wstring();
+    GameView v;
+    if (!file.empty()) {
+        std::wifstream in(file);
+        std::wstring k;
+        std::wstring enums;
+        if (in && std::getline(in, k) && k == key && (in >> v.matrix >> v.viewport >> v.camera >> v.tickGlobal >> v.tickCounter) && v.matrix > 0) {
+            in.ignore(1); std::getline(in, enums);
+            if (enums.rfind(L"enums ", 0) == 0) { std::string e; for (wchar_t c : enums.substr(6)) e += (char)c; g_enumCheck[key] = e; have = key; last = v; return v; }
+        }
+        v = {};
+    }
+    std::vector<std::uint8_t> f;
+    rtx::bindings::Map m;
+    if (ReadFile(exePath, f) && rtx::bindings::Build(f.data(), f.size(), m)) {
+        v.matrix = m.projection.matrix; v.viewport = m.projection.viewport; v.camera = m.projection.camera;
+        v.tickGlobal = m.tick.global; v.tickCounter = m.tick.counter;
+        g_enumCheck[key] = EnumCheckOf(m);
+    }
+    if (!file.empty() && v.matrix > 0) {
+        std::wofstream o(file, std::ios::trunc);
+        std::wstring e; for (char c : g_enumCheck[key]) e += (wchar_t)(unsigned char)c;
+        if (o) o << key << L"\n" << v.matrix << L" " << v.viewport << L" " << v.camera << L" " << v.tickGlobal << L" " << v.tickCounter << L"\n" << L"enums " << e << L"\n";
+    }
+    have = key; last = v;
+    return v;
+}
+
+std::string FormatsText(const std::wstring& exePath) {
+    std::vector<std::uint8_t> f;
+    if (!ReadFile(exePath, f)) return "the exe could not be read\n";
+    rtx::bindings::Image im;
+    if (!rtx::bindings::OpenImage(f.data(), f.size(), im)) return "the exe is not a client build\n";
+    const ULONGLONG t0 = GetTickCount64();
+    std::vector<rtx::configs::Format> all = rtx::configs::Read(im);
+    { rtx::bindings::Map m; if (rtx::bindings::Build(f.data(), f.size(), m)) rtx::configs::Name(all, m); }
+    char head[96];
+    std::snprintf(head, sizeof(head), "# %d record kinds read in %llu ms\n", (int)all.size(), (unsigned long long)(GetTickCount64() - t0));
+    return head + rtx::configs::Text(all);
+}
+
+const bool g_formatsLearner = (rtx::cache::gamefmt::Learner() = [] {
+    std::wstring exe;
+    { std::lock_guard<std::mutex> lk(g_formatsMu); exe = g_formatsExe; }
+    if (exe.empty()) exe = L"C:\\ProgramData\\Jagex\\launcher\\rs2client.exe";
+    LearnGameFormats(exe);
+}, true);
+
+int LearnGameFormats(const std::wstring& exePath) {
+    { std::lock_guard<std::mutex> lk(g_formatsMu); g_formatsFrom = FileKey(exePath); }
+    std::vector<std::uint8_t> f;
+    rtx::bindings::Image im;
+    if (!ReadFile(exePath, f) || !rtx::bindings::OpenImage(f.data(), f.size(), im)) return 0;
+    std::vector<rtx::cache::gamefmt::Type> types;
+    std::vector<rtx::configs::Format> all = rtx::configs::Read(im);
+    { rtx::bindings::Map m; if (rtx::bindings::Build(f.data(), f.size(), m)) rtx::configs::Name(all, m); }
+    for (rtx::configs::Format& x : all) {
+        rtx::cache::gamefmt::Type t; t.decoder = x.decoder; t.shape = std::move(x.shape); t.kind = std::move(x.kind); t.field = std::move(x.field);
+        types.push_back(std::move(t));
+    }
+    const int n = (int)types.size();
+    rtx::cache::gamefmt::Set(std::move(types));
+    return n;
+}
+
+std::string PathsText(const std::wstring& exePath) {
+    BuildPaths b; std::string full;
+    if (!PathsOf(exePath, b, &full)) return "the exe or its operation registrar could not be read\n";
+    char head[160];
+    std::snprintf(head, sizeof(head), "%s: %d handlers, %d with every result resolved\n", b.label.c_str(), b.handlers, b.resolved);
+    std::string o = head;
+    std::vector<std::pair<int, std::uint16_t>> top;
+    for (const auto& kv : b.unknown) top.push_back({ kv.second, kv.first });
+    std::sort(top.rbegin(), top.rend());
+    for (int k = 0; k < rtx::paths::kStacks; ++k) {
+        char t[160];
+        std::snprintf(t, sizeof(t), "# %s stack: values at ST+0x%llX, count at ST+0x%llX (%d handlers agree)\n", b.stacks[k].name,
+                      (unsigned long long)b.stacks[k].base, (unsigned long long)b.stacks[k].count, b.stackVotes[k]);
+        o += t;
+    }
+    o += "# instructions not followed, by opcode (1xx: 0F xx, 2xx: 0F 38/3A, 0: other):";
+    for (std::size_t i = 0; i < top.size() && i < 30; ++i) { char t[40]; std::snprintf(t, sizeof(t), " %03X x%d", top[i].second, top[i].first); o += t; }
+    return o + "\n" + full;
+}
+
+std::string PathsHistory(const std::vector<std::wstring>& exes) {
+    std::vector<BuildPaths> builds(exes.size());
+    std::string o;
+    for (std::size_t i = 0; i < exes.size(); ++i) {
+        if (!PathsOf(exes[i], builds[i], nullptr)) { o += "cannot read build " + std::to_string(i) + "\n"; return o; }
+        char line[200];
+        std::snprintf(line, sizeof(line), "build %zu: %s, %d handlers, %d fully resolved, %zu names with root paths\n", i, builds[i].label.c_str(), builds[i].handlers, builds[i].resolved, builds[i].pushes.size());
+        o += line;
+    }
+    for (std::size_t i = 1; i < builds.size(); ++i) {
+        const BuildPaths& a = builds[i - 1]; const BuildPaths& b = builds[i];
+        int both = 0, same = 0, rootMoved = 0, innerMoved = 0, strideChanged = 0, shape = 0, lost = 0, gained = 0;
+        std::map<std::string, std::set<std::string>> rootMoves;   // "old -> new" root field, by the names that show it
+        std::map<std::string, std::set<std::string>> innerMoves;
+        std::vector<std::string> shapes;
+        for (const auto& kv : a.pushes) {
+            auto it = b.pushes.find(kv.first);
+            if (it == b.pushes.end()) { if (!b.ops.count(kv.first)) continue; ++lost; continue; }
+            ++both;
+            if (kv.second == it->second) { ++same; continue; }
+            if (kv.second.size() != it->second.size()) { ++shape; if (shapes.size() < 40) shapes.push_back(kv.first); continue; }
+            bool rm = false, im = false, sc = false, sh = false;
+            for (std::size_t k = 0; k < kv.second.size(); ++k) {
+                const auto x = StepsOf(kv.second[k]), y = StepsOf(it->second[k]);
+                if (x.size() != y.size()) { sh = true; continue; }
+                for (std::size_t s = 0; s < x.size(); ++s) {
+                    if (x[s] == y[s]) continue;
+                    if (x[s].find('[') != std::string::npos || y[s].find('[') != std::string::npos) {
+                        const auto bx = x[s].substr(0, x[s].find('[')), by = y[s].substr(0, y[s].find('['));
+                        if (bx == by) { sc = true; continue; }
+                    }
+                    if (s == 2) { rm = true; rootMoves[x[s] + " -> " + y[s]].insert(kv.first); }
+                    else if (s > 2) { im = true; innerMoves[x[s] + " -> " + y[s] + " (step " + std::to_string(s - 1) + ")"].insert(kv.first); }
+                    else sh = true;
+                }
+            }
+            if (sh) { ++shape; if (shapes.size() < 40) shapes.push_back(kv.first); }
+            else { if (rm) ++rootMoved; if (im) ++innerMoved; if (sc) ++strideChanged; }
+        }
+        for (const auto& kv : b.pushes) if (!a.pushes.count(kv.first) && a.ops.count(kv.first)) ++gained;
+        // the root field each name reads in both builds: old -> new, from chains of the same shape
+        std::map<std::int64_t, std::map<std::int64_t, int>> fieldMap;
+        for (const auto& kv : a.pushes) {
+            auto it = b.pushes.find(kv.first);
+            if (it == b.pushes.end() || kv.second.size() != it->second.size()) continue;
+            for (std::size_t k = 0; k < kv.second.size(); ++k) {
+                const auto x = StepsOf(kv.second[k]), y = StepsOf(it->second[k]);
+                if (x.size() != y.size() || x.size() < 3) continue;
+                const std::int64_t ox = std::strtoll(x[2].c_str() + 1, nullptr, 16), oy = std::strtoll(y[2].c_str() + 1, nullptr, 16);
+                ++fieldMap[ox][oy];
+            }
+        }
+        // and every root field a name reads, paired in order: an insertion keeps the order of fields
+        auto rootsOf = [](const std::set<std::string>& chains) {
+            std::set<std::int64_t> r;
+            for (const std::string& c : chains) { const auto st = StepsOf(c); if (st.size() >= 2) r.insert(std::strtoll(st[1].c_str() + 1, nullptr, 16)); }
+            return std::vector<std::int64_t>(r.begin(), r.end());
+        };
+        for (const auto& kv : a.reads) {
+            auto it = b.reads.find(kv.first);
+            if (it == b.reads.end()) continue;
+            const auto x = rootsOf(kv.second), y = rootsOf(it->second);
+            if (x.size() != y.size()) continue;
+            for (std::size_t k = 0; k < x.size(); ++k) ++fieldMap[x[k]][y[k]];
+        }
+        // a field paired two ways keeps the pairing most names agree on, when it is a clear majority
+        for (auto& kv : fieldMap) {
+            if (kv.second.size() < 2) continue;
+            int total = 0, best = 0; std::int64_t at = 0;
+            for (const auto& c : kv.second) { total += c.second; if (c.second > best) { best = c.second; at = c.first; } }
+            if (best * 4 >= total * 3) kv.second = { { at, best } };
+        }
+        // each field predicted from its neighbours alone: the shift of the nearest field below when the
+        // nearest above agrees (an update inserts fields, so everything between two anchors moves alike)
+        std::vector<std::pair<std::int64_t, std::int64_t>> pts;   // old, shift (a field mapped two ways is left out)
+        for (const auto& kv : fieldMap) if (kv.second.size() == 1) pts.push_back({ kv.first, kv.second.begin()->first - kv.first });
+        int right = 0, wrong = 0, open = 0;
+        std::string segs;
+        for (std::size_t k = 0; k < pts.size(); ++k) {
+            if (k == 0 || pts[k].second != pts[k - 1].second) {
+                char sg[64]; std::snprintf(sg, sizeof(sg), " from 0x%llx %+lld", (unsigned long long)pts[k].first, (long long)pts[k].second);
+                segs += sg;
+            }
+            if (k == 0 || k + 1 == pts.size()) { ++open; continue; }
+            if (pts[k - 1].second != pts[k + 1].second) { ++open; continue; }
+            if (pts[k - 1].second == pts[k].second) ++right; else ++wrong;
+        }
+        char fl[200];
+        std::snprintf(fl, sizeof(fl), "  root fields mapped: %zu; from their neighbours alone %d right, %d wrong, %d not decidable (an insertion between the neighbours or an end)\n  shifts:", pts.size(), right, wrong, open);
+        const std::string shiftText = std::string(fl) + segs + "\n";
+        char line[400];
+        std::snprintf(line, sizeof(line), "\n== build %zu -> %zu: %d names with root paths in both, %d unchanged; %d moved a root field, %d an inner field, %d a stride; %d changed shape; %d lost, %d gained a resolved path\n",
+                      i - 1, i, both, same, rootMoved, innerMoved, strideChanged, shape, lost, gained);
+        o += line;
+        o += shiftText;
+        for (const auto& kv : rootMoves) {
+            o += "  root " + kv.first + ":";
+            int n = 0; for (const auto& nm : kv.second) { if (n++ < 6) o += " " + nm; }
+            if (kv.second.size() > 6) o += " +" + std::to_string(kv.second.size() - 6);
+            o += "\n";
+        }
+        for (const auto& kv : innerMoves) {
+            o += "  inner " + kv.first + ":";
+            int n = 0; for (const auto& nm : kv.second) { if (n++ < 6) o += " " + nm; }
+            if (kv.second.size() > 6) o += " +" + std::to_string(kv.second.size() - 6);
+            o += "\n";
+        }
+        if (!shapes.empty()) {
+            o += "  shape:";
+            for (const auto& nm : shapes) o += " " + nm;
+            o += "\n";
+        }
+    }
+    return o;
 }
 
 }  // namespace rtx::calib

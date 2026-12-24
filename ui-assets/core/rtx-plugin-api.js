@@ -407,6 +407,7 @@ try{parent.postMessage({__rtxPlugin:P,kind:'hello'},'*');}catch(e){}})();`;
     'cache.quests':           { scope: 'cache.read',  json: true,  run: (a) => bridge().quests(...pArgs(a)) },
     'cache.dbRows':           { scope: 'cache.read',  json: true,  run: (a) => bridge().dbRows(...pArgs(a)) },
     'cache.npcInfo':          { scope: 'cache.read',  json: true,  run: (a) => bridge().npcInfo(...pArgs(a)) },
+    'cache.seqInfo':          { scope: 'cache.read',  json: true,  run: (a) => bridge().seqInfo(...pArgs(a)) },
     'cache.cs2Names':         { scope: 'cache.read',  json: true,  run: (a) => bridge().cs2Names(...pArgs(a)) },
     'cache.mystPages':        { scope: 'cache.read',  json: true,  run: (a) => bridge().mystPages(...pArgs(a)) },
     'cache.mapAreas':         { scope: 'cache.read',  json: true,  run: (a) => bridge().mapAreas(...pArgs(a)) },

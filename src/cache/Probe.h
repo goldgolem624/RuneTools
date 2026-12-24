@@ -6,6 +6,7 @@
 namespace rtx::cache::probe {
 inline int g_op   = -1;   // opcode to treat as a fixed-size skip (-1 = off)
 inline int g_len  = 0;    // bytes to skip after it
+inline int g_hide = -1;   // format check: an opcode the item, NPC and scenery decoders act as if they did not know (-1 = off)
 inline thread_local int g_tail = -1;   // bytes left unread when the last decode returned (0 = consumed exactly)
 inline thread_local int g_stop = -1;   // stream offset just after the opcode byte that stopped the last decode
 // Opcode histogram. An opcode a decoder still reads a field from but that has dropped to zero

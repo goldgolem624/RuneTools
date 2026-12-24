@@ -3,6 +3,8 @@
 #include "InputFilter.h"
 #include "RenderShare.h"
 #include "InputShare.h"
+#include "RtxUi.h"
+#include "RtxWire.h"
 
 #include <detours.h>
 #include <atomic>
@@ -269,6 +271,18 @@ HCURSOR UiCursorFor(std::uint32_t id) {
     return LoadCursorW(nullptr, Win32CursorFor(id));
 }
 // Over the game: its own cursor, when it has set one. False when it has not, so the caller falls back.
+HCURSOR NativeCursorFor(int id) {
+    switch (id) {
+        case RTX_CURSOR_TEXT:   return LoadCursorW(nullptr, IDC_IBEAM);
+        case RTX_CURSOR_MOVE:        return LoadCursorW(nullptr, IDC_SIZEALL);
+        case RTX_CURSOR_RESIZE_NWSE: return LoadCursorW(nullptr, IDC_SIZENWSE);
+        case RTX_CURSOR_RESIZE_NESW: return LoadCursorW(nullptr, IDC_SIZENESW);
+        case RTX_CURSOR_RESIZE_EW:   return LoadCursorW(nullptr, IDC_SIZEWE);
+        case RTX_CURSOR_RESIZE_NS:   return LoadCursorW(nullptr, IDC_SIZENS);
+        case RTX_CURSOR_HAND:   return UiCursorFor(2);
+        default:                return UiCursorFor(0);
+    }
+}
 bool RestoreGameCursor() {
     if (!g_gameCursorKnown.load()) return false;
     SetOwnCursor(g_gameCursor.load());
@@ -411,6 +425,16 @@ LRESULT CALLBACK FilterProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
         if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN || msg == WM_KEYUP || msg == WM_SYSKEYUP) {
             if (EmbeddedActive())
                 SyncKeyState(wparam, msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN);
+        }
+    }
+    if (!g_closing) {
+        if (msg == WM_SETCURSOR) {
+            if (LOWORD(lparam) == HTCLIENT) {
+                const int c = rtx::rtxui::Cursor(hwnd);
+                if (c >= 0) { SetOwnCursor(NativeCursorFor(c)); return TRUE; }
+            }
+        } else if (rtx::rtxui::Input(hwnd, msg, wparam, lparam)) {
+            return 0;
         }
     }
     if (!g_closing && UiActive()) {

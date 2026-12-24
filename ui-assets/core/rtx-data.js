@@ -32,6 +32,36 @@ const rtxData = (function () {
     return method + ' ' + a;
   }
 
+  // A read the launcher has no value for yet answers READ_PENDING instead of building it on the page's
+  // thread, but only while __rtxMayPend is set: the call is then asked again until the value is there.
+  // After READ_WAIT_MS it is asked once without the flag, which builds it in place as before.
+  const READ_PENDING = '{"rtxPending":1}';
+  const READ_RETRY_MS = 40, READ_WAIT_MS = 30000;
+  function mayPend(fn) {
+    const was = window.__rtxMayPend;
+    window.__rtxMayPend = true;
+    try { return fn(); } finally { window.__rtxMayPend = was; }
+  }
+  async function untilReady(fn) {
+    const until = Date.now() + READ_WAIT_MS;
+    while (Date.now() < until) {
+      const v = mayPend(fn);
+      if (v !== READ_PENDING) return v;
+      await new Promise(function (r) { setTimeout(r, READ_RETRY_MS); });
+    }
+    return fn();
+  }
+  // Only a run that is one bridge call, handed straight back, may see READ_PENDING. A run that reads
+  // through other code would take READ_PENDING as data, so it gets its answers built in place.
+  const DIRECT_RUN = /^\s*(?:\([^)]*\)|[\w$]+)\s*=>\s*\(?\s*bridge\(\)\./;
+  const directRuns = new WeakMap();
+  function passThrough(def) {
+    if (!def || typeof def.run !== 'function') return false;
+    let d = directRuns.get(def);
+    if (d === undefined) { d = DIRECT_RUN.test(Function.prototype.toString.call(def.run)); directRuns.set(def, d); }
+    return d;
+  }
+
   function batched(method, args) {
     const csv = String(args[0] == null ? '' : args[0]);
     const ids = csv.split(/[^0-9]+/).filter(Boolean);
@@ -47,14 +77,14 @@ const rtxData = (function () {
     const binding = BATCH[method];
     if (q.length === 1) {   // nothing to merge: the caller's own CSV goes through untouched
       const it = q[0];
-      try { it.resolve(await bridge()[binding](myPid(), it.csv)); } catch (e) { it.reject(e); }
+      try { it.resolve(await untilReady(function () { return bridge()[binding](myPid(), it.csv); })); } catch (e) { it.reject(e); }
       return;
     }
     const all = new Set();
     for (const it of q) for (const id of it.ids) all.add(id);
     const merged = Array.from(all).map(Number).sort(function (a, b) { return a - b; }).join(',');
     let text;
-    try { text = await bridge()[binding](myPid(), merged); }
+    try { text = await untilReady(function () { return bridge()[binding](myPid(), merged); }); }
     catch (e) { for (const it of q) it.reject(e); return; }
     let obj = null;
     try { obj = JSON.parse(text); } catch (e) {}
@@ -70,7 +100,9 @@ const rtxData = (function () {
 
   function invoke(method, args) {
     if (BATCH[method]) return batched(method, args);
-    return PLUGIN_API[method].run(args, myPid());
+    const def = PLUGIN_API[method];
+    if (passThrough(def)) return untilReady(function () { return def.run(args, myPid()); });
+    return def.run(args, myPid());
   }
 
   function raw(method) {
@@ -81,7 +113,7 @@ const rtxData = (function () {
     const key = memoKey(method, args), now = Date.now();
     if (key) { const m = memo.get(key); if (m && now - m.t < WINDOW_MS) return m.p; }
     let p;
-    try { p = Promise.resolve(invoke(method, args)); }   // run() itself executes synchronously here
+    try { p = Promise.resolve(invoke(method, args)); }   // the first ask runs synchronously here
     catch (e) { p = Promise.reject(e); }
     if (key) {
       memo.set(key, { t: now, p: p });
@@ -122,7 +154,7 @@ const rtxData = (function () {
     } catch (e) { return bridgeJson.fail(binding, e); }
   }
 
-  return { call: call, raw: raw, sync: sync, bindingOf: bindingOf };
+  return { call: call, raw: raw, sync: sync, bindingOf: bindingOf, untilReady: untilReady, passThrough: passThrough };
 })();
 
 const rtxEvents = (function () {

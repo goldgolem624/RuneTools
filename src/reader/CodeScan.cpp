@@ -722,6 +722,17 @@ void Check(const std::wstring& exePath, rtx::health::Run& run) {
             run.Add(G, id, key, ok, d, s.features, exp, got, "code.exe");
             continue;
         }
+        if (hits.size() != 1 && std::strcmp(s.name, "tick-anchor") == 0) {
+            // the reader counts the tick where the routine that raises the plugin ServerLogic event does
+            const rtx::calib::GameView gv = rtx::calib::GameProjection(exePath);
+            if (gv.tickGlobal > 0 && gv.tickCounter > 0) {
+                run.Fact("anchor.tick.global", Hex((std::uint32_t)gv.tickGlobal));
+                d = (hits.empty() ? "pattern moved" : std::to_string(hits.size()) + " hits") + std::string("; the tick is read where the game raises ServerLogic: owner ") +
+                    Hex((std::uint32_t)gv.tickGlobal) + ", counter +" + Hex((std::uint32_t)gv.tickCounter);
+                run.Add(G, id, key, kPass, d, s.features, exp, got, "code.exe");
+                continue;
+            }
+        }
         if (hits.size() != 1) {
             ok = kFail;
             d = hits.empty() ? "GONE: 0 hits: pattern moved" : "NEW: " + std::to_string(hits.size()) + " hits: ambiguous, the hook refuses it";

@@ -139,8 +139,8 @@
       for (let i = 0; i < 29; i++) sig += ',' + lvl(i);
       const changed = !questsData || questsData.sig !== sig;
       questsData = { vp, st, qp: vp[1297] || 0, sig };
-      if (paneVisible('quests') && (changed || (!$('questWrap') && !$('questDetailWrap')))) renderQuests();
-      if (paneVisible('questfocus') && (changed || !$('qfWrap'))) renderQuestFocus();
+      if (paneVisible('quests') && (changed || (!$('questWrap') && !$('questDetailWrap')))) paneLater('quests', renderQuests);
+      if (paneVisible('questfocus') && (changed || !$('qfWrap'))) paneLater('questfocus', renderQuestFocus);
       if (changed) updateQuestHighlight();   // completion can clear the step NPC mark
     } finally { questFetching = false; }
   }

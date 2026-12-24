@@ -85,6 +85,7 @@ export const cacheConfigPages = {
 	varcampaign: 68,
 	varplayergroup: 75,
 	varbits: 69,
+	gamelogevents: 70,
 
 	//used before 488 (feb 2008)
 	locs_old: 6,

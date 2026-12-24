@@ -1,3 +1,4 @@
+#include "../cache/GameFormat.h"
 #include "Pins.h"
 #include "Calibrate.h"
 #include "GameText.h"
@@ -669,6 +670,12 @@ void CheckCacheFormat(rtx::health::Run& run) {
         run.Add(G, "cache.unknown", "Unknown opcodes in silent readers", total ? kFail : kPass,
                 total ? "FORMAT: " + list + " since the cache opened" : "no read stopped on an unknown opcode since the cache opened",
                 "Varbit reads|Enums|Structs|Map colours|Map scenes|DB rows", "0 reads cut short", std::to_string(total));
+    }
+    {   // opcodes new to this client that its decoders stepped over by the game's own read of them
+        const std::string stepped = rtx::cache::gamefmt::SteppedText();
+        run.Add(G, "cache.stepped", "Opcodes new to this client", kPass,
+                stepped.empty() ? "none met since the client started" : "stepped over the way the game reads them: " + stepped,
+                "Items|NPCs|Objects", "none", stepped.empty() ? "none" : stepped);
     }
     {   // Jagex's own names for the game's ids; waits a little for a build in flight
         const rtx::names::State s = rtx::names::Status(15000);

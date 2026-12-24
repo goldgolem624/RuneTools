@@ -39,7 +39,7 @@ import { EngineCache, iterateConfigFiles } from "3d/modeltothree";
 import { GameCacheLoader } from "cache/sqlite";
 import { renderClientScript, prepareClientScript } from "clientscript/index";
 import { getOpName } from "clientscript/definitions";
-import { setExeOpNames, setExeOpLabels, exeOpNameOf } from "clientscript/callibrator";
+import { setExeOpNames, setExeOpLabels, setExeOpWidths, exeOpNameOf } from "clientscript/callibrator";
 import { parse } from "opdecoder";
 import { cacheMajors } from "../constants";
 import * as fs from "fs";
@@ -1434,7 +1434,7 @@ function annotate(text: string, cast: CastTables, enumTables: Map<number, Map<nu
     const notes: string[] = [];
     const oi = process.argv.indexOf("--official", 3);
     const official = loadOfficial(oi > 0 && process.argv[oi + 1] ? process.argv[oi + 1] : null);
-    // --opnames <file>: the names the client's own code gives its ops, [{op, name, own}], then the labels of the nameless ones, [{op, label}]
+    // --opnames <file>: the names the client's own code gives its ops, [{op, name, own}], then the labels of the nameless ones, [{op, label}], then every op's operand width, [{op, width}]
     const ni = process.argv.indexOf("--opnames", 3);
     let exeNames = 0;
     if (ni > 0 && process.argv[ni + 1]) {
@@ -1444,6 +1444,7 @@ function annotate(text: string, cast: CastTables, enumTables: Map<number, Map<nu
                 const good = rows.filter(q => q && typeof q.op == "number" && typeof q.name == "string" && /^[A-Z][A-Z0-9_]*$/.test(q.name));
                 setExeOpNames(good);
                 setExeOpLabels(rows.filter(q => q && typeof q.op == "number" && typeof q.label == "string"));
+                setExeOpWidths(rows.filter(q => q && typeof q.op == "number" && typeof q.width == "number"));
                 exeNames = good.length;
             }
         } catch (e) {

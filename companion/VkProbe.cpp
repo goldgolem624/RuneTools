@@ -464,12 +464,18 @@ void CallGiveBack(VkCommandBuffer cmd) {
 bool CallSceneBegins() {
     __try { g_passRecorder.sceneBegins(); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
-// The scene colour pass: client size, one 16 bit colour attachment, on the depth image the scene
+// What the game draws its lit scene into: 16 bit float colour, or the packed 11/11/10 bit float it
+// uses instead at other graphics settings. Never an 8 bit format: the depth pre-pass and the
+// interface use those.
+bool IsSceneColour(VkFormat f) {
+    return f == VK_FORMAT_R16G16B16A16_SFLOAT || f == VK_FORMAT_B10G11R11_UFLOAT_PACK32;
+}
+// The scene colour pass: client size, one float colour attachment, on the depth image the scene
 // depth was taken from, the first such pass of the frame. Nothing of ours goes into it: when it
 // begins, the camera the game draws this frame's world with is taken for the frame's markers.
 bool IsScenePass(const VkFormat* colours, std::uint32_t nc, VkImage depthImg, std::uint32_t w, std::uint32_t h) {
     const unsigned tw = g_targetW.load(), th = g_targetH.load();
-    if (nc != 1 || colours[0] != VK_FORMAT_R16G16B16A16_SFLOAT || !depthImg || !tw || w != tw || h != th) return false;
+    if (nc != 1 || !IsSceneColour(colours[0]) || !depthImg || !tw || w != tw || h != th) return false;
     std::lock_guard<std::mutex> lk(g_passMu);
     return depthImg == g_sceneImg;
 }

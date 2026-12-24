@@ -2,7 +2,9 @@ import { clientscript } from "../../generated/clientscript";
 import { clientscriptdata } from "../../generated/clientscriptdata";
 import { ClientscriptObfuscation, OpcodeInfo, getArgType, getReturnType } from "./callibrator";
 import { debugAst } from "./codewriter";
-import { branchInstructions, branchInstructionsOrJump, dynamicOps, typeToPrimitive, namedClientScriptOps, variableSources, StackDiff, StackInOut, StackList, StackTypeExt, ClientScriptOp, StackConst, StackType, StackConstants, getParamOps, subtypes, branchInstructionsInt, branchInstructionsLong, ExactStack, dependencyGroup, dependencyIndex, typeuuids, getOpName, makeop, pushConstantIntOp, pushLocalOps } from "./definitions";
+import { knownClientScriptOpNames, dbValueOps, branchInstructions, branchInstructionsOrJump, dynamicOps, typeToPrimitive, namedClientScriptOps, variableSources, StackDiff, StackInOut, StackList, StackTypeExt, ClientScriptOp, StackConst, StackType, StackConstants, getParamOps, subtypes, branchInstructionsInt, branchInstructionsLong, ExactStack, dependencyGroup, dependencyIndex, typeuuids, getOpName, makeop, pushConstantIntOp, pushLocalOps } from "./definitions";
+
+const dbFindOps: number[] = [dbValueOps.DB_FIND, dbValueOps.DB_FIND_REFINE, dbValueOps.DBQUERY_FIND_VALUE, namedClientScriptOps.db_find_with_count];
 import { OpcodeWriterContext, intrinsics } from "./jsonwriter";
 import { ClientScriptSubtypeSolver } from "./subtypedetector";
 
@@ -1106,6 +1108,22 @@ export function setRawOpcodeStackDiff(consts: StackConstants | null, calli: Clie
                 //don't set in type because it's probably different eg pointer to npc etc
                 node.knownStackDiff.exactout = ExactStack.fromList(outtype);
             }
+        }
+    } else if (dbFindOps.includes(node.opinfo.id)) {
+        //the int on top says which stack the searched value is on: 0 int, 1 long, 2 and 3 string
+        let kind = consts?.values.at(-1);
+        let valuetype: StackType | null = kind === 1 ? "long" : kind === 2 || kind === 3 ? "string" : null;
+        let base = node.opinfo.stackinfo;
+        if (valuetype && base.initializedthrough && base.in.getStackdiff().equals(new StackDiff(node.opinfo.id == dbValueOps.DBQUERY_FIND_VALUE ? 4 : 3, 0, 0))) {
+            let ins: StackType[] = node.opinfo.id == dbValueOps.DBQUERY_FIND_VALUE ? ["int", valuetype, "int", "int"] : ["int", valuetype, "int"];
+            node.knownStackDiff = new StackInOut(new StackList(ins), base.out);
+        }
+    } else if (knownClientScriptOpNames[node.opinfo.id] == "GAMELOGEVENT") {
+        //args are one value per type the event declares, then the event id
+        let eventid = consts?.values.at(-1);
+        let types = typeof eventid == "number" ? calli.gamelogevents.get(eventid) : undefined;
+        if (types) {
+            node.knownStackDiff = StackInOut.fromExact([...types, subtypes.int], []);
         }
     } else if (node.opinfo.id == namedClientScriptOps.enum_getvalue) {
         //args are intypeid,outtypeid,enum,lookup

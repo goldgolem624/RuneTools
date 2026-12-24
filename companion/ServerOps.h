@@ -25,6 +25,7 @@ inline constexpr int kVarbitVarint    = 0x74;   // var-byte : two LEB128 varints
 inline constexpr int kVarpLong        = 0xA5;   // 10 bytes : value = i64 hi=(b1<<24)|(b0<<16)|(b3<<8)|b2, lo=(b5<<24)|(b4<<16)|(b7<<8)|b6; id = (b8<<8)|b9 (handler 0x140142390; op from the live descriptor table, see tools/rtx_pkt_table.py)
 inline constexpr int kVarbitByte      = 0x1C;   // 3 bytes  : value = (b0+0x80)&0xFF; varbit id = b1|(b2<<8) (same setter as 0x74)
 inline constexpr int kVarbitInt       = 0x52;   // 6 bytes  : value = i32 BE; varbit id = u16 LE at 4
+inline constexpr int kVarcBitSet      = 0x4A;   // var-byte : two LEB128 varints, varbit id and value, set on the client var store (the varc packets' store)
 inline constexpr int kVarcLong        = 0xC8;   // 10 bytes : value = i64, hi = u32 LE at 0, lo = u32 LE at 4; varc id = u16 LE at 8
 // Trackers: the skill, combat and loot tracker feed (groups of 0x68 at [MainData+0x19858], each a
 // grid of i32 cells [row][column]; INT32_MIN = no value). Group, row and column bytes are indexes
@@ -52,8 +53,12 @@ inline constexpr int kZoneUpdate      = 0x31;   // var-short: zone base header t
 inline constexpr int kObjAdd          = 0x33;   // 6 bytes  : ground item added (id 24-bit, position, quantity)
 inline constexpr int kObjDel          = 0x6D;   // 4 bytes  : ground item removed
 inline constexpr int kObjCount        = 0x46;   // 8 bytes  : ground item quantity changed (old, new)
+inline constexpr int kObjAddBig       = 0xE0;   // var-byte : ground item added, quantity as a smart (added in 951; id from PacketIds.h kTopAdded)
+inline constexpr int kObjCountBig     = 0xE1;   // var-byte : ground item quantity changed, both as smarts (added in 951)
 inline constexpr int kLocAnim         = 0x4B;   // 7 bytes  : animation of the map object in a slot (animation id, shape, rotation, delay); it adds no object
 inline constexpr int kLocDel          = 0x1A;   // 2 bytes  : map object removed
+inline constexpr int kLocAdd          = 0x0B;   // var-byte : map object added (a 6-byte head each build encodes its own way, then an optional transform)
+inline constexpr int kLocAddCustom    = 0x68;   // var-byte : map object added with recolour lists (7-byte head, optional transform, the lists)
 inline constexpr int kSpotAnim        = 0x0E;   // 11 bytes : graphic at a tile
 inline constexpr int kSpotAnim2       = 0xBC;   // 14 bytes : graphic at a tile with offsets
 inline constexpr int kSpotAnimActor   = 0x75;   // 12 bytes : graphic on a player, NPC or tile
@@ -167,13 +172,18 @@ inline constexpr Expect kExpected[] = {
 
 inline constexpr int kDefaultCaptured[] = {
     kSkillUpdate, kGeOffer, kContainerUpdate, kRunClientScript, kRunEnergy, kRunWeight, kPingEcho,
-    kVarpInt, kVarpByte, kVarcInt, kVarcByte, kVarpLong, kVarbitVarint, kVarbitByte, kVarbitInt, kVarcLong,
-    kZoneBase, kZoneClear, kZoneUpdate, kObjAdd, kObjDel, kObjCount, kLocAnim, kLocDel,
+    kVarpInt, kVarpByte, kVarcInt, kVarcByte, kVarpLong, kVarbitVarint, kVarbitByte, kVarbitInt, kVarcLong, kVarcBitSet,
+    kZoneBase, kZoneClear, kZoneUpdate, kObjAdd, kObjDel, kObjCount, kObjAddBig, kObjCountBig, kLocAnim, kLocDel, kLocAdd, kLocAddCustom,
     kSpotAnim, kSpotAnim2, kSpotAnimActor, kSpotAnimActor2, kProjectile, kSound, kAreaSound, kAreaSoundAbs, kHintArrow,
     kZoneSub3, kZoneSub14, kContainerFull, kContainerReset,
     kTrackerGroup, kTrackerValues, kTrackerRemove, kTrackerClear, kTrackerColumn,
     kSystemUpdate, kCameraTarget, kCutscene, kFriendsLoaded, kPrivateFilter, kMinimapState,
 };
+constexpr bool DefaultCapturedFit() {
+    for (int op : kDefaultCaptured) if (op < 0 || op > 0xFF) return false;
+    return true;
+}
+static_assert(DefaultCapturedFit(), "a captured packet id must fit the 256-bit event mask");
 constexpr std::uint32_t DefaultMaskWord(int word) {
     std::uint32_t m = 0;
     for (int op : kDefaultCaptured) if ((op >> 5) == word) m |= (1u << (op & 31));

@@ -295,12 +295,15 @@ inline void Take(const Image& im, const std::map<std::uint32_t, std::uint32_t>& 
             out.at[d][p].push_back(kv.first);
             out.of[d][kv.first] = p;
         }
-    // look-alikes, each by its place in the order of the fields they read; a group in which two read
-    // the same fields has no order and gets no such print
+    // look-alikes, each handler by its place in the order of the fields they read (operations the
+    // linker folded onto one handler share its place); a group in which two handlers read the same
+    // fields has no order and gets no such print
     for (const auto& g : out.at[kDeepest]) {
-        if (g.second.size() < 2) continue;
+        std::map<std::uint32_t, std::vector<std::uint32_t>> byHandler;   // rva -> the operations on it
+        for (const std::uint32_t op : g.second) byHandler[handlers.at(op)].push_back(op);
+        if (byHandler.size() < 2) continue;
         std::vector<std::pair<std::vector<std::uint32_t>, std::uint32_t>> order;
-        for (const std::uint32_t op : g.second) order.emplace_back(Fields(s, handlers.at(op), kHandlerSpan), op);
+        for (const auto& kv : byHandler) order.emplace_back(Fields(s, kv.first, kHandlerSpan), kv.first);
         std::sort(order.begin(), order.end());
         bool distinct = true;
         for (std::size_t i = 1; i < order.size(); ++i) if (order[i].first == order[i - 1].first) distinct = false;
@@ -309,8 +312,10 @@ inline void Take(const Image& im, const std::map<std::uint32_t, std::uint32_t>& 
             std::uint64_t h = g.first;
             const std::uint32_t place[2] = { (std::uint32_t)order.size(), (std::uint32_t)i };
             Feed(h, place, sizeof(place));
-            out.at[kDepths - 1][h].push_back(order[i].second);
-            out.of[kDepths - 1][order[i].second] = h;
+            for (const std::uint32_t op : byHandler[order[i].second]) {
+                out.at[kDepths - 1][h].push_back(op);
+                out.of[kDepths - 1][op] = h;
+            }
         }
     }
 }

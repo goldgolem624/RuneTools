@@ -6,6 +6,7 @@
 #include <Windows.h>
 #include <TlHelp32.h>
 #include <bcrypt.h>
+#include <atomic>
 #include <exception>
 #include <filesystem>
 #include <mutex>
@@ -61,6 +62,8 @@ std::wstring ModulePath() {
 // A pid names a process only until the process goes away and the number is handed out again. What
 // is remembered about a client is tied to its start time, so a verdict about one process is never
 // applied to the next one that happens to get its number. Zero when the process cannot be asked.
+constexpr std::uint64_t kSettle = 250 * 10000ull;   // 250 ms in FILETIME units
+
 std::uint64_t StartTime(std::uint32_t pid) {
     HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (!h) return 0;
@@ -369,7 +372,22 @@ Step Attempt(std::uint32_t pid, ULONGLONG now, std::string& why) {
         return Step::Stall;
     }
     if (listed == Listed::No) {
-        if (!LoadInto(pid, dll, why)) return Step::Stall;
+        // Both ends are logged: a client that is slow to start holds the load up, and only the time says so.
+        const ULONGLONG began = GetTickCount64();
+        const std::uint64_t started = StartTime(pid);
+        FILETIME ft{};
+        GetSystemTimeAsFileTime(&ft);
+        // A client found the moment it starts is given time to load its own modules first.
+        const std::uint64_t seen = ((std::uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+        if (started && seen >= started && seen - started < kSettle) Sleep((DWORD)((kSettle - (seen - started)) / 10000));
+        GetSystemTimeAsFileTime(&ft);
+        const std::uint64_t wall = ((std::uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+        rtx::log::Launcher("companion: pid " + std::to_string(pid) + ": loading the module, " +
+                           (started && wall > started ? std::to_string((wall - started) / 10000) + " ms after the client started" : "client start unknown"));
+        const bool loaded = LoadInto(pid, dll, why);
+        rtx::log::Launcher("companion: pid " + std::to_string(pid) + ": module load " + (loaded ? "took " : "gave up after ") +
+                           std::to_string(GetTickCount64() - began) + " ms");
+        if (!loaded) return Step::Stall;
         listed = FindModule(pid, rm, err);
         if (listed != Listed::Yes) {
             why = listed == Listed::Unknown
@@ -479,7 +497,16 @@ void RunAttempt(std::uint32_t pid, ULONGLONG now) {
     }
 }
 
+std::atomic<ULONGLONG> g_expectUntil{0};
+
 }  // namespace
+
+void ExpectClient() { g_expectUntil = GetTickCount64() + 10000; }
+
+// A process snapshot per pass: 10 Hz just after a launch, 2 Hz while looking for a client, 1 Hz once one is live.
+std::uint32_t ScanDelay(bool anyLive) {
+    return GetTickCount64() < g_expectUntil.load() ? 100 : anyLive ? 1000 : 500;
+}
 
 bool EnsureLoaded(std::uint32_t pid) {
     if (!pid) return false;

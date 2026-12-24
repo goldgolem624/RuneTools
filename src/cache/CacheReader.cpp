@@ -1,5 +1,6 @@
 #include "CacheReader.h"
 #include "Probe.h"
+#include "GameFormat.h"
 
 #include "Achievements.h"
 #include "Constants.h"
@@ -4304,6 +4305,17 @@ std::string VarbitDomainsJson() {
     return out + "}";
 }
 
+int VarbitDomain(int varbit_id) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    EnsureInit();
+    LoadVarbitMapLocked();
+    if (g_varbit_defs.count(varbit_id)) return 0;
+    for (const auto& dom : g_dombit_defs)
+        for (const auto& var : dom.second)
+            for (const auto& b : var.second) if (b[0] == varbit_id) return dom.first;
+    return -1;
+}
+
 std::string VarbitDomainMapJson() {
     std::lock_guard<std::mutex> lk(g_mu);
     EnsureInit();
@@ -5176,6 +5188,367 @@ std::string CacheProbeUnknownOps() {
     return log;
 }
 
+// Every record of a kind walked with nothing but the game's shapes: a kind whose shapes are right
+// ends each record on its closing zero with no byte left over. Holds g_mu.
+std::string CacheFormatCheck() {
+    std::lock_guard<std::mutex> lk(g_mu);
+    EnsureInit();
+    if (!g_store) return "cache not open\n";
+    std::string log;
+    {   // as a user's client meets it: no shapes loaded yet, the item decoder not knowing the name opcode
+        bool cold = false;
+        { std::lock_guard<std::mutex> fl(gamefmt::Mu()); cold = gamefmt::All().empty(); }
+        auto* idx = g_store->Get(kIndexItems);
+        if (cold && idx && idx->ready()) {
+            const auto& entries = idx->ref().entries();
+            int n = 0, clean = 0;
+            probe::g_hide = 2;
+            for (int a = 0; a < (int)entries.size() && n < 3000; ++a)
+                for (int fid : entries[a].valid_file_ids) {
+                    auto bytes = idx->ReadFile(a, fid);
+                    if (bytes.empty()) continue;
+                    int st = 0; DecodeItem(0, bytes, &st);
+                    ++n; if (st == 0) ++clean;
+                }
+            probe::g_hide = -1;
+            log += "cold start, item names hidden from the decoder: " + std::to_string(clean) + " of " + std::to_string(n) + " records end cleanly (the shapes loaded themselves)\n";
+        }
+    }
+    std::vector<gamefmt::Type> types;
+    { std::lock_guard<std::mutex> fl(gamefmt::Mu()); types = gamefmt::All(); }
+    log += std::to_string(types.size()) + " record kinds read from the game's decoders\n";
+    long long ignored = 0;
+    auto walk = [&ignored](const gamefmt::Type& t, const std::vector<std::uint8_t>& b, int& why) {
+        InputStream s(b); int last = -1; why = 0;
+        return WalkOps(s, last, [&](int op) {
+            auto it = t.shape.find(op);
+            if (it == t.shape.end()) { ++ignored; return true; }   // the game's decoder has no case for it: it reads nothing
+            if (!gamefmt::Skip(s, it->second)) { why = 2; return false; }
+            return true;
+        });
+    };
+    auto check = [&](const char* name, int index_id, auto&& decode) {
+        auto* idx = g_store->Get(index_id);
+        if (!idx || !idx->ready()) { log += std::string(name) + ": index not open\n"; return; }
+        const auto& entries = idx->ref().entries();
+        std::vector<std::vector<std::uint8_t>> recs;
+        for (int a = 0; a < (int)entries.size(); ++a)
+            for (int fid : entries[a].valid_file_ids) { auto bytes = idx->ReadFile(a, fid); if (!bytes.empty()) recs.push_back(std::move(bytes)); }
+        // the kind these records belong to: the one whose shapes never contradict them
+        const gamefmt::Type* best = nullptr; int bestBad = 1 << 30, bestClean = -1;
+        for (const gamefmt::Type& t : types) {
+            int clean = 0, bad = 0, why = 0;
+            for (std::size_t i = 0; i < recs.size(); i += (recs.size() / 300) + 1) { const int st = walk(t, recs[i], why); if (st == 0) ++clean; else if (why != 2) ++bad; }
+            if (bad < bestBad || (bad == bestBad && clean > bestClean)) { bestBad = bad; bestClean = clean; best = &t; }
+        }
+        if (!best) { log += std::string(name) + ": no kind\n"; return; }
+        int clean = 0, own = 0;
+        std::map<int, int> notHandled, notFollowed, other;
+        for (const auto& r : recs) {
+            int why = 0;
+            const int st = walk(*best, r, why);
+            if (st == 0) ++clean; else if (why == 1) ++notHandled[st]; else if (why == 2) ++notFollowed[st]; else ++other[st];
+            if (decode(r) == 0) ++own;
+        }
+        char b[240];
+        std::snprintf(b, sizeof(b), "%s: %d records; the game's decoder %x (%d opcodes): %d end cleanly by its shapes alone; this client's decoder: %d clean\n",
+                      name, (int)recs.size(), best->decoder, (int)best->shape.size(), clean, own);
+        log += b;
+        auto list = [&](const char* what, const std::map<int, int>& m) {
+            if (m.empty()) return;
+            log += std::string("  ") + what + ":";
+            for (const auto& kv : m) log += " " + std::to_string(kv.first) + " x" + std::to_string(kv.second);
+            log += "\n";
+        };
+        list("stopped at an opcode the game's decoder does not handle", notHandled);
+        list("stopped at an opcode whose shape was not followed", notFollowed);
+        list("did not end on the closing zero (256 ran off the end, 258 bytes left over)", other);
+        // The step-over itself: this client's decoder acts as if it did not know one opcode at a time
+        // and must still end every record cleanly, by the game's shape of that opcode alone.
+        const std::size_t stride = recs.size() / 20000 + 1;
+        int base = 0;
+        for (std::size_t i = 0; i < recs.size(); i += stride) if (decode(recs[i]) == 0) ++base;
+        int tried = 0, held = 0; std::string lost;
+        for (const auto& kv : best->shape) {
+            if (kv.second.find('?') != std::string::npos) continue;
+            probe::g_hide = kv.first;
+            int ok = 0;
+            for (std::size_t i = 0; i < recs.size(); i += stride) if (decode(recs[i]) == 0) ++ok;
+            probe::g_hide = -1;
+            ++tried;
+            if (ok == base) ++held; else lost += " " + std::to_string(kv.first) + " (" + std::to_string(base - ok) + ")";
+        }
+        std::snprintf(b, sizeof(b), "  opcodes hidden from this client's decoder one at a time, %d records each: %d of %d still end every record cleanly\n", base, held, tried);
+        log += b;
+        if (!lost.empty()) log += "  records lost with the opcode hidden:" + lost + "\n";
+    };
+    check("npcs", kIndexNpcs, [](const std::vector<std::uint8_t>& b) { int st = 0; DecodeNpc(0, b, &st); return st; });
+    check("objects", kIndexLocations, [](const std::vector<std::uint8_t>& b) { int st = 0; DecodeLoc(0, b, &st); return st; });
+    check("items", kIndexItems, [](const std::vector<std::uint8_t>& b) { int st = 0; DecodeItem(0, b, &st); return st; });
+    return log;
+}
+
+
+std::string CacheKindsMap() {
+    std::lock_guard<std::mutex> lk(g_mu);
+    EnsureInit();
+    if (!g_store) return "cache not open\n";
+    std::vector<gamefmt::Type> types;
+    { std::lock_guard<std::mutex> fl(gamefmt::Mu()); types = gamefmt::All(); }
+    if (types.empty()) return "no record kinds read from the game\n";
+    // 0 clean, 1 an opcode the kind does not have, 2 a shape not followed, 3 a bad end
+    auto walk = [](const gamefmt::Type& t, const std::vector<std::uint8_t>& b) {
+        InputStream s(b); int last = -1, why = 0;
+        const int st = WalkOps(s, last, [&](int op) {
+            auto it = t.shape.find(op);
+            if (it == t.shape.end()) return true;   // the game reads nothing for an opcode it has no case for
+            if (!gamefmt::Skip(s, it->second)) { why = 2; return false; }
+            return true;
+        });
+        return st == 0 ? 0 : why ? why : 3;
+    };
+    std::string out;
+    auto fit = [&](const std::string& what, const std::vector<std::vector<std::uint8_t>>& recs, int total) {
+        if (recs.empty()) return;
+        struct Score { const gamefmt::Type* t; int clean, unread, bad; };
+        std::vector<Score> sc;
+        for (const gamefmt::Type& t : types) {
+            Score s{ &t, 0, 0, 0 };
+            for (const auto& r : recs) { const int w = walk(t, r); if (w == 0) ++s.clean; else if (w == 2) ++s.unread; else ++s.bad; }
+            sc.push_back(s);
+        }
+        std::sort(sc.begin(), sc.end(), [](const Score& a, const Score& b) { return a.bad != b.bad ? a.bad < b.bad : a.clean > b.clean; });
+        char b[320];
+        const Score& a = sc[0];
+        std::snprintf(b, sizeof(b), "%-14s %6d records (%d read): decoder %x%s%s  clean %d, unfollowed %d, contradicted %d",
+                      what.c_str(), total, (int)recs.size(), a.t->decoder, a.t->kind.empty() ? "" : " ", a.t->kind.c_str(), a.clean, a.unread, a.bad);
+        out += b;
+        if (sc.size() > 1 && sc[1].bad == a.bad) { std::snprintf(b, sizeof(b), "   (tie with %x)", sc[1].t->decoder); out += b; }
+        out += "\n";
+    };
+    auto gather = [&](SqliteIndexFile* idx, int onlyArchive, std::vector<std::vector<std::uint8_t>>& recs, int cap) {
+        const auto& entries = idx->ref().entries();
+        int total = 0;
+        for (int a = 0; a < (int)entries.size(); ++a) {
+            if (onlyArchive >= 0 && a != onlyArchive) continue;
+            total += (int)entries[a].valid_file_ids.size();
+        }
+        const int stride = total / cap + 1;
+        int k = 0;
+        for (int a = 0; a < (int)entries.size(); ++a) {
+            if (onlyArchive >= 0 && a != onlyArchive) continue;
+            for (int fid : entries[a].valid_file_ids) {
+                if (k++ % stride) continue;
+                auto bytes = idx->ReadFile(a, fid);
+                if (!bytes.empty()) recs.push_back(std::move(bytes));
+            }
+        }
+        return total;
+    };
+    if (auto* cfg = g_store->Get(kIndexConfigs); cfg && cfg->ready()) {
+        const auto& entries = cfg->ref().entries();
+        for (int a = 0; a < (int)entries.size(); ++a) {
+            if (entries[a].valid_file_ids.empty()) continue;
+            std::vector<std::vector<std::uint8_t>> recs;
+            const int total = gather(cfg, a, recs, 400);
+            fit("configs/" + std::to_string(a), recs, total);
+        }
+    }
+    for (int i : { 16, 17, 18, 19, 20, 21, 22, 26, 46, 57 }) {
+        if (!g_store->Get(i)) { try { g_store->Add(i, 0); } catch (...) {} }
+        auto* idx = g_store->Get(i);
+        if (!idx || !idx->ready()) { out += "index " + std::to_string(i) + ": not open\n"; continue; }
+        std::vector<std::vector<std::uint8_t>> recs;
+        const int total = gather(idx, -1, recs, 400);
+        fit("index " + std::to_string(i), recs, total);
+    }
+    return out;
+}
+
+namespace {
+constexpr int kIndexSeqCfg = 20;   // archive = id >> 7, file = id & 0x7f
+struct SeqDef {
+    int status = -1;               // 0 read to its end; else the opcode it stopped at
+    int frames = 0;                // frame-by-frame animations: their frames
+    long long cycles = 0;          // and their length in client cycles (20 ms)
+    int skeletal = -1, rangeFrom = -1, rangeTo = -1;
+    std::map<int, std::vector<long long>> ops;   // every other opcode with its numbers
+};
+// Opcodes whose payload the game reads in a way the shapes do not follow: read here by their layout.
+bool SeqSpecial(InputStream& s, int op, SeqDef& d) {
+    auto list = [&](int count, int arrays, bool lengths) {
+        if (count < 0 || count > 0x4000) return false;
+        for (int a = 0; a < arrays; ++a)
+            for (int k = 0; k < count; ++k) { const int v = s.ReadUnsignedShort(); if (lengths && a == 0) d.cycles += v; }
+        if (lengths) d.frames += count;
+        return !s.overran();
+    };
+    switch (op) {
+        case 1: return list(s.ReadUnsignedShort(), 3, true);
+        case 12: return list(s.ReadUnsignedByte(), 2, false);
+        case 112: return list(s.ReadUnsignedShort(), 2, false);
+        case 3: { const int n = s.ReadUnsignedByte(); s.skip(n); return !s.overran(); }
+        case 13: {
+            const int n = s.ReadUnsignedShort();
+            for (int k = 0; k < n && !s.overran(); ++k) {
+                const int keys = s.ReadUnsignedByte();
+                if (keys) { s.ReadUnsignedShort(); s.ReadUnsignedByte(); for (int j = 0; j + 1 < keys; ++j) s.ReadUnsignedShort(); }
+            }
+            return !s.overran();
+        }
+        case 19: s.ReadUnsignedShort(); return !s.overran();
+        case 20: s.skip(5); return !s.overran();
+        case 119: s.ReadUnsignedShort(); s.ReadUnsignedByte(); return !s.overran();
+        case 120: s.ReadUnsignedShort(); s.ReadUnsignedShort(); s.ReadUnsignedShort(); return !s.overran();
+        case 249: {
+            const int n = s.ReadUnsignedByte();
+            for (int k = 0; k < n && !s.overran(); ++k) { const int str = s.ReadUnsignedByte(); s.Read24BitInt(); if (str) (void)s.ReadString(); else s.ReadInt(); }
+            return !s.overran();
+        }
+    }
+    return false;
+}
+const gamefmt::Type* SeqKind() {
+    for (const gamefmt::Type& t : gamefmt::All()) if (t.kind == "jag::game::SeqType") return &t;
+    return nullptr;
+}
+SeqDef DecodeSeq(const std::vector<std::uint8_t>& bytes, const gamefmt::Type* kind) {
+    SeqDef d;
+    InputStream s(bytes);
+    int last = -1;
+    d.status = WalkOps(s, last, [&](int op) {
+        if (op == 1 || op == 3 || op == 12 || op == 13 || op == 19 || op == 20 || op == 112 || op == 119 || op == 120 || op == 249) return SeqSpecial(s, op, d);
+        if (!kind) return op == 2 || op == 6 || op == 7 || op == 23 || op == 24 || op == 25 ? (s.ReadUnsignedShort(), !s.overran())
+                        : op == 5 || op == 8 || op == 9 || op == 10 || op == 11 || op == 22 || op == 27 ? (s.ReadUnsignedByte(), !s.overran())
+                        : op == 26 ? (s.ReadUnsignedShort(), s.ReadUnsignedShort(), !s.overran())
+                        : op == 14 || op == 15 || op == 16 || op == 17 || op == 18;
+        auto it = kind->shape.find(op);
+        if (it == kind->shape.end()) { d.ops[op]; return true; }   // the game has no case for it: it reads nothing
+        std::vector<long long> v;
+        if (!gamefmt::Read(s, it->second, v)) return false;
+        if (op == 25 && !v.empty()) d.skeletal = (int)v[0];
+        if (op == 26 && v.size() >= 2) { d.rangeFrom = (int)v[0]; d.rangeTo = (int)v[1]; }
+        d.ops[op] = std::move(v);
+        return true;
+    });
+    return d;
+}
+}  // namespace
+
+namespace {
+std::mutex g_seq_mu;
+std::unordered_map<int, int> g_seq_ms;   // animation id -> length in ms, -1 none
+}
+
+namespace {
+std::mutex g_wear_mu;
+std::unordered_map<int, int> g_wear_extra;
+}
+
+int ItemWearExtra(int item_id) {
+    if (item_id < 0) return -1;
+    {
+        std::lock_guard<std::mutex> lk(g_wear_mu);
+        auto it = g_wear_extra.find(item_id);
+        if (it != g_wear_extra.end()) return it->second;
+    }
+    std::unique_lock<std::mutex> lk(g_mu, std::try_to_lock);
+    if (!lk.owns_lock()) return -1;
+    EnsureInit();
+    auto* index = g_store ? g_store->Get(kIndexItems) : nullptr;
+    if (!index) return -1;
+    auto bytes = index->ReadFile(item_id >> 8, item_id & 0xff);
+    int v = 0;
+    if (!bytes.empty()) v = DecodeItem(item_id, std::move(bytes)).wear_extra;
+    std::lock_guard<std::mutex> wl(g_wear_mu);
+    g_wear_extra[item_id] = v;
+    return v;
+}
+
+int SeqLengthMs(int seq_id) {
+    if (seq_id < 0) return -1;
+    {
+        std::lock_guard<std::mutex> lk(g_seq_mu);
+        auto it = g_seq_ms.find(seq_id);
+        if (it != g_seq_ms.end()) return it->second;
+    }
+    std::unique_lock<std::mutex> lk(g_mu, std::try_to_lock);
+    if (!lk.owns_lock()) return -1;
+    EnsureInit();
+    if (!g_store) return -1;
+    if (!g_store->Get(kIndexSeqCfg)) { try { g_store->Add(kIndexSeqCfg, 0); } catch (...) {} }
+    auto* idx = g_store->Get(kIndexSeqCfg);
+    if (!idx || !idx->ready()) return -1;
+    auto bytes = idx->ReadFile(seq_id >> 7, seq_id & 0x7f);
+    int ms = -1;
+    if (!bytes.empty()) {
+        gamefmt::Type kind; bool have = false;
+        { std::lock_guard<std::mutex> fl(gamefmt::Mu()); if (const gamefmt::Type* k = SeqKind()) { kind = *k; have = true; } }
+        const SeqDef d = DecodeSeq(bytes, have ? &kind : nullptr);
+        if (d.frames > 0) ms = (int)(d.cycles * 20);
+    }
+    std::lock_guard<std::mutex> ml(g_seq_mu);
+    g_seq_ms[seq_id] = ms;
+    return ms;
+}
+
+std::string SeqJson(int seq_id) {
+    if (rtx::cache::gamefmt::All().empty() && rtx::cache::gamefmt::Learner()) rtx::cache::gamefmt::Learner()();
+    std::lock_guard<std::mutex> lk(g_mu);
+    EnsureInit();
+    if (!g_store) return "{}";
+    if (!g_store->Get(kIndexSeqCfg)) { try { g_store->Add(kIndexSeqCfg, 0); } catch (...) {} }
+    auto* idx = g_store->Get(kIndexSeqCfg);
+    if (!idx || !idx->ready()) return "{\"err\":\"animation index not open\"}";
+    const gamefmt::Type* kind = nullptr;
+    std::lock_guard<std::mutex> fl(gamefmt::Mu());
+    kind = SeqKind();
+    auto one = [&](int id, const SeqDef& d) {
+        std::string o = "{\"id\":" + std::to_string(id) + ",\"read\":" + std::to_string(d.status);
+        if (d.frames) o += ",\"frames\":" + std::to_string(d.frames) + ",\"cycles\":" + std::to_string(d.cycles) + ",\"ms\":" + std::to_string(d.cycles * 20);
+        if (d.skeletal >= 0) o += ",\"skeletal\":" + std::to_string(d.skeletal);
+        if (d.rangeFrom >= 0) o += ",\"range\":[" + std::to_string(d.rangeFrom) + "," + std::to_string(d.rangeTo) + "]";
+        for (const auto& kv : d.ops) {
+            if (kv.first == 25 || kv.first == 26) continue;
+            std::string name;
+            if (kind) { auto f = kind->field.find(kv.first); if (f != kind->field.end()) name = f->second; }
+            if (name.empty()) name = "op" + std::to_string(kv.first);
+            for (char& c : name) if (c == '+') c = '_';
+            o += ",\"" + name + "\":";
+            if (kv.second.empty()) o += "true";
+            else if (kv.second.size() == 1) o += std::to_string(kv.second[0]);
+            else { o += "["; for (std::size_t k = 0; k < kv.second.size(); ++k) o += (k ? "," : "") + std::to_string(kv.second[k]); o += "]"; }
+        }
+        return o + "}";
+    };
+    if (seq_id >= 0) {
+        auto bytes = idx->ReadFile(seq_id >> 7, seq_id & 0x7f);
+        if (bytes.empty()) return "{\"id\":" + std::to_string(seq_id) + ",\"err\":\"none\"}";
+        return one(seq_id, DecodeSeq(bytes, kind));
+    }
+    const auto& entries = idx->ref().entries();
+    int n = 0, clean = 0, framed = 0, skel = 0, both = 0;
+    std::map<int, int> stops; std::map<int, int> seen;
+    for (int a = 0; a < (int)entries.size(); ++a)
+        for (int fid : entries[a].valid_file_ids) {
+            auto bytes = idx->ReadFile(a, fid);
+            if (bytes.empty()) continue;
+            const SeqDef d = DecodeSeq(bytes, kind);
+            ++n; if (d.status == 0) ++clean; else ++stops[d.status];
+            if (d.frames) ++framed;
+            if (d.skeletal >= 0) ++skel;
+            if (d.frames && d.skeletal >= 0) ++both;
+            for (const auto& kv : d.ops) ++seen[kv.first];
+        }
+    std::string o = "{\"animations\":" + std::to_string(n) + ",\"readToEnd\":" + std::to_string(clean) + ",\"withFrames\":" + std::to_string(framed) +
+                    ",\"skeletal\":" + std::to_string(skel) + ",\"both\":" + std::to_string(both) + ",\"kind\":\"" + (kind ? kind->kind : std::string()) + "\",\"stops\":{";
+    bool first = true;
+    for (const auto& kv : stops) { o += (first ? "" : ",") + std::string("\"") + std::to_string(kv.first) + "\":" + std::to_string(kv.second); first = false; }
+    o += "},\"opcodes\":{";
+    first = true;
+    for (const auto& kv : seen) { o += (first ? "" : ",") + std::string("\"") + std::to_string(kv.first) + "\":" + std::to_string(kv.second); first = false; }
+    return o + "}}";
+}
 
 // ---- cache updates while running ----
 void AchievementsResetLocked();   // Achievements.cpp
@@ -5190,6 +5563,8 @@ void ResetCacheStateLocked() {
     g_init_attempted = false;
     g_item_cache.clear(); g_sprite_cache.clear(); g_sprite_scaled_cache.clear();
     g_npc_cache.clear(); g_loc_cache.clear(); g_region_cache.clear();
+    { std::lock_guard<std::mutex> sl(g_seq_mu); g_seq_ms.clear(); }
+    { std::lock_guard<std::mutex> wl(g_wear_mu); g_wear_extra.clear(); }
     g_perk_names.clear(); g_perk_descs.clear(); g_perk_ranks.clear(); g_perks_loaded = false;
     g_buff_names.clear(); g_debuff_names.clear(); g_buff_kind.clear(); g_buff_icon_item.clear(); g_buffs_loaded = false;
     g_locclip_cache.clear(); g_blocked_cache.clear(); g_tiles_cache.clear(); g_region_retry_pending = false;

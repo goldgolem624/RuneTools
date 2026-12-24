@@ -60,6 +60,14 @@ inline constexpr ZoneAdded kZoneAdded[] = {
     { 20, -1, ".?AV<lambda_5128eaef7de8006c9346e55911f06f52>@@", 6 },   // obj_count, smart quantities
 };
 inline constexpr std::size_t kZoneAddedCount = sizeof(kZoneAdded) / sizeof(kZoneAdded[0]);
+// Server packets added after the reference build, under ids above its opcodes (0xDF and up, still
+// inside the event mask). Each is the packet whose handler an added zone sub takes (its twin): the
+// same body sent on its own after a zone base. The live game sends ground items this way.
+struct TopAdded { int id, zoneSub; };
+inline constexpr TopAdded kTopAdded[] = {
+    { 0xE0, 18 },   // obj_add, smart quantity
+    { 0xE1, 20 },   // obj_count, smart quantities
+};
 // Zone subs with their own handler are read like packets under the id kZoneOwn + sub.
 inline constexpr int kZoneOwn = 0x200;
 // The fixed head of a variable-length packet (a zone update's plane and offsets) is read like a
@@ -473,6 +481,13 @@ inline void SetCurrent(const std::uint8_t* file, std::size_t size, const RefRow*
     if (L.ok && zref && zrefN) {
         CarryZone(zref, zrefN, zt, RefOf, Current().zone);
         for (const auto& z : zt) if (z.invoke && z.sub >= 0 && z.sub < 64) Current().invoke[kZoneOwn + z.sub] = z.invoke;
+        Live& C = Current();
+        for (const TopAdded& a : kTopAdded) {
+            const int s = C.zone.toLive[a.zoneSub];
+            if (s < 0 || C.c.toLive[a.id] >= 0) continue;
+            for (const auto& z : zt)
+                if (z.sub == s && z.twin >= 0 && z.twin < 0x100 && C.c.toRef[z.twin] < 0) { C.c.toRef[z.twin] = a.id; C.c.toLive[a.id] = z.twin; }
+        }
     }
 }
 // The live opcode of a reference packet; -1 when it did not carry. kZoneOwn + sub: the live zone

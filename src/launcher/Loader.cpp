@@ -10,6 +10,8 @@
 #pragma comment(lib, "wintrust.lib")
 #pragma comment(lib, "crypt32.lib")
 #include <algorithm>
+#include "Companion.h"
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -477,6 +479,7 @@ LaunchResult launch_impl(
         return r;
     }
     r.pid = pi.dwProcessId;
+    companion::ExpectClient();
     static HANDLE s_job = [] {
         HANDLE j = CreateJobObjectW(nullptr, nullptr);
         if (j) {

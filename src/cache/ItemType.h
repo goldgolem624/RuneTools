@@ -22,6 +22,10 @@ struct ItemDef {
     std::string desc;                // opcode 3: the examine text the client shows for the item
     int         wearpos     = -1;    // opcode 13: worn slot; -1 = not wearable
     int         wearpos2    = -1;    // opcode 14: second slot the item also occupies
+    // The worn models beyond the first the item has (bit 0: a second body model, opcodes 24/26; bit 1:
+    // a third, 78/79; bit 2: a second head model, 92/93). A player's appearance carries one entry per
+    // model the item has when it customises the item.
+    int         wear_extra  = 0;
     bool        members     = false; // opcode 16
     long long   value       = -1;   // opcode 181 (gp); drives high/low alch
     bool        augmented   = false; // "Disassemble" worn option or a destroy message naming "gizmos"

@@ -160,7 +160,8 @@
         if (!pluginRateOk(mounted.id, m.method)) return reply(false, 'rate limited');
         if (!bridge()) return reply(false, 'host unavailable');
         const args = Array.isArray(m.args) ? m.args : [];
-        const raw = await def.run(args, myPid(), mounted.id, mounted.frame);
+        const run = function () { return def.run(args, myPid(), mounted.id, mounted.frame); };
+        const raw = await (rtxData.passThrough(def) ? rtxData.untilReady(run) : run());
         let result = raw;
         if (def.json === true) { try { result = JSON.parse(raw); } catch (e) { result = null; } }
         else if (def.json === 'maybe') { try { result = raw ? JSON.parse(raw) : null; } catch (e) { result = null; } }

@@ -130,12 +130,49 @@
     paneScrollTrack(root);
     try { return fn(); } finally { paneScrollRestore(root, tab); }
   }
+  // A click needs its button to be the same element at press and at release. A pane redrawn in between by a
+  // timer or by data that arrived loses the click, so those redraws of the pressed window wait for the
+  // release. Redraws made by the input itself (a slider, a drag) run at once, and a press held longer than
+  // PRESS_HOLD_MS stops holding, so a release that never arrives cannot freeze a panel.
+  const PRESS_HOLD_MS = 4000;
+  const INPUT_EVENT = /^(mouse|pointer|click|dblclick|contextmenu|wheel|key|input|change|drag|focus|blur)/;
+  let _press = null;                      // { w, at, runs: [{ id, fn }], panes: Set of windows }
+  function wmPressHeld(w) {
+    if (!_press || !w || _press.w !== w || performance.now() - _press.at > PRESS_HOLD_MS) return false;
+    const ev = window.event;
+    return !(ev && INPUT_EVENT.test(ev.type));
+  }
+  function wmPressEnd() {
+    const p = _press; _press = null;
+    if (!p) return;
+    for (const w of p.panes) if (wm.wins.get(w.wid) === w && !w.min) { try { renderPaneFor(w); } catch (e) { console.error(e); } }
+    for (const r of p.runs) { try { r.run(); } catch (e) { console.error(e); } }
+  }
+  document.addEventListener('mousedown', (e) => {
+    wmPressEnd();
+    for (const w of wm.wins.values())
+      if (w.el && w.el.contains(e.target)) { _press = { w: w, at: performance.now(), runs: [], panes: new Set() }; break; }
+  }, true);
+  // the click event follows the release in the same task, so the held redraws run after it
+  document.addEventListener('mouseup', () => { const p = _press; setTimeout(() => { if (_press === p) wmPressEnd(); }, 0); }, true);
+  window.addEventListener('blur', wmPressEnd);
+  function wmHoldRun(w, id, fn, run) {
+    if (!wmPressHeld(w)) return false;
+    if (!_press.runs.some(r => r.id === id && r.fn === fn)) _press.runs.push({ id: id, fn: fn, run: run });
+    return true;
+  }
+  // For a redraw a timer or a fetch makes directly, outside paneRun.
+  function paneLater(id, fn) { if (!wmHoldRun(wmWinOf(id), id, fn, () => { if (paneVisible(id)) fn(); })) fn(); }
   function paneRun(id, fn) {
     const w = wmWinOf(id);
     if (!w || w.min || w.tab !== id) return;
+    if (wmHoldRun(w, id, fn, () => paneRun(id, fn))) return;
     withPane(w, () => withScrollKeep(w.pane, id, fn));
   }
-  function renderPaneFor(w) { withPane(w, () => withScrollKeep(w.pane, w.tab, () => { renderPane(); wmRenderTabs(w); })); }
+  function renderPaneFor(w) {
+    if (wmPressHeld(w)) { _press.panes.add(w); return; }
+    withPane(w, () => withScrollKeep(w.pane, w.tab, () => { renderPane(); wmRenderTabs(w); }));
+  }
   function uiRepaintAll() {
     for (const w of wm.wins.values()) {
       if (w.min || w.tab === 'uisettings') continue;

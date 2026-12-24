@@ -200,9 +200,19 @@ void esc(std::string& o, const char* s, std::size_t n) {
 // Output past this size makes the whole value null. It also bounds the work: a table shared at every level
 // ({t, t} nested) is not a cycle and would otherwise expand exponentially.
 constexpr std::size_t kDumpMaxBytes = 8u << 20;
+// Entries that write nothing (functions, threads, userdata) cost nothing against the output size, and a
+// shared table is walked again at every reference: the walk itself is bounded too, with the same outcome.
+constexpr std::size_t kDumpMaxSteps = 4u << 20;
 
-void dump(lua_State* L, int idx, std::string& o, int depth, std::set<const void*>& seen) {
-    if (o.size() > kDumpMaxBytes) return;
+struct DumpWork {
+    std::set<const void*> seen;
+    std::size_t steps = 0;
+    bool over() const { return steps > kDumpMaxSteps; }
+};
+
+void dump(lua_State* L, int idx, std::string& o, int depth, DumpWork& w) {
+    if (o.size() > kDumpMaxBytes || ++w.steps > kDumpMaxSteps) return;
+    std::set<const void*>& seen = w.seen;
     idx = lua_absindex(L, idx);
     switch (lua_type(L, idx)) {
     case LUA_TNIL: o += "null"; return;
@@ -228,14 +238,17 @@ void dump(lua_State* L, int idx, std::string& o, int depth, std::set<const void*
                 else arr = false;
             }
             lua_pop(L, 1);
+            if (++w.steps > kDumpMaxSteps) { lua_pop(L, 1); break; }
         }
+        if (w.over()) { seen.erase(ptr); return; }
         if (arr && count > 0 && maxk == count) {
             o.push_back('[');
             for (lua_Integer i = 1; i <= count; ++i) {
                 if (i > 1) o.push_back(',');
                 lua_rawgeti(L, idx, i);
-                dump(L, -1, o, depth + 1, seen);
+                dump(L, -1, o, depth + 1, w);
                 lua_pop(L, 1);
+                if (w.over()) break;
             }
             o.push_back(']');
         } else {
@@ -244,6 +257,7 @@ void dump(lua_State* L, int idx, std::string& o, int depth, std::set<const void*
             lua_pushnil(L);
             while (lua_next(L, idx)) {
                 int vt = lua_type(L, -1);
+                if (++w.steps > kDumpMaxSteps) { lua_pop(L, 2); break; }
                 if (vt == LUA_TFUNCTION || vt == LUA_TUSERDATA || vt == LUA_TTHREAD || vt == LUA_TLIGHTUSERDATA) { lua_pop(L, 1); continue; }
                 if (!first) o.push_back(',');
                 first = false;
@@ -253,8 +267,9 @@ void dump(lua_State* L, int idx, std::string& o, int depth, std::set<const void*
                 else if (lua_type(L, -2) == LUA_TBOOLEAN) { const char* k = lua_toboolean(L, -2) ? "true" : "false"; esc(o, k, std::strlen(k)); }
                 else { esc(o, "?", 1); }
                 o.push_back(':');
-                dump(L, -1, o, depth + 1, seen);
+                dump(L, -1, o, depth + 1, w);
                 lua_pop(L, 1);
+                if (w.over()) { lua_pop(L, 1); break; }
             }
             o.push_back('}');
         }
@@ -278,9 +293,9 @@ bool Push(lua_State* L, const char* text, std::size_t len) {
 
 std::string Dump(lua_State* L, int idx) {
     std::string o;
-    std::set<const void*> seen;
-    dump(L, idx, o, 0, seen);
-    if (o.size() > kDumpMaxBytes) return "null";
+    DumpWork w;
+    dump(L, idx, o, 0, w);
+    if (o.size() > kDumpMaxBytes || w.over()) return "null";
     return o;
 }
 

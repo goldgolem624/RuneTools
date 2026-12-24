@@ -16,6 +16,7 @@
 #include "EngineMarkers.h"
 #include "HudShare.h"
 #include "FrameShare.h"
+#include "RtxUi.h"
 
 #include <vector>
 #include <windows.h>
@@ -310,7 +311,8 @@ void RenderOverlayInner(const Backend& b, HWND hwnd, int fbw, int fbh) {
 #if RTX_MARKER_SELFTEST
     const bool draw = true;
 #else
-    const bool draw = haveMarkers || haveHud || haveUi;
+    const bool haveNative = rtx::rtxui::Prepare(b, fbw, fbh);
+    const bool draw = haveMarkers || haveHud || haveUi || haveNative;
 #endif
     if (!draw) return;
     b.Begin();
@@ -399,6 +401,9 @@ void RenderOverlayInner(const Backend& b, HWND hwnd, int fbw, int fbh) {
         }
         b.DrawUiLayer(g_frame->origin_x, g_frame->origin_y, fbw, fbh);
     }
+#if !RTX_MARKER_SELFTEST
+    if (haveNative) rtx::rtxui::Draw(b, hwnd, fbw, fbh);
+#endif
     b.End();
 }
 
@@ -492,6 +497,10 @@ const Backend& VkBackend() {
         rtx::vkcomposite::DrawRoundRect, rtx::vkcomposite::UploadUiLayer, rtx::vkcomposite::DrawUiLayer,
         rtx::vkcomposite::UploadHud, rtx::vkcomposite::DrawHud,
         rtx::vkcomposite::SetDepth, rtx::vkcomposite::SetDepthMode,
+        rtx::vkcomposite::UploadCoverage, rtx::vkcomposite::DrawCoverage,
+        rtx::vkcomposite::DrawFlatRoundRect, rtx::vkcomposite::DrawRoundRing,
+        rtx::vkcomposite::UploadImage, rtx::vkcomposite::DrawImage,
+        rtx::vkcomposite::UploadCanvas, rtx::vkcomposite::DrawCanvas,
     };
     return b;
 }
